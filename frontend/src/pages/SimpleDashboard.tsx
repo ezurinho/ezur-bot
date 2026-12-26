@@ -3,6 +3,7 @@ import { usePrevious } from "../motion";
 import { api, type ExcursionSummary, type JournalEntry } from "../api";
 import { AnimatedNumber } from "../components/AnimatedNumber";
 import { DispatchButton } from "../components/Controls";
+import { SimplePositionChart } from "../components/SimplePositionChart";
 import { useClock } from "../components/Sparkline";
 import { plainReason, unblockHint } from "../reasons";
 import { channelWatch } from "../channelWatch";
@@ -1291,6 +1292,7 @@ export function SimpleDashboard({ onOpenPaperTest }: { onOpenPaperTest?: () => v
       <nav className="simple-jump" aria-label="Jump to a section" data-simple-jump>
         {(
           [
+            ["simple-chart", "Chart"],
             ["simple-goal", "Goal"],
             ["simple-paper", "Paper test"],
             ["simple-money", "Money"],
@@ -1313,6 +1315,12 @@ export function SimpleDashboard({ onOpenPaperTest }: { onOpenPaperTest?: () => v
           </button>
         ))}
       </nav>
+
+      <SimplePositionChart
+        position={openPositions[0] ?? null}
+        primary={snapshot.chart?.primary ?? "BTC"}
+        now={now.getTime()}
+      />
 
       <section
         className="card home-goal"

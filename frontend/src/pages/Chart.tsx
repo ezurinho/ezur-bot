@@ -2,15 +2,22 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
 import { createHistoryLoop } from "../chart/history";
 import { type ChartType, type HoverBar, usePriceChart } from "../chart/usePriceChart";
+import {
+  positionEntryTimeLabel,
+  positionPnlPct,
+  positionSideWord,
+  positionUnitsLabel,
+} from "../chart/positionOverlay";
 import { MarkerLayer } from "../components/MarkerLayer";
+import { PositionLayer } from "../components/PositionLayer";
 import { ZoneLayer } from "../components/ZoneLayer";
 import { useClock } from "../components/Sparkline";
 import { useUiMode } from "../mode";
 import { useTheme } from "../theme";
 import { api } from "../api";
 import { useStore } from "../store";
-import { marketFreshness } from "../utils";
-import type { Candle } from "../types";
+import { formatValue, marketFreshness, toFinite } from "../utils";
+import type { Candle, Position } from "../types";
 
 const TIMEFRAMES = ["1m", "5m", "15m", "30m"] as const;
 // The essential mode phrase names the candle on the screen; with 5m fixed
@@ -85,6 +92,30 @@ function periodsFromMetrics(metrics: Record<string, { label: string }>): number[
   return [...new Set(found)].sort((a, b) => a - b).slice(0, 2);
 }
 
+function volumeText(value: number): string {
+  if (!Number.isFinite(value)) return "—";
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
+  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
+  return value.toFixed(0);
+}
+
+function barTimeLabel(seconds: number): string {
+  const date = new Date(seconds * 1000);
+  const months = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+  ];
+  const hours = String(date.getUTCHours()).padStart(2, "0");
+  const minutes = String(date.getUTCMinutes()).padStart(2, "0");
+  return `${months[date.getUTCMonth()]} ${date.getUTCDate()}, ${hours}:${minutes} UTC`;
+}
+
+function openPositionsOf(snapshot: ReturnType<typeof useStore>["snapshot"]): Position[] {
+  if (!snapshot) return [];
+  if (snapshot.positions?.length) return snapshot.positions;
+  return snapshot.position ? [snapshot.position] : [];
+}
+
 export function ChartPage() {
   const { snapshot, connection } = useStore();
   const { isSimple } = useUiMode();
@@ -100,7 +131,9 @@ export function ChartPage() {
   const [chartType, setChartType] = useState<ChartType>(initial.current?.type ?? "candles");
   const [grid, setGrid] = useState<boolean>(initial.current?.grid ?? true);
   const [hover, setHover] = useState<HoverBar | null>(null);
-  const { priceRef, volumeRef, smaRefs, fitContent, applyRange } = usePriceChart({
+  const [chartSymbol, setChartSymbol] = useState<string | null>(null);
+  const fitOnLoad = useRef(false);
+  const { chartRef, priceRef, volumeRef, smaRefs, fitContent, applyRange } = usePriceChart({
     containerRef,
     theme,
     accentOverride,
@@ -108,6 +141,12 @@ export function ChartPage() {
     grid,
     onHover: setHover,
   });
+
+  const primary = snapshot?.chart?.primary ?? "BTC";
+  const symbol = chartSymbol ?? primary;
+  const openPositions = openPositionsOf(snapshot);
+  const position = openPositions.find((item) => item.symbol === symbol) ?? null;
+  const tradePosition = openPositions[0] ?? null;
 
   // The chart configuration is the operator's, not the session's: it is remembered.
   useEffect(() => {
@@ -132,7 +171,6 @@ export function ChartPage() {
     [periodKey],
   );
 
-
   const liveBar = snapshot?.data.last_bar_ts ?? null;
   // A clock of its own: if the feed stops, no snapshots arrive and the chip stops
   // it would be saying "live" forever with the last hour frozen.
@@ -142,13 +180,17 @@ export function ChartPage() {
   const fresh = connection === "closed" ? { tone: "stale" as const, label: "offline" } : measured;
 
   useEffect(() => {
+    setCandles([]);
+  }, [symbol]);
+
+  useEffect(() => {
     const styles = getComputedStyle(document.documentElement);
     const read = (name: string, fallback: string) =>
       styles.getPropertyValue(name).trim() || fallback;
-    const upColor = `${read("--good", "#3ddc84")}40`;
-    const downColor = `${read("--bad", "#ff5c6c")}40`;
+    const upColor = `${read("--good", "#3ddc97")}55`;
+    const downColor = `${read("--bad", "#ff5a6a")}55`;
     const loop = createHistoryLoop({
-      load: () => api.chart(timeframe),
+      load: () => api.chart(timeframe, 500, symbol),
       onLoading: () => setChartLoading(true),
       onSuccess: (payload) => {
         if (!priceRef.current) return;
@@ -197,6 +239,10 @@ export function ChartPage() {
         });
         smaRefs.current.slice(periods.length).forEach((series) => series?.setData([]));
         applyRange(rows.length);
+        if (fitOnLoad.current) {
+          fitOnLoad.current = false;
+          fitContent();
+        }
       },
       onError: (cause) => {
         setChartLoading(false);
@@ -207,7 +253,7 @@ export function ChartPage() {
     return () => loop.stop();
     // Recreating the canvas (theme, grid, type) leaves the series empty: without re-
     // ask for the candles, the chart remained blank until the next candle.
-  }, [timeframe, periods, chartType, grid, theme, accentOverride, applyRange]);
+  }, [timeframe, periods, chartType, grid, theme, accentOverride, applyRange, symbol, fitContent]);
 
   useEffect(() => {
     volumeRef.current?.applyOptions({ visible: overlays.volume });
@@ -220,6 +266,27 @@ export function ChartPage() {
   const changePct =
     lastClose !== null && firstClose ? ((lastClose - firstClose) / firstClose) * 100 : null;
 
+  const entryVisible =
+    position !== null &&
+    candles.length > 0 &&
+    Date.parse(candles[0].t) <= Date.parse(position.opened_ts);
+
+  const showTrade = () => {
+    if (!tradePosition) return;
+    setChartSymbol(tradePosition.symbol);
+    const opened = Date.parse(tradePosition.opened_ts);
+    const first = candles.length ? Date.parse(candles[0].t) : NaN;
+    if (Number.isFinite(opened) && Number.isFinite(first) && opened < first) {
+      setTimeframe("30m");
+      fitOnLoad.current = true;
+    }
+  };
+
+  const showEntry = () => {
+    setTimeframe("30m");
+    fitOnLoad.current = true;
+  };
+
   const toggles = ([
     { key: "sma", label: `averages ${periods.join("/")}`, show: periods.length > 0 },
     { key: "volume", label: "volume", show: true },
@@ -227,10 +294,35 @@ export function ChartPage() {
     { key: "markers", label: "markers", show: Boolean(chart?.markers?.length) && !isSimple },
   ] as { key: keyof Overlays; label: string; show: boolean }[]).filter((item) => item.show);
 
+  const hostWidth = containerRef.current?.clientWidth ?? 0;
+  const hoverBar =
+    hover && hover.t !== undefined
+      ? candles.find((candle) => Math.round(Date.parse(candle.t) / 1000) === hover.t) ?? null
+      : null;
+  const hoverPrev =
+    hoverBar && candles.length > 1
+      ? candles[Math.max(0, candles.indexOf(hoverBar) - 1)] ?? null
+      : null;
+  const hoverPct =
+    hoverBar && hoverPrev && hoverPrev.c > 0
+      ? ((hoverBar.c - hoverPrev.c) / hoverPrev.c) * 100
+      : null;
+  const tipLeft = hover && hover.x !== undefined ? Math.max(8, Math.min(hover.x + 16, Math.max(8, hostWidth - 210))) : 8;
+  const tipTop = hover && hover.y !== undefined ? (hover.y > 96 ? hover.y - 92 : hover.y + 18) : 8;
+
+  const positionPnl = position ? toFinite(position.unrealized) : null;
+  const positionPct = position ? positionPnlPct(position, lastClose) : null;
+  const positionR = position ? toFinite(position.r_open) : null;
+  const positionTone =
+    positionPnl === null ? "" : positionPnl > 0 ? "tone-good" : positionPnl < 0 ? "tone-bad" : "";
+
   return (
     <div className="page">
       <h2 className="page-title">
         Chart
+        <span className="chart-symbol" data-chart-symbol>
+          {symbol}
+        </span>
         <span className={`live-chip live-${fresh.tone}`} data-freshness={fresh.tone}>
           <span className={`led led-${fresh.tone}`} aria-hidden="true" /> {fresh.label}
         </span>
@@ -296,17 +388,31 @@ export function ChartPage() {
           ))}
         </div>
 
+        {tradePosition && tradePosition.symbol !== symbol ? (
+          <button
+            type="button"
+            className="chip chip-position"
+            data-chart-symbol-chip
+            onClick={showTrade}
+          >
+            Open {tradePosition.symbol} {positionSideWord(tradePosition)} · show on chart
+          </button>
+        ) : null}
+        {symbol !== primary ? (
+          <button
+            type="button"
+            className="chip"
+            data-chart-symbol-back
+            onClick={() => setChartSymbol(primary)}
+          >
+            Back to {primary}
+          </button>
+        ) : null}
+
         <div className="chart-readout">
-          {hover ? (
-            <span className="chart-hover mono small" data-chart-hover>
-              {hover.h !== undefined && hover.l !== undefined && hover.o !== undefined
-                ? `A ${Math.round(hover.o)} · M ${Math.round(hover.h)} · m ${Math.round(hover.l)} · C ${Math.round(hover.c)}`
-                : `C ${Math.round(hover.c)}`}
-            </span>
-          ) : null}
           {lastClose !== null ? (
             <>
-              <b className="mono">{Math.round(lastClose).toLocaleString()}</b>
+              <b className="mono">{formatValue(lastClose, "price", 2)}</b>
               {changePct !== null ? (
                 <span
                   className={`mono small ${
@@ -314,20 +420,56 @@ export function ChartPage() {
                   }`}
                 >
                   {changePct > 0 ? "+" : ""}
-                  {Math.round(changePct)}% over the last {candles.length} candles
+                  {changePct.toFixed(1)}% over {candles.length} candles
                 </span>
               ) : null}
             </>
           ) : null}
-          <button
-            type="button"
-            className="chip"
-            onClick={fitContent}
-          >
+          <button type="button" className="chip" onClick={fitContent}>
             fit
           </button>
         </div>
       </div>
+
+      {position ? (
+        <div className="chart-position" data-chart-position={position.symbol}>
+          <div className="chart-position-main">
+            <span className="chart-position-side">
+              {position.symbol} {positionSideWord(position)}
+            </span>
+            {positionUnitsLabel(position.units) ? (
+              <span className="chart-position-units">
+                {positionUnitsLabel(position.units)} {position.symbol}
+              </span>
+            ) : null}
+            {positionPnl !== null ? (
+              <span className={`chart-position-pnl mono ${positionTone}`}>
+                {positionPnl > 0 ? "+" : ""}
+                {formatValue(positionPnl, "price", 2)}
+                {positionPct !== null ? ` (${positionPct > 0 ? "+" : ""}${positionPct.toFixed(1)}%)` : ""}
+                {positionR !== null ? ` · ${positionR > 0 ? "+" : ""}${formatValue(positionR, "price", 2)}R` : ""}
+              </span>
+            ) : null}
+          </div>
+          <div className="chart-position-meta">
+            <span>
+              Entry {formatValue(position.entry_price, "price", 2)} · Stop{" "}
+              {formatValue(position.stop_price, "price", 2)}
+              {position.target_price !== null
+                ? ` · Target ${formatValue(position.target_price, "price", 2)}`
+                : ""}
+            </span>
+            {positionEntryTimeLabel(position.opened_ts) ? (
+              <span>Opened {positionEntryTimeLabel(position.opened_ts)}</span>
+            ) : null}
+            {!entryVisible ? (
+              <button type="button" className="chip" data-chart-entry-jump onClick={showEntry}>
+                Show entry
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       {chartError ? (
         <p className="tone-bad small">
@@ -336,13 +478,45 @@ export function ChartPage() {
       ) : null}
 
       <div className="card chart-card">
-        <div ref={containerRef} className="chart-canvas" data-chart />
-        {candles.length === 0 && chartLoading ? (
-          <p className="chart-empty">Loading chart history…</p>
-        ) : null}
-        {candles.length === 0 && !chartLoading && !chartError ? (
-          <p className="chart-empty">No candles yet. The chart fills as soon as the feed sends the first bar.</p>
-        ) : null}
+        <div className="chart-stage">
+          <div ref={containerRef} className="chart-canvas" data-chart />
+          {candles.length === 0 && chartLoading ? (
+            <p className="chart-empty">Loading chart history…</p>
+          ) : null}
+          {candles.length === 0 && !chartLoading && !chartError ? (
+            <p className="chart-empty">No candles yet. The chart fills as soon as the feed sends the first bar.</p>
+          ) : null}
+          {position ? (
+            <PositionLayer
+              chartRef={chartRef}
+              priceRef={priceRef}
+              containerRef={containerRef}
+              position={position}
+              last={lastClose}
+            />
+          ) : null}
+          {hover && hover.x !== undefined && hover.y !== undefined && hoverBar ? (
+            <div className="chart-tip" data-chart-tip style={{ left: `${tipLeft}px`, top: `${tipTop}px` }}>
+              <div className="chart-tip-time">{hover.t !== undefined ? barTimeLabel(hover.t) : ""}</div>
+              <div className="chart-tip-grid">
+                <span>O</span>
+                <b>{formatValue(hoverBar.o, "price", 2)}</b>
+                <span>H</span>
+                <b>{formatValue(hoverBar.h, "price", 2)}</b>
+                <span>L</span>
+                <b>{formatValue(hoverBar.l, "price", 2)}</b>
+                <span>C</span>
+                <b>{formatValue(hoverBar.c, "price", 2)}</b>
+              </div>
+              <div className="chart-tip-foot">
+                <span className={hoverPct !== null && hoverPct > 0 ? "tone-good" : hoverPct !== null && hoverPct < 0 ? "tone-bad" : ""}>
+                  {hoverPct !== null ? `${hoverPct > 0 ? "+" : ""}${hoverPct.toFixed(2)}%` : "—"}
+                </span>
+                <span>Vol {volumeText(hoverBar.v)}</span>
+              </div>
+            </div>
+          ) : null}
+        </div>
         {chart && overlays.zones && !isSimple ? <ZoneLayer zones={chart.zones} /> : null}
         {chart && overlays.markers && !isSimple ? <MarkerLayer markers={chart.markers} /> : null}
       </div>

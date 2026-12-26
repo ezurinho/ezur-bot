@@ -16,6 +16,11 @@ export interface HoverBar {
   h?: number;
   l?: number;
   c: number;
+  /** Crosshair position inside the chart, for the floating tooltip. */
+  x?: number;
+  y?: number;
+  /** Bar time, in seconds. */
+  t?: number;
 }
 
 interface Options {
@@ -61,40 +66,67 @@ export function usePriceChart({
   useEffect(() => {
     const host = containerRef.current;
     if (!host) return;
+    // A test DOM has no matchMedia or canvas: the card keeps its frame and the
+    // page keeps working without a chart.
+    if (typeof window.matchMedia !== "function") return;
     const styles = getComputedStyle(document.documentElement);
     const read = (name: string, fallback: string) =>
       styles.getPropertyValue(name).trim() || fallback;
-    const accent = read("--accent", "#35ea86");
-    const good = read("--good", "#3ddc84");
-    const bad = read("--bad", "#ff5c6c");
-    const line = read("--line", "#1c2c23");
-    const text = read("--text-dim", "#9fb5a9");
-    const muted = read("--muted", "#6f8096");
+    const accent = read("--accent", "#ff6b2c");
+    const good = read("--good", "#3ddc97");
+    const bad = read("--bad", "#ff5a6a");
+    const line = read("--line", "#2c333a");
+    const lineSoft = read("--line-soft", "#20262b");
+    const muted = read("--muted", "#908d84");
+    const sky = read("--violet", "#6fb8ff");
+    const warn = read("--warn", "#ffb454");
+    const panel3 = read("--panel-3", "#22272c");
 
     // The page transition can mount this card before it has a size. autoSize
     // waited for a resize that never came, so the canvas stayed at its 300x150
     // default and nothing was painted. Measure, then follow real resizes.
-    const chart = createChart(host, {
+    let chart: IChartApi;
+    try {
+      chart = createChart(host, {
       width: Math.max(host.clientWidth, 320),
       height: Math.max(host.clientHeight, 260),
       layout: {
         background: { color: "transparent" },
-        textColor: text,
-        fontFamily: "JetBrains Mono, Cascadia Mono, ui-monospace, monospace",
+        textColor: muted,
+        fontFamily: '"Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace',
         fontSize: 11,
+        attributionLogo: false,
       },
       grid: {
-        vertLines: { color: grid ? `${muted}14` : "transparent" },
-        horzLines: { color: grid ? `${muted}14` : "transparent" },
+        vertLines: { color: grid ? `${lineSoft}cc` : "transparent" },
+        horzLines: { color: grid ? `${lineSoft}cc` : "transparent" },
       },
-      rightPriceScale: { borderColor: line, scaleMargins: { top: 0.08, bottom: 0.26 } },
-      timeScale: { timeVisible: true, borderColor: line, rightOffset: 4, fixLeftEdge: true },
+      rightPriceScale: {
+        borderColor: line,
+        borderVisible: false,
+        ticksVisible: false,
+        scaleMargins: { top: 0.08, bottom: 0.24 },
+      },
+      timeScale: {
+        borderColor: line,
+        borderVisible: false,
+        ticksVisible: false,
+        timeVisible: true,
+        secondsVisible: false,
+        rightOffset: 4,
+        fixLeftEdge: true,
+      },
       crosshair: {
         mode: 0,
-        vertLine: { color: `${accent}66`, width: 1, style: 3, labelBackgroundColor: accent },
-        horzLine: { color: `${accent}66`, width: 1, style: 3, labelBackgroundColor: accent },
+        vertLine: { color: `${muted}66`, width: 1, style: 3, labelBackgroundColor: panel3 },
+        horzLine: { color: `${muted}66`, width: 1, style: 3, labelBackgroundColor: panel3 },
       },
-    });
+      });
+    } catch {
+      // A test DOM has no canvas or matchMedia: the card keeps its frame and
+      // the page keeps working without a chart.
+      return;
+    }
 
     const detachFollow = follow.current.attach(host);
     const resize = new ResizeObserver((entries) => {
@@ -104,36 +136,40 @@ export function usePriceChart({
     });
     resize.observe(host);
 
+    const priceFormat = { type: "price" as const, precision: 2, minMove: 0.01 };
     const series =
       chartType === "candles"
         ? chart.addCandlestickSeries({
             upColor: good,
             downColor: bad,
             borderVisible: false,
-            wickUpColor: `${good}aa`,
-            wickDownColor: `${bad}aa`,
-            priceLineColor: accent,
+            wickUpColor: good,
+            wickDownColor: bad,
+            priceLineColor: `${muted}99`,
             priceLineStyle: 2,
-            priceFormat: { type: "price", precision: 0, minMove: 1 },
+            priceLineWidth: 1,
+            priceFormat,
           })
         : chartType === "line"
           ? chart.addLineSeries({
               color: accent,
               lineWidth: 2,
-              priceLineColor: accent,
+              priceLineColor: `${muted}99`,
               priceLineStyle: 2,
-              priceFormat: { type: "price", precision: 0, minMove: 1 },
+              priceLineWidth: 1,
+              priceFormat,
             })
           : chart.addAreaSeries({
               lineColor: accent,
-              topColor: `${accent}44`,
+              topColor: `${accent}33`,
               bottomColor: `${accent}00`,
               lineWidth: 2,
-              priceLineColor: accent,
+              priceLineColor: `${muted}99`,
               priceLineStyle: 2,
-              priceFormat: { type: "price", precision: 0, minMove: 1 },
+              priceLineWidth: 1,
+              priceFormat,
             });
-    series.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.26 } });
+    series.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.24 } });
 
     const volume = chart.addHistogramSeries({
       priceFormat: { type: "volume" },
@@ -141,9 +177,9 @@ export function usePriceChart({
       lastValueVisible: false,
       priceLineVisible: false,
     });
-    volume.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+    volume.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
 
-    const palette = [accent, read("--accent-2", "#6ea8ff"), read("--warn", "#ffb547")];
+    const palette = [sky, warn];
     // Always keep two overlay slots: a change in the strategy metrics must not
     // rebuild the whole chart and throw away the candles already drawn.
     smaRefs.current = [0, 1].map((index) =>
@@ -170,11 +206,14 @@ export function usePriceChart({
         onHoverRef.current(null);
         return;
       }
+      const point = param.point;
+      const spot = point ? { x: point.x, y: point.y } : {};
+      const time = typeof param.time === "number" ? { t: param.time } : {};
       if (typeof (data as { close?: number }).close === "number") {
         const bar = data as { open?: number; high?: number; low?: number; close: number };
-        onHoverRef.current({ o: bar.open, h: bar.high, l: bar.low, c: bar.close });
+        onHoverRef.current({ o: bar.open, h: bar.high, l: bar.low, c: bar.close, ...spot, ...time });
       } else if (typeof (data as { value?: number }).value === "number") {
-        onHoverRef.current({ c: (data as { value: number }).value });
+        onHoverRef.current({ c: (data as { value: number }).value, ...spot, ...time });
       } else {
         onHoverRef.current(null);
       }

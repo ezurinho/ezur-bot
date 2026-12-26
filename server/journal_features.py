@@ -55,12 +55,17 @@ from .strategy.indicators import (
     bollinger_percent_b,
     cci,
     chaikin_money_flow,
+    chandelier_direction,
     close_streak,
     dollar_volume_millions,
+    ease_of_movement,
+    efficiency_ratio,
+    elder_force_index,
     high_distance_pct,
     highest,
     ichimoku_cloud_state,
     keltner_percent,
+    klinger_volume_oscillator,
     low_distance_pct,
     lowest,
     macd_histogram,
@@ -74,7 +79,10 @@ from .strategy.indicators import (
     sma,
     stochastic_kd,
     supertrend_direction,
+    trix,
+    ulcer_index,
     volume_rank,
+    vortex,
     vwap_distance_pct,
     williams_r,
 )
@@ -282,6 +290,15 @@ def indicator_snapshot(
         "cmf": None,
         "ao": None,
         "parkinson_vol": None,
+        "vortex": None,
+        "trix": None,
+        "klinger": None,
+        "klinger_signal": None,
+        "force": None,
+        "eom": None,
+        "chandelier": None,
+        "efficiency": None,
+        "ulcer": None,
     }
     if not window:
         return empty
@@ -361,6 +378,14 @@ def indicator_snapshot(
     cmf = chaikin_money_flow(window, 20)
     ao = awesome_oscillator(window, 5, 34)
     parkinson_vol = parkinson_volatility(window, 14)
+    vortex_value = vortex(window, 14)
+    trix_value = trix(window, 15)
+    klinger = klinger_volume_oscillator(window, 34, 55, 13)
+    force_value = elder_force_index(window, 13)
+    eom_value = ease_of_movement(window, 14)
+    chandelier = chandelier_direction(window, 22, 3.0)
+    efficiency = efficiency_ratio(window, 20)
+    ulcer = ulcer_index(window, 14)
     return {
         "atr_pct": _round(atr_pct, 3),
         "adx": _round(adx_value, 2),
@@ -398,6 +423,15 @@ def indicator_snapshot(
         "cmf": _round(cmf, 3),
         "ao": _round(ao, 2),
         "parkinson_vol": _round(parkinson_vol, 3),
+        "vortex": _round(vortex_value, 3),
+        "trix": _round(trix_value, 3),
+        "klinger": _round(klinger[0], 1) if klinger else None,
+        "klinger_signal": _round(klinger[1], 1) if klinger else None,
+        "force": _round(force_value, 1),
+        "eom": _round(eom_value, 3),
+        "chandelier": chandelier,
+        "efficiency": _round(efficiency, 3),
+        "ulcer": _round(ulcer, 3),
     }
 
 
@@ -630,6 +664,11 @@ def closed_features(
     skew_trend = dxy_regime(macro_map.get("SKEW"), opened, 50) if opened is not None else None
     rut_trend = dxy_regime(macro_map.get("RUT"), opened, 200) if opened is not None else None
     arkk_trend = dxy_regime(macro_map.get("ARKK"), opened, 50) if opened is not None else None
+    eem_trend = dxy_regime(macro_map.get("EEM"), opened, 50) if opened is not None else None
+    wgmi_trend = dxy_regime(macro_map.get("WGMI"), opened, 50) if opened is not None else None
+    vix9d = value_at(macro_map.get("VIX9D"), opened) if opened is not None else None
+    vix9d_ratio = vix9d / vix if vix is not None and vix9d is not None and vix > 0 else None
+    vvix_trend = dxy_regime(macro_map.get("VVIX"), opened, 50) if opened is not None else None
     return {
         "schema": FEATURE_SCHEMA,
         "kind": "closed",
@@ -690,6 +729,10 @@ def closed_features(
         "skew_trend": skew_trend,
         "rut_trend": rut_trend,
         "arkk_trend": arkk_trend,
+        "eem_trend": eem_trend,
+        "wgmi_trend": wgmi_trend,
+        "vix9d_ratio": _round(_finite(vix9d_ratio), 3),
+        "vvix_trend": vvix_trend,
         **regime,
         **breadth,
         "tags": [str(tag) for tag in (tags or [])],
@@ -726,6 +769,10 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_hour_allow"
     if "allowed days" in text:
         return "strategy_filter_weekday_allow"
+    if "vix9d/vix" in text:
+        return "strategy_filter_vix9d"
+    if "vvix " in text:
+        return "strategy_filter_vvix"
     if "vix/vix3m" in text:
         return "strategy_filter_vix_term"
     if "vix" in text:
@@ -806,6 +853,26 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_rut"
     if "arkk" in text:
         return "strategy_filter_arkk"
+    if "vortex" in text:
+        return "strategy_filter_vortex"
+    if "trix" in text:
+        return "strategy_filter_trix"
+    if "klinger" in text:
+        return "strategy_filter_klinger"
+    if "force index" in text:
+        return "strategy_filter_force"
+    if "ease of movement" in text:
+        return "strategy_filter_eom"
+    if "chandelier" in text:
+        return "strategy_filter_chandelier"
+    if "efficiency ratio" in text:
+        return "strategy_filter_efficiency"
+    if "ulcer" in text:
+        return "strategy_filter_ulcer"
+    if "eem " in text:
+        return "strategy_filter_eem"
+    if "wgmi " in text:
+        return "strategy_filter_wgmi"
     if "volume" in text:
         return "strategy_filter_volume"
     if "breakout" in text:

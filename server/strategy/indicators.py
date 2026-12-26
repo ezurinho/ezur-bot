@@ -594,3 +594,172 @@ def parkinson_volatility(bars: list[Bar], period: int = 14) -> float | None:
         return None
     variance = total / (4.0 * math.log(2.0) * count)
     return math.sqrt(variance) * 100.0
+
+
+def vortex(bars: list[Bar], period: int = 14) -> float | None:
+    """Vortex oscillator at the last bar: VI+ minus VI- (-1..1)."""
+    if period <= 0 or len(bars) < period + 1:
+        return None
+    window = bars[-(period + 1) :]
+    plus = 0.0
+    minus = 0.0
+    true_range = 0.0
+    for index in range(1, len(window)):
+        bar = window[index]
+        prev = window[index - 1]
+        plus += abs(float(bar.h) - float(prev.l))
+        minus += abs(float(bar.l) - float(prev.h))
+        true_range += max(
+            float(bar.h) - float(bar.l),
+            abs(float(bar.h) - float(prev.c)),
+            abs(float(bar.l) - float(prev.c)),
+        )
+    if true_range <= 0:
+        return None
+    return (plus - minus) / true_range
+
+
+def trix(bars: list[Bar], period: int = 15) -> float | None:
+    """TRIX: percent change of the triple-smoothed EMA of the close."""
+    if period <= 0 or len(bars) < period * 3 + 2:
+        return None
+    closes = [float(bar.c) for bar in bars]
+    first = [value for value in ema_series(closes, period) if value is not None]
+    second = [value for value in ema_series(first, period) if value is not None]
+    third = [value for value in ema_series(second, period) if value is not None]
+    if len(third) < 2 or third[-2] == 0:
+        return None
+    return (third[-1] - third[-2]) / third[-2] * 100.0
+
+
+def klinger_volume_oscillator(
+    bars: list[Bar], fast: int = 34, slow: int = 55, signal: int = 13
+) -> tuple[float, float] | None:
+    """Klinger Volume Oscillator and its signal line at the last bar."""
+    if fast <= 0 or slow <= 0 or signal <= 0 or fast >= slow or len(bars) < slow + signal + 1:
+        return None
+    trend = 1
+    prev_trend = 1
+    cm = 0.0
+    prev_dm = float(bars[0].h) - float(bars[0].l)
+    volume_force: list[float] = []
+    for index in range(1, len(bars)):
+        bar = bars[index]
+        prev = bars[index - 1]
+        hlc = float(bar.h) + float(bar.l) + float(bar.c)
+        prev_hlc = float(prev.h) + float(prev.l) + float(prev.c)
+        dm = float(bar.h) - float(bar.l)
+        if hlc > prev_hlc:
+            trend = 1
+        elif hlc < prev_hlc:
+            trend = -1
+        if trend == prev_trend:
+            cm += dm
+        else:
+            cm = prev_dm + dm
+        prev_trend = trend
+        prev_dm = dm
+        if cm <= 0:
+            volume_force.append(0.0)
+            continue
+        volume_force.append(float(bar.v) * abs(2.0 * (dm / cm) - 1.0) * trend * 100.0)
+    fast_series = ema_series(volume_force, fast)
+    slow_series = ema_series(volume_force, slow)
+    kvo: list[float] = []
+    for index in range(slow - 1, len(volume_force)):
+        fast_value = fast_series[index]
+        slow_value = slow_series[index]
+        if fast_value is None or slow_value is None:
+            continue
+        kvo.append(fast_value - slow_value)
+    signal_series = ema_series(kvo, signal)
+    if not kvo or not signal_series or signal_series[-1] is None:
+        return None
+    return kvo[-1], signal_series[-1]
+
+
+def elder_force_index(bars: list[Bar], period: int = 13) -> float | None:
+    """Elder Force Index: EMA of (close change x volume) at the last bar."""
+    if period <= 0 or len(bars) < period + 2:
+        return None
+    raw = [(float(bars[i].c) - float(bars[i - 1].c)) * float(bars[i].v) for i in range(1, len(bars))]
+    series = ema_series(raw, period)
+    if not series or series[-1] is None:
+        return None
+    return series[-1]
+
+
+def ease_of_movement(bars: list[Bar], period: int = 14) -> float | None:
+    """Ease of Movement in percent per unit of relative volume, averaged over ``period`` bars."""
+    if period <= 0 or len(bars) < period + 2:
+        return None
+    volumes = [float(bar.v) for bar in bars]
+    values: list[float] = []
+    for index in range(1, len(bars)):
+        bar = bars[index]
+        prev = bars[index - 1]
+        mid = (float(bar.h) + float(bar.l)) / 2.0
+        prev_mid = (float(prev.h) + float(prev.l)) / 2.0
+        if prev_mid <= 0:
+            continue
+        window = volumes[max(0, index - period) : index]
+        if not window:
+            continue
+        avg_volume = sum(window) / len(window)
+        if avg_volume <= 0:
+            continue
+        relative = max(float(bar.v) / avg_volume, 0.1)
+        values.append(((mid - prev_mid) / prev_mid) * 100.0 / relative)
+    if len(values) < period:
+        return None
+    return sum(values[-period:]) / period
+
+
+def chandelier_direction(bars: list[Bar], period: int = 22, mult: float = 3.0) -> str | None:
+    """Chandelier exit direction: 'up' above the long stop, 'down' below the short stop."""
+    if period <= 0 or mult <= 0 or len(bars) < period + 1:
+        return None
+    atrs = atr_series(bars, period)
+    direction = "up"
+    for index in range(period, len(bars)):
+        atr_value = atrs[index]
+        if atr_value is None:
+            continue
+        window = bars[index - period + 1 : index + 1]
+        high = max(float(bar.h) for bar in window)
+        low = min(float(bar.l) for bar in window)
+        close = float(bars[index].c)
+        if close < low + mult * atr_value:
+            direction = "down"
+        elif close > high - mult * atr_value:
+            direction = "up"
+    return direction
+
+
+def efficiency_ratio(bars: list[Bar], period: int = 20) -> float | None:
+    """Kaufman efficiency ratio: net move over the sum of bar-to-bar moves (0..1)."""
+    if period <= 0 or len(bars) < period + 1:
+        return None
+    window = bars[-(period + 1) :]
+    change = abs(float(window[-1].c) - float(window[0].c))
+    path = sum(abs(float(window[i].c) - float(window[i - 1].c)) for i in range(1, len(window)))
+    if path <= 0:
+        return None
+    return change / path
+
+
+def ulcer_index(bars: list[Bar], period: int = 14) -> float | None:
+    """Ulcer index: root mean square of the drawdown from the rolling high, in percent."""
+    if period <= 0 or len(bars) < period:
+        return None
+    window = bars[-period:]
+    peak = float(window[0].c)
+    total = 0.0
+    for bar in window:
+        close = float(bar.c)
+        peak = max(peak, close)
+        if peak <= 0:
+            continue
+        drawdown = (close / peak - 1.0) * 100.0
+        total += drawdown * drawdown
+    return math.sqrt(total / len(window))

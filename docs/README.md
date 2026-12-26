@@ -209,6 +209,10 @@
 - [round-0.14.0-report.json](research/round-0.14.0-report.json) - Round 0.14.0 report: raw numbers for the agent proposals, the new family probes, the gate baseline and the decision
 - [round-0.14.0-strategy.md](research/round-0.14.0-strategy.md) - Round 0.14.0 strategy note: the native research agent on the 0.6.0 baseline with new families
 - [round-0.14.0.md](research/round-0.14.0.md) - Round 0.14.0: new families (Parabolic SAR, Keltner channel, Williams %R, rate of change, Aroon, Chaikin Money Flow, Awesome Oscillator, Parkinson volatility, MOVE, SKEW, Russell 2000, ARKK), trade table filter chips, why tones, exits line and open trade age
+- [round-0.15.0-preregistration.md](research/round-0.15.0-preregistration.md) - Round 0.15.0 pre-registration: the native research agent on the 0.6.0 baseline with new families (Vortex, TRIX, Klinger volume oscillator, Elder Force Index, Ease of Movement, Chandelier exit, efficiency ratio, Ulcer index, EEM, WGMI, VIX9D, VVIX)
+- [round-0.15.0-report.json](research/round-0.15.0-report.json) - Round 0.15.0 report: raw numbers for the agent proposals, the new family probes, the gate baseline and the decision
+- [round-0.15.0-strategy.md](research/round-0.15.0-strategy.md) - Round 0.15.0 strategy note: the native research agent on the 0.6.0 baseline with new families
+- [round-0.15.0.md](research/round-0.15.0.md) - Round 0.15.0: new families (Vortex, TRIX, Klinger volume oscillator, Elder Force Index, Ease of Movement, Chandelier exit, Kaufman efficiency ratio, Ulcer index, EEM, WGMI, VIX9D, VVIX), open position on the chart in Simple and Advanced, and the Night Tape theme
 - [round-0.3.8-preregistration.md](research/round-0.3.8-preregistration.md) - Round 0.3.8 pre-registration: day-of-week entry filters, near-miss refinements and return ideas
 - [round-0.3.8-report.json](research/round-0.3.8-report.json) - Round 0.3.8 report: raw numbers for every day filter, refinement and combination variant
 - [round-0.3.8-strategy.md](research/round-0.3.8-strategy.md) - Round 0.3.8 strategy research: day-of-week entry filters, near-miss refinements and return ideas

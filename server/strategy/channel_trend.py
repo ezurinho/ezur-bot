@@ -56,12 +56,17 @@ from .indicators import (
     bollinger_percent_b,
     cci,
     chaikin_money_flow,
+    chandelier_direction,
     close_streak,
     dollar_volume_millions,
+    ease_of_movement,
+    efficiency_ratio,
+    elder_force_index,
     high_distance_pct,
     highest,
     ichimoku_cloud_state,
     keltner_percent,
+    klinger_volume_oscillator,
     low_distance_pct,
     lowest,
     macd_histogram,
@@ -75,7 +80,10 @@ from .indicators import (
     sma,
     stochastic_kd,
     supertrend_direction,
+    trix,
+    ulcer_index,
     volume_rank,
+    vortex,
     vwap_distance_pct,
     williams_r,
 )
@@ -818,6 +826,101 @@ class ChannelTrendParams(BaseModel):
         "shorts_above",
         "shorts_below",
     ] = Field(default="off", description="ARKK against its SMA filter")
+    vortex_bars: int = Field(default=14, ge=2, le=200, description="Vortex oscillator bars")
+    vortex_min: float = Field(
+        default=0.0, ge=-1.0, le=1.0, description="Vortex oscillator threshold for the vortex_mode filter"
+    )
+    vortex_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Vortex filter: oscillator above the threshold, below the threshold, confirm the trade side, or off",
+    )
+    trix_bars: int = Field(default=15, ge=2, le=200, description="TRIX triple EMA bars")
+    trix_min: float = Field(default=0.0, ge=-100.0, le=100.0, description="TRIX floor in percent for the trix_mode filter")
+    trix_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="TRIX filter: above the floor, below the floor, confirm the trade side, or off",
+    )
+    klinger_fast: int = Field(default=34, ge=2, le=200, description="Klinger volume oscillator fast EMA bars")
+    klinger_slow: int = Field(default=55, ge=3, le=300, description="Klinger volume oscillator slow EMA bars")
+    klinger_signal: int = Field(default=13, ge=1, le=100, description="Klinger volume oscillator signal EMA bars")
+    klinger_min: float = Field(
+        default=0.0, ge=-1e9, le=1e9, description="Klinger oscillator threshold for the klinger_mode filter"
+    )
+    klinger_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Klinger volume oscillator filter: above the threshold, below the threshold, confirm the trade side, or off",
+    )
+    force_bars: int = Field(default=13, ge=2, le=200, description="Elder Force Index EMA bars")
+    force_min: float = Field(
+        default=0.0, ge=-1e12, le=1e12, description="Elder Force Index threshold for the force_mode filter"
+    )
+    force_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Elder Force Index filter: above the threshold, below the threshold, confirm the trade side, or off",
+    )
+    eom_bars: int = Field(default=14, ge=2, le=200, description="Ease of Movement bars")
+    eom_min: float = Field(
+        default=0.0, ge=-100.0, le=100.0, description="Ease of Movement threshold for the eom_mode filter"
+    )
+    eom_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Ease of Movement filter: above the threshold, below the threshold, confirm the trade side, or off",
+    )
+    chandelier_bars: int = Field(default=22, ge=2, le=200, description="Chandelier exit bars")
+    chandelier_mult: float = Field(default=3.0, gt=0.0, le=10.0, description="Chandelier exit ATR multiple")
+    chandelier_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Chandelier exit filter: up only, down only, confirm the trade side, or off",
+    )
+    er_bars: int = Field(default=20, ge=2, le=200, description="Kaufman efficiency ratio bars")
+    er_min: float = Field(default=0.0, ge=0.0, le=1.0, description="Efficiency ratio floor for the er_mode filter")
+    er_max: float = Field(default=1.0, ge=0.0, le=1.0, description="Efficiency ratio cap for the er_mode filter")
+    er_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Kaufman efficiency ratio filter: above the floor or below the cap"
+    )
+    ulcer_bars: int = Field(default=14, ge=2, le=200, description="Ulcer index bars")
+    ulcer_min: float = Field(default=0.0, ge=0.0, le=100.0, description="Ulcer index floor for the ulcer_mode filter")
+    ulcer_max: float = Field(default=5.0, ge=0.0, le=100.0, description="Ulcer index cap for the ulcer_mode filter")
+    ulcer_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Ulcer index filter: above the floor or below the cap"
+    )
+    eem_days: int = Field(default=50, ge=5, le=400, description="SMA days of the emerging markets ETF")
+    eem_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="EEM against its SMA filter")
+    wgmi_days: int = Field(default=50, ge=5, le=400, description="SMA days of the crypto miners ETF")
+    wgmi_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="WGMI against its SMA filter")
+    vix9d_min: float = Field(
+        default=1.0, ge=0.5, le=2.0, description="VIX9D/VIX ratio threshold for the vix9d_mode filter"
+    )
+    vix9d_mode: Literal["off", "above", "below"] = Field(
+        default="off",
+        description="VIX9D term structure filter: skip when the VIX9D/VIX ratio is above or below the threshold",
+    )
+    vvix_days: int = Field(default=50, ge=5, le=400, description="SMA days of the VVIX index")
+    vvix_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="VVIX against its SMA filter")
 
     @field_validator("excluded_weekdays", "excluded_entry_weekdays", "entry_weekdays")
     @classmethod
@@ -1687,6 +1790,156 @@ class ChannelTrendStrategy(BaseStrategy):
                 if in_scope and regime != want:
                     blocked = f"ARKK {regime} its SMA({p.arkk_days})"
                     side = None
+        if side is not None and p.vortex_mode != "off":
+            osc = vortex(bars, p.vortex_bars)
+            if osc is not None:
+                if p.vortex_mode == "above" and osc < p.vortex_min:
+                    blocked = f"Vortex oscillator {osc:.2f} below {p.vortex_min:g}"
+                    side = None
+                elif p.vortex_mode == "below" and osc > p.vortex_min:
+                    blocked = f"Vortex oscillator {osc:.2f} above {p.vortex_min:g}"
+                    side = None
+                elif p.vortex_mode == "confirm":
+                    if side == "long" and osc <= 0:
+                        blocked = f"Vortex oscillator {osc:.2f} below 0 against the long"
+                        side = None
+                    elif side == "short" and osc >= 0:
+                        blocked = f"Vortex oscillator {osc:.2f} above 0 against the short"
+                        side = None
+        if side is not None and p.trix_mode != "off":
+            value = trix(bars, p.trix_bars)
+            if value is not None:
+                if p.trix_mode == "above" and value < p.trix_min:
+                    blocked = f"TRIX {value:.3f}% below {p.trix_min:g}%"
+                    side = None
+                elif p.trix_mode == "below" and value > p.trix_min:
+                    blocked = f"TRIX {value:.3f}% above {p.trix_min:g}%"
+                    side = None
+                elif p.trix_mode == "confirm":
+                    if side == "long" and value <= 0:
+                        blocked = f"TRIX {value:.3f}% below 0 against the long"
+                        side = None
+                    elif side == "short" and value >= 0:
+                        blocked = f"TRIX {value:.3f}% above 0 against the short"
+                        side = None
+        if side is not None and p.klinger_mode != "off":
+            klinger = klinger_volume_oscillator(bars, p.klinger_fast, p.klinger_slow, p.klinger_signal)
+            if klinger is not None:
+                kvo, signal_line = klinger
+                if p.klinger_mode == "above" and kvo < p.klinger_min:
+                    blocked = f"Klinger oscillator {kvo:.1f} below {p.klinger_min:g}"
+                    side = None
+                elif p.klinger_mode == "below" and kvo > p.klinger_min:
+                    blocked = f"Klinger oscillator {kvo:.1f} above {p.klinger_min:g}"
+                    side = None
+                elif p.klinger_mode == "confirm":
+                    if side == "long" and kvo <= signal_line:
+                        blocked = f"Klinger oscillator {kvo:.1f} below its signal {signal_line:.1f} against the long"
+                        side = None
+                    elif side == "short" and kvo >= signal_line:
+                        blocked = f"Klinger oscillator {kvo:.1f} above its signal {signal_line:.1f} against the short"
+                        side = None
+        if side is not None and p.force_mode != "off":
+            force = elder_force_index(bars, p.force_bars)
+            if force is not None:
+                if p.force_mode == "above" and force < p.force_min:
+                    blocked = f"Elder Force Index {force:.0f} below {p.force_min:g}"
+                    side = None
+                elif p.force_mode == "below" and force > p.force_min:
+                    blocked = f"Elder Force Index {force:.0f} above {p.force_min:g}"
+                    side = None
+                elif p.force_mode == "confirm":
+                    if side == "long" and force <= 0:
+                        blocked = f"Elder Force Index {force:.0f} below 0 against the long"
+                        side = None
+                    elif side == "short" and force >= 0:
+                        blocked = f"Elder Force Index {force:.0f} above 0 against the short"
+                        side = None
+        if side is not None and p.eom_mode != "off":
+            eom = ease_of_movement(bars, p.eom_bars)
+            if eom is not None:
+                if p.eom_mode == "above" and eom < p.eom_min:
+                    blocked = f"Ease of Movement {eom:.3f} below {p.eom_min:g}"
+                    side = None
+                elif p.eom_mode == "below" and eom > p.eom_min:
+                    blocked = f"Ease of Movement {eom:.3f} above {p.eom_min:g}"
+                    side = None
+                elif p.eom_mode == "confirm":
+                    if side == "long" and eom <= 0:
+                        blocked = f"Ease of Movement {eom:.3f} below 0 against the long"
+                        side = None
+                    elif side == "short" and eom >= 0:
+                        blocked = f"Ease of Movement {eom:.3f} above 0 against the short"
+                        side = None
+        if side is not None and p.chandelier_mode != "off":
+            direction = chandelier_direction(bars, p.chandelier_bars, p.chandelier_mult)
+            if direction is not None:
+                if p.chandelier_mode == "above" and direction != "up":
+                    blocked = f"Chandelier exit {direction}"
+                    side = None
+                elif p.chandelier_mode == "below" and direction != "down":
+                    blocked = f"Chandelier exit {direction}"
+                    side = None
+                elif p.chandelier_mode == "confirm":
+                    if side == "long" and direction != "up":
+                        blocked = f"Chandelier exit {direction} against the long"
+                        side = None
+                    elif side == "short" and direction != "down":
+                        blocked = f"Chandelier exit {direction} against the short"
+                        side = None
+        if side is not None and p.er_mode != "off":
+            ratio = efficiency_ratio(bars, p.er_bars)
+            if ratio is not None:
+                if p.er_mode == "above" and ratio < p.er_min:
+                    blocked = f"Efficiency ratio {ratio:.2f} below {p.er_min:g}"
+                    side = None
+                elif p.er_mode == "below" and ratio > p.er_max:
+                    blocked = f"Efficiency ratio {ratio:.2f} above {p.er_max:g}"
+                    side = None
+        if side is not None and p.ulcer_mode != "off":
+            ulcer = ulcer_index(bars, p.ulcer_bars)
+            if ulcer is not None:
+                if p.ulcer_mode == "above" and ulcer < p.ulcer_min:
+                    blocked = f"Ulcer index {ulcer:.2f} below {p.ulcer_min:g}"
+                    side = None
+                elif p.ulcer_mode == "below" and ulcer > p.ulcer_max:
+                    blocked = f"Ulcer index {ulcer:.2f} above {p.ulcer_max:g}"
+                    side = None
+        if side is not None and p.eem_mode != "off":
+            regime = dxy_regime(macro.get("EEM"), last.t, p.eem_days)
+            if regime is not None:
+                scope, want = p.eem_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"EEM {regime} its SMA({p.eem_days})"
+                    side = None
+        if side is not None and p.wgmi_mode != "off":
+            regime = dxy_regime(macro.get("WGMI"), last.t, p.wgmi_days)
+            if regime is not None:
+                scope, want = p.wgmi_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"WGMI {regime} its SMA({p.wgmi_days})"
+                    side = None
+        if side is not None and p.vix9d_mode != "off":
+            vix = value_at(macro.get("VIX"), last.t)
+            vix9d = value_at(macro.get("VIX9D"), last.t)
+            if vix is not None and vix9d is not None and vix > 0:
+                ratio = vix9d / vix
+                if p.vix9d_mode == "above" and ratio <= p.vix9d_min:
+                    blocked = f"VIX9D/VIX ratio {ratio:.2f} below {p.vix9d_min:g}"
+                    side = None
+                elif p.vix9d_mode == "below" and ratio >= p.vix9d_min:
+                    blocked = f"VIX9D/VIX ratio {ratio:.2f} above {p.vix9d_min:g}"
+                    side = None
+        if side is not None and p.vvix_mode != "off":
+            regime = dxy_regime(macro.get("VVIX"), last.t, p.vvix_days)
+            if regime is not None:
+                scope, want = p.vvix_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"VVIX {regime} its SMA({p.vvix_days})"
+                    side = None
 
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
@@ -1860,6 +2113,14 @@ def _extra_bars(p: ChannelTrendParams) -> int:
     cmf = p.cmf_bars + 2 if p.cmf_mode != "off" else 0
     ao = p.ao_slow + 2 if p.ao_mode != "off" else 0
     parkinson = p.parkinson_bars + 2 if p.parkinson_mode != "off" else 0
+    vortex_bars = p.vortex_bars + 2 if p.vortex_mode != "off" else 0
+    trix_bars = p.trix_bars * 3 + 2 if p.trix_mode != "off" else 0
+    klinger = p.klinger_slow + p.klinger_signal + 3 if p.klinger_mode != "off" else 0
+    force = p.force_bars + 3 if p.force_mode != "off" else 0
+    eom = p.eom_bars * 2 + 2 if p.eom_mode != "off" else 0
+    chandelier = p.chandelier_bars + 2 if p.chandelier_mode != "off" else 0
+    er = p.er_bars + 2 if p.er_mode != "off" else 0
+    ulcer = p.ulcer_bars + 1 if p.ulcer_mode != "off" else 0
     return max(
         squeeze,
         xs,
@@ -1890,6 +2151,14 @@ def _extra_bars(p: ChannelTrendParams) -> int:
         cmf,
         ao,
         parkinson,
+        vortex_bars,
+        trix_bars,
+        klinger,
+        force,
+        eom,
+        chandelier,
+        er,
+        ulcer,
     )
 
 
@@ -2100,6 +2369,30 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"Russell 2000 {p.rut_mode.replace('_', ' ')} SMA({p.rut_days})")
     if p.arkk_mode != "off":
         parts.append(f"ARKK {p.arkk_mode.replace('_', ' ')} SMA({p.arkk_days})")
+    if p.vortex_mode != "off":
+        parts.append(f"Vortex {p.vortex_mode} {p.vortex_min:g} ({p.vortex_bars})")
+    if p.trix_mode != "off":
+        parts.append(f"TRIX {p.trix_mode} {p.trix_min:g}% ({p.trix_bars})")
+    if p.klinger_mode != "off":
+        parts.append(f"Klinger {p.klinger_mode} {p.klinger_min:g} ({p.klinger_fast},{p.klinger_slow},{p.klinger_signal})")
+    if p.force_mode != "off":
+        parts.append(f"Elder Force Index {p.force_mode} {p.force_min:g} ({p.force_bars})")
+    if p.eom_mode != "off":
+        parts.append(f"Ease of Movement {p.eom_mode} {p.eom_min:g} ({p.eom_bars})")
+    if p.chandelier_mode != "off":
+        parts.append(f"Chandelier exit {p.chandelier_mode} ({p.chandelier_bars},{p.chandelier_mult:g})")
+    if p.er_mode != "off":
+        parts.append(f"Efficiency ratio {p.er_mode} {p.er_min:g}-{p.er_max:g} ({p.er_bars})")
+    if p.ulcer_mode != "off":
+        parts.append(f"Ulcer index {p.ulcer_mode} {p.ulcer_min:g}-{p.ulcer_max:g} ({p.ulcer_bars})")
+    if p.eem_mode != "off":
+        parts.append(f"EEM {p.eem_mode.replace('_', ' ')} SMA({p.eem_days})")
+    if p.wgmi_mode != "off":
+        parts.append(f"WGMI {p.wgmi_mode.replace('_', ' ')} SMA({p.wgmi_days})")
+    if p.vix9d_mode != "off":
+        parts.append(f"VIX9D/VIX {p.vix9d_mode} {p.vix9d_min:g}")
+    if p.vvix_mode != "off":
+        parts.append(f"VVIX {p.vvix_mode.replace('_', ' ')} SMA({p.vvix_days})")
     return " + " + " + ".join(parts) if parts else ""
 
 

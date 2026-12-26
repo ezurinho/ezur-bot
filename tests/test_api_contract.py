@@ -201,6 +201,29 @@ def test_chart_history_accepts_the_documented_enums(client):
         assert response.json()["timeframe"] == timeframe
 
 
+def test_chart_history_reads_the_trade_symbol(client):
+    from datetime import datetime, timezone
+
+    from server.models import Bar
+
+    engine = client.app.state.engine
+    primary = engine.settings.instruments.primary
+    engine._bars["ETH"] = [
+        Bar(t=datetime(2026, 1, 15, 12, 0, tzinfo=timezone.utc), o=2000, h=2010, l=1990, c=2005, v=3)
+    ]
+    response = client.get("/api/chart/history", params={"tf": "1m", "symbol": "eth"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["symbol"] == "ETH"
+    assert body["primary"] == primary
+    assert [row["c"] for row in body["candles"]] == [2005]
+
+
+def test_chart_history_rejects_an_unknown_symbol(client):
+    response = client.get("/api/chart/history", params={"tf": "1m", "symbol": "NOPE"})
+    assert response.status_code == 422
+
+
 def test_strategy_schema_reports_the_live_strategy(client):
     payload = client.get("/api/strategy/schema").json()
     config = client.get("/api/config").json()

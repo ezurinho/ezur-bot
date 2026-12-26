@@ -2529,15 +2529,21 @@ def get_review_2025() -> dict[str, Any]:
 
 @router.get("/chart/history")
 def chart_history(
-    request: Request, tf: str = "1m", limit: int = Query(500, ge=1, le=500)
+    request: Request,
+    tf: str = "1m",
+    limit: int = Query(500, ge=1, le=500),
+    symbol: str | None = None,
 ) -> dict[str, Any]:
     engine = _engine(request)
+    primary = engine.settings.instruments.primary
+    chosen = (symbol or primary).strip().upper() or primary
     try:
-        candles = engine.history(tf, limit)
+        candles = engine.history(tf, limit, symbol=chosen)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return {
-        "primary": engine.settings.instruments.primary,
+        "primary": primary,
+        "symbol": chosen,
         "timeframe": tf,
         "candles": candles,
     }
