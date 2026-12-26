@@ -1,0 +1,10 @@
+{
+  "bytes": 47757,
+  "fetched_utc": "2026-12-26T10:30:38+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-rut.v1",
+  "sha256": "2041cb3220521238e1b1ac5ac81f805778c9c8d7c0f5aaf0911d124a237f7640",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/%5ERUT"
+}

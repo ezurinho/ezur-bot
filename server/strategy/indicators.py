@@ -7,6 +7,8 @@ in the engine depends on these.
 
 from __future__ import annotations
 
+import math
+
 from ..models import Bar
 
 
@@ -451,3 +453,144 @@ def ichimoku_cloud_state(bars: list[Bar], tenkan: int = 9, kijun: int = 26, senk
     if close < bottom:
         return "below"
     return "inside"
+
+
+def parabolic_sar(bars: list[Bar], step: float = 0.02, max_step: float = 0.2) -> str | None:
+    """Parabolic SAR trend at the last bar: "up" when the SAR sits below the close, "down" above."""
+    if step <= 0 or max_step <= 0 or step > max_step or len(bars) < 3:
+        return None
+    uptrend = float(bars[1].c) >= float(bars[0].c)
+    sar = float(bars[0].l) if uptrend else float(bars[0].h)
+    ep = float(bars[0].h) if uptrend else float(bars[0].l)
+    accel = step
+    for index in range(1, len(bars)):
+        bar = bars[index]
+        high = float(bar.h)
+        low = float(bar.l)
+        sar = sar + accel * (ep - sar)
+        if uptrend:
+            sar = min(sar, float(bars[index - 1].l))
+            if index >= 2:
+                sar = min(sar, float(bars[index - 2].l))
+            if low < sar:
+                uptrend = False
+                sar = ep
+                ep = low
+                accel = step
+            elif high > ep:
+                ep = high
+                accel = min(max_step, accel + step)
+        else:
+            sar = max(sar, float(bars[index - 1].h))
+            if index >= 2:
+                sar = max(sar, float(bars[index - 2].h))
+            if high > sar:
+                uptrend = True
+                sar = ep
+                ep = high
+                accel = step
+            elif low < ep:
+                ep = low
+                accel = min(max_step, accel + step)
+    return "up" if uptrend else "down"
+
+
+def keltner_percent(bars: list[Bar], period: int = 20, mult: float = 2.0, atr_period: int = 10) -> float | None:
+    """Position of the last close inside the Keltner channel: 0 at the lower band, 1 at the upper."""
+    if period <= 1 or mult <= 0 or atr_period <= 1 or len(bars) < max(period, atr_period + 1):
+        return None
+    closes = [float(bar.c) for bar in bars[-period:]]
+    middle = sum(closes) / period
+    volatility = atr(bars, atr_period)
+    if volatility is None or volatility <= 0:
+        return None
+    upper = middle + mult * volatility
+    lower = middle - mult * volatility
+    if upper - lower <= 0:
+        return None
+    return (closes[-1] - lower) / (upper - lower)
+
+
+def williams_r(bars: list[Bar], period: int = 14) -> float | None:
+    """Williams %R at the last bar (-100..0)."""
+    if period <= 0 or len(bars) < period:
+        return None
+    window = bars[-period:]
+    high = max(float(bar.h) for bar in window)
+    low = min(float(bar.l) for bar in window)
+    if high <= low:
+        return -50.0
+    return (high - float(window[-1].c)) / (high - low) * -100.0
+
+
+def rate_of_change(bars: list[Bar], period: int = 20) -> float | None:
+    """Rate of change of the close over ``period`` bars, in percent."""
+    if period <= 0 or len(bars) < period + 1:
+        return None
+    past = float(bars[-1 - period].c)
+    if past == 0:
+        return None
+    return (float(bars[-1].c) - past) / past * 100.0
+
+
+def aroon_oscillator(bars: list[Bar], period: int = 25) -> float | None:
+    """Aroon oscillator (Aroon up minus Aroon down) at the last bar (-100..100)."""
+    if period <= 0 or len(bars) < period + 1:
+        return None
+    window = bars[-(period + 1) :]
+    highs = [float(bar.h) for bar in window]
+    lows = [float(bar.l) for bar in window]
+    high_index = max(range(len(highs)), key=lambda index: highs[index])
+    low_index = min(range(len(lows)), key=lambda index: lows[index])
+    since_high = len(window) - 1 - high_index
+    since_low = len(window) - 1 - low_index
+    up = 100.0 * (period - since_high) / period
+    down = 100.0 * (period - since_low) / period
+    return up - down
+
+
+def chaikin_money_flow(bars: list[Bar], period: int = 20) -> float | None:
+    """Chaikin Money Flow over the last ``period`` bars (-1..1)."""
+    if period <= 0 or len(bars) < period:
+        return None
+    flow = 0.0
+    volume = 0.0
+    for bar in bars[-period:]:
+        high = float(bar.h)
+        low = float(bar.l)
+        close = float(bar.c)
+        volume += float(bar.v)
+        if high > low:
+            flow += ((close - low) - (high - close)) / (high - low) * float(bar.v)
+    if volume <= 0:
+        return None
+    return flow / volume
+
+
+def awesome_oscillator(bars: list[Bar], fast: int = 5, slow: int = 34) -> float | None:
+    """Awesome Oscillator at the last bar: SMA(median, fast) minus SMA(median, slow)."""
+    if fast <= 0 or slow <= 0 or fast >= slow or len(bars) < slow:
+        return None
+    medians = [(float(bar.h) + float(bar.l)) / 2.0 for bar in bars]
+    fast_avg = sum(medians[-fast:]) / fast
+    slow_avg = sum(medians[-slow:]) / slow
+    return fast_avg - slow_avg
+
+
+def parkinson_volatility(bars: list[Bar], period: int = 14) -> float | None:
+    """Parkinson range volatility over the last ``period`` bars, in percent per bar."""
+    if period <= 1 or len(bars) < period:
+        return None
+    total = 0.0
+    count = 0
+    for bar in bars[-period:]:
+        high = float(bar.h)
+        low = float(bar.l)
+        if high <= 0 or low <= 0 or high <= low:
+            continue
+        total += math.log(high / low) ** 2
+        count += 1
+    if count == 0:
+        return None
+    variance = total / (4.0 * math.log(2.0) * count)
+    return math.sqrt(variance) * 100.0

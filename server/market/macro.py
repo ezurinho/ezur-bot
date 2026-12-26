@@ -1,11 +1,12 @@
-"""Macro and flow series for the strategy filters: SPX, DXY, VIX, the 3-month VIX, yields, gold, WTI oil, the AUD/JPY carry pair, stablecoins, ETF flows, BTC open interest, the BTC perp basis, taker flow, top trader ratio, BTC implied volatility, the yield curve, credit and copper/gold.
+"""Macro and flow series for the strategy filters: SPX, DXY, VIX, the 3-month VIX, the MOVE and SKEW indices, the Russell 2000, ARKK, yields, gold, WTI oil, the AUD/JPY carry pair, stablecoins, ETF flows, BTC open interest, the BTC perp basis, taker flow, top trader ratio, BTC implied volatility, the yield curve, credit and copper/gold.
 
 The files live in ``data/macro`` (repo), the app data dir or the bundle dir:
 ``SPX_1d.csv``, ``DXY_1d.csv``, ``VIX_1d.csv``, ``VIX3M_1d.csv``, ``TNX_1d.csv``,
 ``GOLD_1d.csv``, ``OIL_1d.csv``, ``CARRY_1d.csv``, ``STABLES_1d.csv``,
 ``ETF_FLOW_1d.csv``, ``BTC_OI_1d.csv``, ``BTC_BASIS_1d.csv``,
 ``TAKER_RATIO_1d.csv``, ``TOP_TRADER_1d.csv``, ``DVOL_1d.csv``,
-``YIELD_CURVE_1d.csv``, ``CREDIT_1d.csv`` and ``COPPER_GOLD_1d.csv``. Each file
+``YIELD_CURVE_1d.csv``, ``CREDIT_1d.csv``, ``COPPER_GOLD_1d.csv``, ``MOVE_1d.csv``,
+``SKEW_1d.csv``, ``RUT_1d.csv`` and ``ARKK_1d.csv``. Each file
 is a daily CSV with a ``date`` column and one value column. A daily value for
 day D is stamped at D + 1 day 00:00 UTC, so a signal on day D never reads a
 close that was not known yet.
@@ -41,6 +42,10 @@ MACRO_NAMES = (
     "OIL",
     "CARRY",
     "VIX3M",
+    "MOVE",
+    "SKEW",
+    "RUT",
+    "ARKK",
 )
 MACRO_FILES = {
     "SPX": "SPX_1d.csv",
@@ -61,6 +66,10 @@ MACRO_FILES = {
     "OIL": "OIL_1d.csv",
     "CARRY": "CARRY_1d.csv",
     "VIX3M": "VIX3M_1d.csv",
+    "MOVE": "MOVE_1d.csv",
+    "SKEW": "SKEW_1d.csv",
+    "RUT": "RUT_1d.csv",
+    "ARKK": "ARKK_1d.csv",
 }
 VALUE_COLUMNS = {
     "SPX": "close",
@@ -81,6 +90,10 @@ VALUE_COLUMNS = {
     "OIL": "close",
     "CARRY": "close",
     "VIX3M": "close",
+    "MOVE": "close",
+    "SKEW": "close",
+    "RUT": "close",
+    "ARKK": "close",
 }
 _CACHE: dict[str, tuple[tuple[int, int], list[tuple[datetime, float]]]] = {}
 

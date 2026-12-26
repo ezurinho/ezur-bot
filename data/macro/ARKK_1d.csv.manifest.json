@@ -1,0 +1,10 @@
+{
+  "bytes": 43005,
+  "fetched_utc": "2026-12-26T10:30:39+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-arkk.v1",
+  "sha256": "f8df092841e0ebc9c2f55baab37937c64fd982761c95e4e9f956cf3d31a96c7d",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/ARKK"
+}

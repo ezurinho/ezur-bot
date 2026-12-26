@@ -44,7 +44,7 @@ import {
   paperVsTest,
 } from "../paperGoal";
 import { paperEventLine } from "../paperLog";
-import { nextCheckFrom, paperNextCheck, paperOpenPositionLine } from "../paperTest";
+import { nextCheckFrom, paperNextCheck, paperOpenPositionAge, paperOpenPositionLine } from "../paperTest";
 import {
   paperReplayAutoNote,
   paperReplayChip,
@@ -1056,6 +1056,9 @@ export function SimpleDashboard({ onOpenPaperTest }: { onOpenPaperTest?: () => v
   const paperOpenLine = openPositions.length
     ? `Open now: ${paperOpenPositionLine(openPositions[0])}`
     : null;
+  const paperOpenAgeLine = openPositions.length
+    ? paperOpenPositionAge(openPositions[0], now.getTime())
+    : null;
   const paperDependence = paperGoalDependenceLine(paperGoal);
   const paperEdgeT = paperGoalEdgeTLine(paperGoal);
   const paperNeed = paperGoalNeedLine(paperGoal);
@@ -1399,6 +1402,11 @@ export function SimpleDashboard({ onOpenPaperTest }: { onOpenPaperTest?: () => v
         {paperOpenLine ? (
           <p className="home-paper-goal-open-line" data-paper-goal-open-line>
             {paperOpenLine}
+          </p>
+        ) : null}
+        {paperOpenAgeLine ? (
+          <p className="home-paper-goal-open-age" data-paper-goal-open-age>
+            {paperOpenAgeLine}
           </p>
         ) : null}
         {paperGoal.trades <= 0 ? (

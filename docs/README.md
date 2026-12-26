@@ -205,6 +205,10 @@
 - [round-0.13.0-report.json](research/round-0.13.0-report.json) - Round 0.13.0 report: raw numbers for the agent proposals, the new family probes, the gate baseline and the decision
 - [round-0.13.0-strategy.md](research/round-0.13.0-strategy.md) - Round 0.13.0 strategy note: the native research agent on the 0.6.0 baseline with new families
 - [round-0.13.0.md](research/round-0.13.0.md) - Round 0.13.0: new families (MACD, stochastic, Bollinger %B, MFI, CCI, Supertrend, Ichimoku, WTI oil, AUD/JPY carry, VIX term structure, halving cycle), why and held columns and closed trade stats on the paper test page
+- [round-0.14.0-preregistration.md](research/round-0.14.0-preregistration.md) - Round 0.14.0 pre-registration: the native research agent on the 0.6.0 baseline with new families (Parabolic SAR, Keltner channel, Williams %R, rate of change, Aroon, Chaikin Money Flow, Awesome Oscillator, Parkinson volatility, MOVE, SKEW, Russell 2000, ARKK)
+- [round-0.14.0-report.json](research/round-0.14.0-report.json) - Round 0.14.0 report: raw numbers for the agent proposals, the new family probes, the gate baseline and the decision
+- [round-0.14.0-strategy.md](research/round-0.14.0-strategy.md) - Round 0.14.0 strategy note: the native research agent on the 0.6.0 baseline with new families
+- [round-0.14.0.md](research/round-0.14.0.md) - Round 0.14.0: new families (Parabolic SAR, Keltner channel, Williams %R, rate of change, Aroon, Chaikin Money Flow, Awesome Oscillator, Parkinson volatility, MOVE, SKEW, Russell 2000, ARKK), trade table filter chips, why tones, exits line and open trade age
 - [round-0.3.8-preregistration.md](research/round-0.3.8-preregistration.md) - Round 0.3.8 pre-registration: day-of-week entry filters, near-miss refinements and return ideas
 - [round-0.3.8-report.json](research/round-0.3.8-report.json) - Round 0.3.8 report: raw numbers for every day filter, refinement and combination variant
 - [round-0.3.8-strategy.md](research/round-0.3.8-strategy.md) - Round 0.3.8 strategy research: day-of-week entry filters, near-miss refinements and return ideas

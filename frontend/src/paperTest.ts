@@ -316,10 +316,10 @@ export function paperOpenRiskProgress(trade: PaperTestTrade): number | null {
   return Math.max(0, Math.min(100, pct));
 }
 
-/** How long the open trade has been open, in one short line. */
-export function paperOpenAge(trade: PaperTestTrade, now: number): string | null {
-  if (!trade.opened_ts) return null;
-  const opened = Date.parse(trade.opened_ts);
+/** How long a trade has been open from its open stamp, in one short line. */
+export function paperAgeText(openedTs: string | null | undefined, now: number): string | null {
+  if (!openedTs) return null;
+  const opened = Date.parse(openedTs);
   if (!Number.isFinite(opened)) return null;
   const minutes = Math.floor((now - opened) / 60000);
   if (minutes < 0) return null;
@@ -329,6 +329,16 @@ export function paperOpenAge(trade: PaperTestTrade, now: number): string | null 
   const days = Math.floor(hours / 24);
   if (days >= 1) return `Open for ${days}d ${hours % 24}h`;
   return `Open for ${hours}h ${minutes % 60}m`;
+}
+
+/** How long the open trade has been open, in one short line. */
+export function paperOpenAge(trade: PaperTestTrade, now: number): string | null {
+  return paperAgeText(trade.opened_ts, now);
+}
+
+/** The same age line for the live open position on the home card. */
+export function paperOpenPositionAge(position: Position, now: number): string | null {
+  return paperAgeText(position.opened_ts, now);
 }
 
 const EXIT_REASON_LABELS: Record<string, string> = {
@@ -418,4 +428,28 @@ export function paperClosedStats(trades: PaperTestTrade[]): string | null {
   }
   if (!bits.length) return null;
   return `Closed trades: ${bits.join(" · ")}`;
+}
+
+/** Tone of an exit reason: good for a win exit, bad for a stop, empty otherwise. */
+export function paperExitReasonTone(reason: string | null | undefined): "good" | "bad" | "" {
+  const key = (reason ?? "").trim().toLowerCase();
+  if (key === "target" || key === "trailing") return "good";
+  if (key === "stop") return "bad";
+  return "";
+}
+
+/** One line with how many closed trades ended on each exit reason. */
+export function paperClosedExits(trades: PaperTestTrade[]): string | null {
+  const counts = new Map<string, number>();
+  for (const row of trades) {
+    if (row.status === "open") continue;
+    const label = paperExitReasonLabel(row.exit_reason);
+    if (label === "—") continue;
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  if (!counts.size) return null;
+  const parts = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([label, count]) => `${label} ${count}`);
+  return `Exits: ${parts.join(" · ")}`;
 }

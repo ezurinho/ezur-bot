@@ -49,20 +49,27 @@ from ..market.macro import (
 )
 from .indicators import (
     adx,
+    aroon_oscillator,
     atr,
     atr_series,
+    awesome_oscillator,
     bollinger_percent_b,
     cci,
+    chaikin_money_flow,
     close_streak,
     dollar_volume_millions,
     high_distance_pct,
     highest,
     ichimoku_cloud_state,
+    keltner_percent,
     low_distance_pct,
     lowest,
     macd_histogram,
     mfi,
     obv_trend,
+    parabolic_sar,
+    parkinson_volatility,
+    rate_of_change,
     rsi,
     rsi_divergence,
     sma,
@@ -70,6 +77,7 @@ from .indicators import (
     supertrend_direction,
     volume_rank,
     vwap_distance_pct,
+    williams_r,
 )
 from .regime import (
     VOL_WARMUP_DAYS,
@@ -661,6 +669,155 @@ class ChannelTrendParams(BaseModel):
         default="off",
         description="Halving cycle filter: only trade after (above) or within (below) this many days of a halving",
     )
+    psar_step: float = Field(default=0.02, gt=0.0, le=0.5, description="Parabolic SAR acceleration step")
+    psar_max: float = Field(default=0.2, gt=0.0, le=1.0, description="Parabolic SAR maximum acceleration")
+    psar_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Parabolic SAR filter: up only, down only, confirm the trade side, or off",
+    )
+    keltner_bars: int = Field(default=20, ge=2, le=200, description="Keltner channel EMA bars")
+    keltner_mult: float = Field(default=2.0, gt=0.0, le=10.0, description="Keltner channel ATR multiple")
+    keltner_min: float = Field(
+        default=0.0,
+        ge=-1.0,
+        le=2.0,
+        description="Keltner channel position floor for the keltner_mode filter",
+    )
+    keltner_max: float = Field(
+        default=1.0,
+        ge=-1.0,
+        le=2.0,
+        description="Keltner channel position cap for the keltner_mode filter",
+    )
+    keltner_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Keltner channel filter: above the floor, below the cap, confirm the trade side, or off",
+    )
+    willr_bars: int = Field(default=14, ge=2, le=200, description="Williams %R bars")
+    willr_min: float = Field(
+        default=-80.0,
+        ge=-100.0,
+        le=0.0,
+        description="Williams %R floor for the willr_mode filter",
+    )
+    willr_max: float = Field(
+        default=-20.0,
+        ge=-100.0,
+        le=0.0,
+        description="Williams %R cap for the willr_mode filter",
+    )
+    willr_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Williams %R filter: above the floor, below the cap, confirm the trade side, or off",
+    )
+    roc_bars: int = Field(default=20, ge=1, le=500, description="Rate of change bars")
+    roc_min: float = Field(
+        default=0.0,
+        ge=-100.0,
+        le=100.0,
+        description="Rate of change floor in percent for the roc_mode filter",
+    )
+    roc_max: float = Field(
+        default=0.0,
+        ge=-100.0,
+        le=100.0,
+        description="Rate of change cap in percent for the roc_mode filter",
+    )
+    roc_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Rate of change filter: above the floor, below the cap, confirm the trade side, or off",
+    )
+    aroon_bars: int = Field(default=25, ge=2, le=200, description="Aroon bars")
+    aroon_min: float = Field(
+        default=0.0,
+        ge=-100.0,
+        le=100.0,
+        description="Aroon oscillator threshold for the aroon_mode filter",
+    )
+    aroon_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Aroon filter: oscillator above the threshold, below the threshold, confirm the trade side, or off",
+    )
+    cmf_bars: int = Field(default=20, ge=2, le=200, description="Chaikin Money Flow bars")
+    cmf_min: float = Field(
+        default=0.0,
+        ge=-1.0,
+        le=1.0,
+        description="Chaikin Money Flow floor for the cmf_mode filter",
+    )
+    cmf_max: float = Field(
+        default=0.0,
+        ge=-1.0,
+        le=1.0,
+        description="Chaikin Money Flow cap for the cmf_mode filter",
+    )
+    cmf_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Chaikin Money Flow filter: above the floor, below the cap, confirm the trade side, or off",
+    )
+    ao_fast: int = Field(default=5, ge=2, le=50, description="Awesome Oscillator fast SMA bars")
+    ao_slow: int = Field(default=34, ge=3, le=200, description="Awesome Oscillator slow SMA bars")
+    ao_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Awesome Oscillator filter: above 0, below 0, confirm the trade side, or off",
+    )
+    parkinson_bars: int = Field(default=14, ge=2, le=200, description="Parkinson volatility bars")
+    parkinson_min: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Parkinson volatility floor in percent for the parkinson_mode filter",
+    )
+    parkinson_max: float = Field(
+        default=2.0,
+        ge=0.0,
+        le=100.0,
+        description="Parkinson volatility cap in percent for the parkinson_mode filter",
+    )
+    parkinson_mode: Literal["off", "above", "below"] = Field(
+        default="off",
+        description="Parkinson volatility filter: only trade above the floor or below the cap",
+    )
+    move_days: int = Field(default=50, ge=5, le=400, description="SMA days of the MOVE index")
+    move_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="MOVE index against its SMA filter")
+    skew_days: int = Field(default=50, ge=5, le=400, description="SMA days of the SKEW index")
+    skew_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="SKEW index against its SMA filter")
+    rut_days: int = Field(default=200, ge=5, le=400, description="SMA days of the Russell 2000")
+    rut_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="Russell 2000 against its SMA filter")
+    arkk_days: int = Field(default=50, ge=5, le=400, description="SMA days of ARKK")
+    arkk_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="ARKK against its SMA filter")
 
     @field_validator("excluded_weekdays", "excluded_entry_weekdays", "entry_weekdays")
     @classmethod
@@ -1377,6 +1534,159 @@ class ChannelTrendStrategy(BaseStrategy):
             elif p.halving_mode == "below" and days > p.halving_days:
                 blocked = f"days since the halving {days} above {p.halving_days}"
                 side = None
+        if side is not None and p.psar_mode != "off":
+            trend = parabolic_sar(bars, p.psar_step, p.psar_max)
+            if trend is not None:
+                if p.psar_mode == "above" and trend != "up":
+                    blocked = f"Parabolic SAR {trend} against the long"
+                    side = None
+                elif p.psar_mode == "below" and trend != "down":
+                    blocked = f"Parabolic SAR {trend} against the short"
+                    side = None
+                elif p.psar_mode == "confirm":
+                    if side == "long" and trend != "up":
+                        blocked = f"Parabolic SAR {trend} against the long"
+                        side = None
+                    elif side == "short" and trend != "down":
+                        blocked = f"Parabolic SAR {trend} against the short"
+                        side = None
+        if side is not None and p.keltner_mode != "off":
+            kpct = keltner_percent(bars, p.keltner_bars, p.keltner_mult)
+            if kpct is not None:
+                if p.keltner_mode == "above" and kpct < p.keltner_min:
+                    blocked = f"Keltner % {kpct:.2f} below {p.keltner_min:g}"
+                    side = None
+                elif p.keltner_mode == "below" and kpct > p.keltner_max:
+                    blocked = f"Keltner % {kpct:.2f} above {p.keltner_max:g}"
+                    side = None
+                elif p.keltner_mode == "confirm":
+                    if side == "long" and kpct < 0.5:
+                        blocked = f"Keltner % {kpct:.2f} below 0.5 against the long"
+                        side = None
+                    elif side == "short" and kpct > 0.5:
+                        blocked = f"Keltner % {kpct:.2f} above 0.5 against the short"
+                        side = None
+        if side is not None and p.willr_mode != "off":
+            wr = williams_r(bars, p.willr_bars)
+            if wr is not None:
+                if p.willr_mode == "above" and wr < p.willr_min:
+                    blocked = f"Williams %R {wr:.0f} below {p.willr_min:g}"
+                    side = None
+                elif p.willr_mode == "below" and wr > p.willr_max:
+                    blocked = f"Williams %R {wr:.0f} above {p.willr_max:g}"
+                    side = None
+                elif p.willr_mode == "confirm":
+                    if side == "long" and wr < -50.0:
+                        blocked = f"Williams %R {wr:.0f} below -50 against the long"
+                        side = None
+                    elif side == "short" and wr > -50.0:
+                        blocked = f"Williams %R {wr:.0f} above -50 against the short"
+                        side = None
+        if side is not None and p.roc_mode != "off":
+            roc = rate_of_change(bars, p.roc_bars)
+            if roc is not None:
+                if p.roc_mode == "above" and roc < p.roc_min:
+                    blocked = f"rate of change {roc:.2f}% below {p.roc_min:g}%"
+                    side = None
+                elif p.roc_mode == "below" and roc > p.roc_max:
+                    blocked = f"rate of change {roc:.2f}% above {p.roc_max:g}%"
+                    side = None
+                elif p.roc_mode == "confirm":
+                    if side == "long" and roc <= 0:
+                        blocked = f"rate of change {roc:.2f}% below 0 against the long"
+                        side = None
+                    elif side == "short" and roc >= 0:
+                        blocked = f"rate of change {roc:.2f}% above 0 against the short"
+                        side = None
+        if side is not None and p.aroon_mode != "off":
+            osc = aroon_oscillator(bars, p.aroon_bars)
+            if osc is not None:
+                if p.aroon_mode == "above" and osc < p.aroon_min:
+                    blocked = f"Aroon oscillator {osc:.0f} below {p.aroon_min:g}"
+                    side = None
+                elif p.aroon_mode == "below" and osc > p.aroon_min:
+                    blocked = f"Aroon oscillator {osc:.0f} above {p.aroon_min:g}"
+                    side = None
+                elif p.aroon_mode == "confirm":
+                    if side == "long" and osc <= 0:
+                        blocked = f"Aroon oscillator {osc:.0f} below 0 against the long"
+                        side = None
+                    elif side == "short" and osc >= 0:
+                        blocked = f"Aroon oscillator {osc:.0f} above 0 against the short"
+                        side = None
+        if side is not None and p.cmf_mode != "off":
+            cmf = chaikin_money_flow(bars, p.cmf_bars)
+            if cmf is not None:
+                if p.cmf_mode == "above" and cmf < p.cmf_min:
+                    blocked = f"Chaikin Money Flow {cmf:.3f} below {p.cmf_min:g}"
+                    side = None
+                elif p.cmf_mode == "below" and cmf > p.cmf_max:
+                    blocked = f"Chaikin Money Flow {cmf:.3f} above {p.cmf_max:g}"
+                    side = None
+                elif p.cmf_mode == "confirm":
+                    if side == "long" and cmf <= 0:
+                        blocked = f"Chaikin Money Flow {cmf:.3f} below 0 against the long"
+                        side = None
+                    elif side == "short" and cmf >= 0:
+                        blocked = f"Chaikin Money Flow {cmf:.3f} above 0 against the short"
+                        side = None
+        if side is not None and p.ao_mode != "off":
+            ao = awesome_oscillator(bars, p.ao_fast, p.ao_slow)
+            if ao is not None:
+                if p.ao_mode == "above" and ao <= 0:
+                    blocked = f"Awesome Oscillator {ao:.2f} below 0"
+                    side = None
+                elif p.ao_mode == "below" and ao >= 0:
+                    blocked = f"Awesome Oscillator {ao:.2f} above 0"
+                    side = None
+                elif p.ao_mode == "confirm":
+                    if side == "long" and ao <= 0:
+                        blocked = f"Awesome Oscillator {ao:.2f} below 0 against the long"
+                        side = None
+                    elif side == "short" and ao >= 0:
+                        blocked = f"Awesome Oscillator {ao:.2f} above 0 against the short"
+                        side = None
+        if side is not None and p.parkinson_mode != "off":
+            vol = parkinson_volatility(bars, p.parkinson_bars)
+            if vol is not None:
+                if p.parkinson_mode == "above" and vol < p.parkinson_min:
+                    blocked = f"Parkinson volatility {vol:.2f}% below {p.parkinson_min:g}%"
+                    side = None
+                elif p.parkinson_mode == "below" and vol > p.parkinson_max:
+                    blocked = f"Parkinson volatility {vol:.2f}% above {p.parkinson_max:g}%"
+                    side = None
+        if side is not None and p.move_mode != "off":
+            regime = dxy_regime(macro.get("MOVE"), last.t, p.move_days)
+            if regime is not None:
+                scope, want = p.move_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"MOVE index {regime} its SMA({p.move_days})"
+                    side = None
+        if side is not None and p.skew_mode != "off":
+            regime = dxy_regime(macro.get("SKEW"), last.t, p.skew_days)
+            if regime is not None:
+                scope, want = p.skew_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"SKEW index {regime} its SMA({p.skew_days})"
+                    side = None
+        if side is not None and p.rut_mode != "off":
+            regime = dxy_regime(macro.get("RUT"), last.t, p.rut_days)
+            if regime is not None:
+                scope, want = p.rut_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"Russell 2000 {regime} its SMA({p.rut_days})"
+                    side = None
+        if side is not None and p.arkk_mode != "off":
+            regime = dxy_regime(macro.get("ARKK"), last.t, p.arkk_days)
+            if regime is not None:
+                scope, want = p.arkk_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"ARKK {regime} its SMA({p.arkk_days})"
+                    side = None
 
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
@@ -1542,6 +1852,14 @@ def _extra_bars(p: ChannelTrendParams) -> int:
     cci_bars = p.cci_bars + 2 if p.cci_mode != "off" else 0
     supertrend = p.supertrend_bars + 3 if p.supertrend_mode != "off" else 0
     ichi = p.ichi_senkou + p.ichi_kijun + 2 if p.ichi_mode != "off" else 0
+    psar = 3 if p.psar_mode != "off" else 0
+    keltner = max(p.keltner_bars, 11) + 2 if p.keltner_mode != "off" else 0
+    willr = p.willr_bars + 2 if p.willr_mode != "off" else 0
+    roc = p.roc_bars + 2 if p.roc_mode != "off" else 0
+    aroon = p.aroon_bars + 2 if p.aroon_mode != "off" else 0
+    cmf = p.cmf_bars + 2 if p.cmf_mode != "off" else 0
+    ao = p.ao_slow + 2 if p.ao_mode != "off" else 0
+    parkinson = p.parkinson_bars + 2 if p.parkinson_mode != "off" else 0
     return max(
         squeeze,
         xs,
@@ -1564,6 +1882,14 @@ def _extra_bars(p: ChannelTrendParams) -> int:
         cci_bars,
         supertrend,
         ichi,
+        psar,
+        keltner,
+        willr,
+        roc,
+        aroon,
+        cmf,
+        ao,
+        parkinson,
     )
 
 
@@ -1750,6 +2076,30 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"VIX/VIX3M {p.vix_term_mode} {p.vix_term_min:g}")
     if p.halving_mode != "off":
         parts.append(f"halving {p.halving_mode} {p.halving_days} days")
+    if p.psar_mode != "off":
+        parts.append(f"Parabolic SAR {p.psar_mode} ({p.psar_step:g},{p.psar_max:g})")
+    if p.keltner_mode != "off":
+        parts.append(f"Keltner {p.keltner_mode} {p.keltner_min:g}-{p.keltner_max:g} ({p.keltner_bars},{p.keltner_mult:g})")
+    if p.willr_mode != "off":
+        parts.append(f"Williams %R {p.willr_mode} {p.willr_min:g}..{p.willr_max:g} ({p.willr_bars})")
+    if p.roc_mode != "off":
+        parts.append(f"rate of change {p.roc_mode} {p.roc_min:g}..{p.roc_max:g}% ({p.roc_bars})")
+    if p.aroon_mode != "off":
+        parts.append(f"Aroon {p.aroon_mode} {p.aroon_min:g} ({p.aroon_bars})")
+    if p.cmf_mode != "off":
+        parts.append(f"Chaikin Money Flow {p.cmf_mode} {p.cmf_min:g}..{p.cmf_max:g} ({p.cmf_bars})")
+    if p.ao_mode != "off":
+        parts.append(f"Awesome Oscillator {p.ao_mode} ({p.ao_fast},{p.ao_slow})")
+    if p.parkinson_mode != "off":
+        parts.append(f"Parkinson volatility {p.parkinson_mode} {p.parkinson_min:g}-{p.parkinson_max:g}% ({p.parkinson_bars})")
+    if p.move_mode != "off":
+        parts.append(f"MOVE index {p.move_mode.replace('_', ' ')} SMA({p.move_days})")
+    if p.skew_mode != "off":
+        parts.append(f"SKEW index {p.skew_mode.replace('_', ' ')} SMA({p.skew_days})")
+    if p.rut_mode != "off":
+        parts.append(f"Russell 2000 {p.rut_mode.replace('_', ' ')} SMA({p.rut_days})")
+    if p.arkk_mode != "off":
+        parts.append(f"ARKK {p.arkk_mode.replace('_', ' ')} SMA({p.arkk_days})")
     return " + " + " + ".join(parts) if parts else ""
 
 

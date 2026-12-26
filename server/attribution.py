@@ -406,6 +406,34 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
         "days since halving",
         lambda f: _bucket(f.get("halving_days"), (180.0, 540.0), ("early", "mid", "late")),
     ),
+    ("psar_bucket", "Parabolic SAR", lambda f: _text(f.get("psar"))),
+    (
+        "keltner_bucket",
+        "Keltner channel position",
+        lambda f: _bucket(f.get("keltner_pct"), (0.2, 0.8), ("low", "mid", "high")),
+    ),
+    (
+        "willr_bucket",
+        "Williams %R",
+        lambda f: _bucket(f.get("willr"), (-80.0, -20.0), ("low", "mid", "high")),
+    ),
+    ("roc_bucket", "rate of change", lambda f: _sign_bucket(f.get("roc"))),
+    (
+        "aroon_bucket",
+        "Aroon oscillator",
+        lambda f: _bucket(f.get("aroon"), (-50.0, 50.0), ("low", "mid", "high")),
+    ),
+    ("cmf_bucket", "Chaikin Money Flow", lambda f: _sign_bucket(f.get("cmf"))),
+    ("ao_bucket", "Awesome Oscillator", lambda f: _sign_bucket(f.get("ao"))),
+    (
+        "parkinson_bucket",
+        "Parkinson volatility",
+        lambda f: _bucket(f.get("parkinson_vol"), (1.0, 2.0), ("low", "mid", "high")),
+    ),
+    ("move_bucket", "MOVE index vs SMA50", lambda f: _text(f.get("move_trend"))),
+    ("skew_bucket", "SKEW index vs SMA50", lambda f: _text(f.get("skew_trend"))),
+    ("rut_bucket", "Russell 2000 vs SMA200", lambda f: _text(f.get("rut_trend"))),
+    ("arkk_bucket", "ARKK vs SMA50", lambda f: _text(f.get("arkk_trend"))),
 )
 
 SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
