@@ -790,7 +790,7 @@ class BrowserWalkTest(unittest.TestCase):
                 alert_calls["count"] += 1
                 if ack_calls["bodies"] and alert_calls["count"] == ack_calls["after"] + 1:
                     body = critical_acked
-                elif ack_calls["bodies"] and alert_calls["count"] > ack_calls["after"] + 1:
+                elif ack_calls["bodies"] and alert_calls["count"] == ack_calls["after"] + 2:
                     body = healthy
                 else:
                     body = critical
