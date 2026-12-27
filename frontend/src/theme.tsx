@@ -79,6 +79,8 @@ export const ACCENT_PRESETS: { label: string; value: string }[] = [
   { label: "rose", value: "#ff6b9a" },
   { label: "lime", value: "#a3e635" },
   { label: "bone", value: "#f2efe8" },
+  { label: "violet", value: "#b98cff" },
+  { label: "mint", value: "#5eead4" },
 ];
 
 const THEME_KEY = "ezur.theme";

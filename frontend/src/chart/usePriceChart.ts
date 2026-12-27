@@ -3,6 +3,7 @@ import {
   createChart,
   type IChartApi,
   type ISeriesApi,
+  type UTCTimestamp,
 } from "lightweight-charts";
 import type { MutableRefObject, RefObject } from "react";
 import type { ThemeId } from "../theme";
@@ -41,6 +42,7 @@ export interface PriceChart {
   smaRefs: MutableRefObject<(ISeriesApi<"Line"> | null)[]>;
   fitContent: () => void;
   applyRange: (count: number) => void;
+  centerOnTime: (ts: number) => void;
 }
 
 export function usePriceChart({
@@ -81,6 +83,11 @@ export function usePriceChart({
     const sky = read("--violet", "#6fb8ff");
     const warn = read("--warn", "#ffb454");
     const panel3 = read("--panel-3", "#22272c");
+    const chartUp = read("--chart-up", good);
+    const chartDown = read("--chart-down", bad);
+    const chartGrid = read("--chart-grid", lineSoft);
+    const chartAxis = read("--chart-axis", muted);
+    const chartCrosshair = read("--chart-crosshair", muted);
 
     // The page transition can mount this card before it has a size. autoSize
     // waited for a resize that never came, so the canvas stayed at its 300x150
@@ -92,14 +99,14 @@ export function usePriceChart({
       height: Math.max(host.clientHeight, 260),
       layout: {
         background: { color: "transparent" },
-        textColor: muted,
+        textColor: chartAxis,
         fontFamily: '"Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace',
         fontSize: 11,
         attributionLogo: false,
       },
       grid: {
-        vertLines: { color: grid ? `${lineSoft}cc` : "transparent" },
-        horzLines: { color: grid ? `${lineSoft}cc` : "transparent" },
+        vertLines: { color: grid ? `${chartGrid}cc` : "transparent" },
+        horzLines: { color: grid ? `${chartGrid}cc` : "transparent" },
       },
       rightPriceScale: {
         borderColor: line,
@@ -118,8 +125,8 @@ export function usePriceChart({
       },
       crosshair: {
         mode: 0,
-        vertLine: { color: `${muted}66`, width: 1, style: 3, labelBackgroundColor: panel3 },
-        horzLine: { color: `${muted}66`, width: 1, style: 3, labelBackgroundColor: panel3 },
+        vertLine: { color: `${chartCrosshair}66`, width: 1, style: 3, labelBackgroundColor: panel3 },
+        horzLine: { color: `${chartCrosshair}66`, width: 1, style: 3, labelBackgroundColor: panel3 },
       },
       });
     } catch {
@@ -140,12 +147,12 @@ export function usePriceChart({
     const series =
       chartType === "candles"
         ? chart.addCandlestickSeries({
-            upColor: good,
-            downColor: bad,
+            upColor: chartUp,
+            downColor: chartDown,
             borderVisible: false,
-            wickUpColor: good,
-            wickDownColor: bad,
-            priceLineColor: `${muted}99`,
+            wickUpColor: chartUp,
+            wickDownColor: chartDown,
+            priceLineColor: `${chartAxis}99`,
             priceLineStyle: 2,
             priceLineWidth: 1,
             priceFormat,
@@ -154,7 +161,7 @@ export function usePriceChart({
           ? chart.addLineSeries({
               color: accent,
               lineWidth: 2,
-              priceLineColor: `${muted}99`,
+              priceLineColor: `${chartAxis}99`,
               priceLineStyle: 2,
               priceLineWidth: 1,
               priceFormat,
@@ -164,7 +171,7 @@ export function usePriceChart({
               topColor: `${accent}33`,
               bottomColor: `${accent}00`,
               lineWidth: 2,
-              priceLineColor: `${muted}99`,
+              priceLineColor: `${chartAxis}99`,
               priceLineStyle: 2,
               priceLineWidth: 1,
               priceFormat,
@@ -244,6 +251,20 @@ export function usePriceChart({
     chartRef.current?.timeScale().fitContent();
   }, []);
 
+  const centerOnTime = useCallback((ts: number) => {
+    const scale = chartRef.current?.timeScale();
+    if (!scale || !Number.isFinite(ts)) return;
+    follow.current.follow = false;
+    const range = scale.getVisibleRange();
+    const from = range ? Number(range.from) : NaN;
+    const to = range ? Number(range.to) : NaN;
+    const span = Number.isFinite(from) && Number.isFinite(to) && to > from ? to - from : 86400;
+    scale.setVisibleRange({
+      from: (ts - span / 2) as UTCTimestamp,
+      to: (ts + span / 2) as UTCTimestamp,
+    });
+  }, []);
+
   const applyRange = useCallback((count: number) => {
     const scale = chartRef.current?.timeScale();
     // Read the window when the response arrives, not when the request starts:
@@ -258,5 +279,5 @@ export function usePriceChart({
     countRef.current = count;
   }, []);
 
-  return { chartRef, priceRef, volumeRef, smaRefs, fitContent, applyRange };
+  return { chartRef, priceRef, volumeRef, smaRefs, fitContent, applyRange, centerOnTime };
 }

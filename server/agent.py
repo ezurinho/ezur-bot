@@ -289,6 +289,35 @@ def family_of(params: dict[str, Any]) -> str:
         return "tlt"
     if "autocorr_mode" in changed or "autocorr_bars" in changed or "autocorr_min" in changed:
         return "autocorr"
+    if "hurst_mode" in changed or "hurst_bars" in changed or "hurst_min" in changed or "hurst_max" in changed:
+        return "hurst"
+    if "entropy_mode" in changed or "entropy_bars" in changed or "entropy_min" in changed or "entropy_max" in changed:
+        return "entropy"
+    if "gk_mode" in changed or "gk_bars" in changed or "gk_min" in changed or "gk_max" in changed:
+        return "gk"
+    if "rvi_mode" in changed or "rvi_bars" in changed or "rvi_min" in changed:
+        return "rvi"
+    if "cog_mode" in changed or "cog_bars" in changed or "cog_min" in changed or "cog_max" in changed:
+        return "cog"
+    if (
+        "stochrsi_mode" in changed
+        or "stochrsi_bars" in changed
+        or "stochrsi_min" in changed
+        or "stochrsi_max" in changed
+    ):
+        return "stochrsi"
+    if "zscore_mode" in changed or "zscore_bars" in changed or "zscore_min" in changed or "zscore_max" in changed:
+        return "zscore"
+    if "hyg_mode" in changed or "hyg_days" in changed:
+        return "hyg"
+    if "slv_mode" in changed or "slv_days" in changed:
+        return "slv"
+    if "smh_mode" in changed or "smh_days" in changed:
+        return "smh"
+    if "usdjpy_mode" in changed or "usdjpy_days" in changed:
+        return "usdjpy"
+    if "vxn_mode" in changed or "vxn_min" in changed:
+        return "vxn"
     if "rsi_min" in changed and "rsi_max" in changed:
         return "rsi_band"
     if "rsi_max" in changed:
@@ -4140,6 +4169,404 @@ def rule_autocorr(attribution: dict[str, Any], base: dict[str, Any]) -> list[dic
     return out
 
 
+
+
+def rule_hurst(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "hurst_bucket", "low")
+    high = _bucket(attribution, "hurst_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "hurst",
+                "Only trade when the Hurst exponent is above 0.5",
+                "Skip entries when the 100-bar Hurst exponent of returns sits below 0.5 (anti-persistent tape).",
+                {"hurst_mode": "confirm", "hurst_bars": 100, "hurst_min": 0.5},
+                f"Trades when the Hurst exponent was low lost money: {_line(low)}.",
+                f"Trading only while the Hurst exponent is above 0.5 raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "hurst",
+                "Only trade when the Hurst exponent is below 0.5",
+                "Skip entries when the 100-bar Hurst exponent of returns sits above 0.5 (persistent tape).",
+                {"hurst_mode": "below", "hurst_bars": 100, "hurst_max": 0.5},
+                f"Trades when the Hurst exponent was high lost money: {_line(high)}.",
+                f"Trading only while the Hurst exponent is below 0.5 raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    return out
+
+
+def rule_entropy(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "entropy_bucket", "low")
+    high = _bucket(attribution, "entropy_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "entropy",
+                "Only trade when the return entropy is above 0.8",
+                "Skip entries when the 50-bar return entropy sits below 0.8 (ordered tape).",
+                {"entropy_mode": "above", "entropy_bars": 50, "entropy_min": 0.8},
+                f"Trades when the return entropy was low lost money: {_line(low)}.",
+                f"Trading only while the return entropy is above 0.8 raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "entropy",
+                "Only trade when the return entropy is below 0.9",
+                "Skip entries when the 50-bar return entropy sits above 0.9 (noisy tape).",
+                {"entropy_mode": "confirm", "entropy_bars": 50, "entropy_max": 0.9},
+                f"Trades when the return entropy was high lost money: {_line(high)}.",
+                f"Trading only while the return entropy is below 0.9 raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    return out
+
+
+def rule_gk(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "gk_bucket", "low")
+    high = _bucket(attribution, "gk_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "gk",
+                "Only trade when the Garman-Klass volatility is above 1%",
+                "Skip entries when the 20-bar Garman-Klass volatility sits below 1% per bar.",
+                {"gk_mode": "above", "gk_bars": 20, "gk_min": 1.0},
+                f"Trades when the Garman-Klass volatility was low lost money: {_line(low)}.",
+                f"Trading only while the Garman-Klass volatility is above 1% raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "gk",
+                "Only trade when the Garman-Klass volatility is below 2.5%",
+                "Skip entries when the 20-bar Garman-Klass volatility sits above 2.5% per bar.",
+                {"gk_mode": "below", "gk_bars": 20, "gk_max": 2.5},
+                f"Trades when the Garman-Klass volatility was high lost money: {_line(high)}.",
+                f"Trading only while the Garman-Klass volatility is below 2.5% raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    return out
+
+
+def rule_rvi(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "rvi_bucket", "below")
+    above = _bucket(attribution, "rvi_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "rvi",
+                "Relative Vigor Index confirms the trade",
+                "Longs need the Relative Vigor Index (10 bars) above its signal line; shorts need it below.",
+                {"rvi_mode": "confirm", "rvi_bars": 10},
+                f"Trades when the Relative Vigor Index was below 0 lost money: {_line(below)}.",
+                f"Trading only while the Relative Vigor Index confirms the trade raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "rvi",
+                "Only trade when the Relative Vigor Index is below 0",
+                "Skip entries when the Relative Vigor Index (10 bars) sits above 0.",
+                {"rvi_mode": "below", "rvi_bars": 10, "rvi_min": 0.0},
+                f"Trades when the Relative Vigor Index was above 0 lost money: {_line(above)}.",
+                f"Trading only while the Relative Vigor Index is below 0 raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_cog(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "cog_bucket", "low")
+    high = _bucket(attribution, "cog_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "cog",
+                "Center of Gravity confirms the trade",
+                "Longs need the Center of Gravity (10 bars) above its signal line; shorts need it below.",
+                {"cog_mode": "confirm", "cog_bars": 10},
+                f"Trades when the Center of Gravity was low lost money: {_line(low)}.",
+                f"Trading only while the Center of Gravity confirms the trade raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "cog",
+                "Only trade when the Center of Gravity is below -5.4",
+                "Skip entries when the Center of Gravity (10 bars) sits above -5.4.",
+                {"cog_mode": "below", "cog_bars": 10, "cog_max": -5.4},
+                f"Trades when the Center of Gravity was high lost money: {_line(high)}.",
+                f"Trading only while the Center of Gravity is below -5.4 raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    return out
+
+
+def rule_stochrsi(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "stochrsi_bucket", "low")
+    high = _bucket(attribution, "stochrsi_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "stochrsi",
+                "Stochastic RSI confirms the trade",
+                "Longs need the Stochastic RSI %K above its %D; shorts need it below.",
+                {"stochrsi_mode": "confirm", "stochrsi_bars": 14},
+                f"Trades when the Stochastic RSI was low lost money: {_line(low)}.",
+                f"Trading only while the Stochastic RSI confirms the trade raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "stochrsi",
+                "Only trade when the Stochastic RSI is below 80",
+                "Skip entries when the Stochastic RSI %K sits above 80.",
+                {"stochrsi_mode": "below", "stochrsi_bars": 14, "stochrsi_max": 80.0},
+                f"Trades when the Stochastic RSI was high lost money: {_line(high)}.",
+                f"Trading only while the Stochastic RSI is below 80 raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    return out
+
+
+def rule_zscore(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "zscore_bucket", "low")
+    high = _bucket(attribution, "zscore_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "zscore",
+                "Z-score confirms the trade side",
+                "Longs need the close above its 50-bar mean (z-score above 0); shorts need it below.",
+                {"zscore_mode": "confirm", "zscore_bars": 50},
+                f"Trades when the z-score was low lost money: {_line(low)}.",
+                f"Trading only while the z-score confirms the trade side raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "zscore",
+                "Only trade when the z-score is below 1",
+                "Skip entries when the close sits more than one standard deviation above its 50-bar mean.",
+                {"zscore_mode": "below", "zscore_bars": 50, "zscore_max": 1.0},
+                f"Trades when the z-score was high lost money: {_line(high)}.",
+                f"Trading only while the z-score is below 1 raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    return out
+
+
+def rule_hyg(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "hyg_bucket", "below")
+    above = _bucket(attribution, "hyg_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "hyg",
+                "Only trade when HYG is above its SMA(50)",
+                "Skip entries when the high yield credit ETF is below its SMA(50).",
+                {"hyg_mode": "all_above", "hyg_days": 50},
+                f"Trades when HYG was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while HYG is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "hyg",
+                "Only trade when HYG is below its SMA(50)",
+                "Skip entries when the high yield credit ETF is above its SMA(50).",
+                {"hyg_mode": "all_below", "hyg_days": 50},
+                f"Trades when HYG was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while HYG is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_slv(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "slv_bucket", "below")
+    above = _bucket(attribution, "slv_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "slv",
+                "Only trade when SLV is above its SMA(50)",
+                "Skip entries when the silver ETF is below its SMA(50).",
+                {"slv_mode": "all_above", "slv_days": 50},
+                f"Trades when SLV was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while SLV is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "slv",
+                "Only trade when SLV is below its SMA(50)",
+                "Skip entries when the silver ETF is above its SMA(50).",
+                {"slv_mode": "all_below", "slv_days": 50},
+                f"Trades when SLV was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while SLV is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_smh(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "smh_bucket", "below")
+    above = _bucket(attribution, "smh_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "smh",
+                "Only trade when SMH is above its SMA(50)",
+                "Skip entries when the semiconductor ETF is below its SMA(50).",
+                {"smh_mode": "all_above", "smh_days": 50},
+                f"Trades when SMH was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while SMH is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "smh",
+                "Only trade when SMH is below its SMA(50)",
+                "Skip entries when the semiconductor ETF is above its SMA(50).",
+                {"smh_mode": "all_below", "smh_days": 50},
+                f"Trades when SMH was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while SMH is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_usdjpy(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "usdjpy_bucket", "below")
+    above = _bucket(attribution, "usdjpy_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "usdjpy",
+                "Only trade when USDJPY is above its SMA(50)",
+                "Skip entries when the dollar-yen pair is below its SMA(50).",
+                {"usdjpy_mode": "all_above", "usdjpy_days": 50},
+                f"Trades when USDJPY was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while USDJPY is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "usdjpy",
+                "Only trade when USDJPY is below its SMA(50)",
+                "Skip entries when the dollar-yen pair is above its SMA(50).",
+                {"usdjpy_mode": "all_below", "usdjpy_days": 50},
+                f"Trades when USDJPY was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while USDJPY is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_vxn(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "vxn_bucket", "low")
+    high = _bucket(attribution, "vxn_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "vxn",
+                "Only trade when the VXN/VIX ratio is above 0.9",
+                "Skip entries when the tech implied volatility ratio sits below 0.9.",
+                {"vxn_mode": "above", "vxn_min": 0.9},
+                f"Trades when the VXN/VIX ratio was low lost money: {_line(low)}.",
+                f"Trading only while the VXN/VIX ratio is above 0.9 raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "vxn",
+                "Only trade when the VXN/VIX ratio is below 1",
+                "Skip entries when the tech implied volatility ratio sits above 1.",
+                {"vxn_mode": "below", "vxn_min": 1.0},
+                f"Trades when the VXN/VIX ratio was high lost money: {_line(high)}.",
+                f"Trading only while the VXN/VIX ratio is below 1 raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    return out
+
+
 RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], ...] = (
     rule_weekday,
     rule_month,
@@ -4243,6 +4670,18 @@ RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], .
     rule_vrp,
     rule_tlt,
     rule_autocorr,
+    rule_hurst,
+    rule_entropy,
+    rule_gk,
+    rule_rvi,
+    rule_cog,
+    rule_stochrsi,
+    rule_zscore,
+    rule_hyg,
+    rule_slv,
+    rule_smh,
+    rule_usdjpy,
+    rule_vxn,
 )
 
 

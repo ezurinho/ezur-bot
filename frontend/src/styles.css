@@ -3001,6 +3001,13 @@ label {
   --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif;
   --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+  --chart-up: #3ddc97;
+  --chart-down: #ff5a6a;
+  --chart-grid: #20262b;
+  --chart-axis: #908d84;
+  --chart-crosshair: #908d84;
+  --chart-volume-up: #3ddc9755;
+  --chart-volume-down: #ff5a6a55;
 }
 
 [data-theme="hud"] {
@@ -3042,6 +3049,13 @@ label {
   --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif;
   --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+  --chart-up: #4fd1b0;
+  --chart-down: #ff6b6b;
+  --chart-grid: #172c40;
+  --chart-axis: #8aa6bd;
+  --chart-crosshair: #8aa6bd;
+  --chart-volume-up: #4fd1b055;
+  --chart-volume-down: #ff6b6b55;
 }
 
 [data-theme="aurora"] {
@@ -3083,6 +3097,13 @@ label {
   --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif;
   --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+  --chart-up: #5fe0b0;
+  --chart-down: #ff6b9a;
+  --chart-grid: #261b47;
+  --chart-axis: #9c8fba;
+  --chart-crosshair: #9c8fba;
+  --chart-volume-up: #5fe0b055;
+  --chart-volume-down: #ff6b9a55;
 }
 
 [data-theme="ember"] {
@@ -3124,6 +3145,13 @@ label {
   --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif;
   --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+  --chart-up: #9bd67a;
+  --chart-down: #ff6b5f;
+  --chart-grid: #2e2115;
+  --chart-axis: #ab947a;
+  --chart-crosshair: #ab947a;
+  --chart-volume-up: #9bd67a55;
+  --chart-volume-down: #ff6b5f55;
 }
 
 [data-theme="matrix"] {
@@ -3165,6 +3193,13 @@ label {
   --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif;
   --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+  --chart-up: #6fe08f;
+  --chart-down: #ff6b7a;
+  --chart-grid: #14312b;
+  --chart-axis: #84ada1;
+  --chart-crosshair: #84ada1;
+  --chart-volume-up: #6fe08f55;
+  --chart-volume-down: #ff6b7a55;
 }
 
 [data-theme="daylight"] {
@@ -3206,6 +3241,13 @@ label {
   --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", sans-serif;
   --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+  --chart-up: #1a6e44;
+  --chart-down: #b3261e;
+  --chart-grid: #e8dfc9;
+  --chart-axis: #5f5b6b;
+  --chart-crosshair: #5f5b6b;
+  --chart-volume-up: #1a6e4455;
+  --chart-volume-down: #b3261e55;
 }
 
 /* Operator accent: applied as an online variable; here only the selector. */
@@ -15470,6 +15512,13 @@ textarea:focus-visible {
   --shadow-pop: 0 24px 52px -22px #000000e6;
   --shadow-panel: none;
   animation: ez-rgb-hue 10s linear infinite;
+  --chart-up: #4fbf7f;
+  --chart-down: #e05a6a;
+  --chart-grid: hsl(var(--ez-hue) 40% 17%);
+  --chart-axis: #7b8791;
+  --chart-crosshair: #7b8791;
+  --chart-volume-up: #4fbf7f55;
+  --chart-volume-down: #e05a6a55;
 }
 
 :root[data-theme="rgb"] .brand-name {
@@ -18031,4 +18080,205 @@ details > summary {
 
 .home-position-chart-open {
   margin-left: auto;
+}
+
+/* Round 0.17.0 — chart palette and position card */
+.theme-preview {
+  width: 44px;
+  height: 18px;
+  flex: 0 0 auto;
+  border-radius: 4px;
+  border: 1px solid var(--line-soft);
+}
+.chart-position-meta [data-chart-position-risk] {
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+.chart-position-meta [data-chart-position-age] {
+  color: var(--muted);
+}
+
+/* Round 0.17.0 — year book, gain distribution and system health */
+.gain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.gain-list li {
+  display: grid;
+  grid-template-columns: 120px 1fr 72px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.78rem;
+}
+.gain-label {
+  color: var(--text-dim);
+}
+.gain-bars {
+  display: grid;
+  gap: 2px;
+}
+.gain-bar {
+  display: block;
+  height: 6px;
+  border-radius: 2px;
+  min-width: 2px;
+  transition: width 220ms ease;
+}
+.gain-win {
+  background: var(--good);
+}
+.gain-loss {
+  background: var(--bad);
+}
+.gain-count {
+  text-align: right;
+  color: var(--text-dim);
+}
+.health-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.health-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 0.8rem;
+}
+.health-list li:last-child {
+  border-bottom: none;
+}
+.health-label {
+  color: var(--muted);
+}
+.health-value {
+  font-size: 0.78rem;
+  text-align: right;
+}
+.health-alerts {
+  margin: 8px 0 0;
+  padding-left: 16px;
+  font-size: 0.78rem;
+}
+.health-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gain-bar {
+    transition: none;
+  }
+}
+
+@keyframes ez-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.home-health {
+  animation: ez-card-in 280ms ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-health {
+    animation: none;
+  }
+}
+
+/* Round 0.17.0 — paper test milestones */
+.paper-milestones {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.paper-milestone {
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.paper-milestone-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: transparent;
+}
+.paper-milestone.reached {
+  color: var(--text);
+}
+.paper-milestone.reached .paper-milestone-dot {
+  background: var(--good);
+  border-color: var(--good);
+}
+.paper-milestone-detail {
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+.paper-test-milestone-line,
+.home-paper-goal-milestone {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+}
+
+/* Round 0.17.0 — print sheet for the report PDF */
+@media print {
+  :root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --bg-deep: #ffffff;
+    --bg-wash: #ffffff;
+    --panel: #ffffff;
+    --panel-2: #ffffff;
+    --panel-3: #f2f2f2;
+    --line: #c8c8c8;
+    --line-soft: #dedede;
+    --text: #111111;
+    --text-dim: #333333;
+    --muted: #555555;
+    --accent: #8a4a00;
+    --good: #0a6b3d;
+    --bad: #a41f17;
+    --warn: #7a4a00;
+  }
+  .top-bar,
+  .sidebar,
+  .button-row,
+  .toast-stack,
+  .chart-toolbar,
+  .page-title-action {
+    display: none !important;
+  }
+  .page {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .card {
+    box-shadow: none !important;
+    border: 1px solid #c8c8c8 !important;
+    break-inside: avoid;
+  }
+  a[href]::after {
+    content: "";
+  }
 }

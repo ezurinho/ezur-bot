@@ -4,6 +4,8 @@ import { api, type ExcursionSummary, type JournalEntry } from "../api";
 import { AnimatedNumber } from "../components/AnimatedNumber";
 import { DispatchButton } from "../components/Controls";
 import { SimplePositionChart } from "../components/SimplePositionChart";
+import { SystemHealth } from "../components/SystemHealth";
+import { milestoneLine, lastReachedMilestone } from "../paperMilestones";
 import { useClock } from "../components/Sparkline";
 import { plainReason, unblockHint } from "../reasons";
 import { channelWatch } from "../channelWatch";
@@ -1406,6 +1408,14 @@ export function SimpleDashboard({
         <p className="home-paper-goal-summary" data-paper-goal-summary>
           {paperSummary}
         </p>
+        {milestoneLine(paperGoal) ? (
+          <p className="home-paper-goal-milestone" data-paper-goal-milestone>
+            {milestoneLine(paperGoal)}
+            {lastReachedMilestone(paperGoal)
+              ? ` · last: ${lastReachedMilestone(paperGoal)!.label.toLowerCase()}`
+              : ""}
+          </p>
+        ) : null}
         {paperNextCheckLine ? (
           <p className="home-paper-goal-wait" data-paper-goal-next-check>
             {paperNextCheckLine}
@@ -1727,6 +1737,8 @@ export function SimpleDashboard({
           ) : null}
         </div>
       </section>
+
+      <SystemHealth />
 
       <section
         className={`card home-ready ${ready.ready ? "home-ready-all" : ""}`}

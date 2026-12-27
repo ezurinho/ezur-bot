@@ -92,6 +92,7 @@ BASE_PARAMS: dict[str, Any] = {
     "excluded_entry_weekdays": [6],
     "vol_percentile_max": 90.0,
     "chandelier_mode": "confirm",
+    "kst_mode": "confirm",
 }
 # The coins whose closed bars the regime filters read (breadth, ETH/BTC, BTC
 # volatility). The single-symbol backtest gets their full history; the regime
@@ -111,40 +112,42 @@ BASE_CONSTRUCTION = {
 BASE_BRAKE = {"limit": 20.0, "floor": 1.0, "halt": 1.25}
 
 # The 0.6.0 shipped strategy plus the round 0.15.0 promotion (chandelier_mode
-# confirm) measured through this gate pipeline: the single-symbol engine rows
-# on the 28 base coins with the 0.6.0 params (vol_percentile_max 90, no Sunday
-# fills) and the shipped replay. The 0.6.0 research numbers (868 trades, net
-# 593,086.23, CAGR 58.13%) came from the 0.2.76 rows replay; the engine rows
-# are lower because the 400-day volatility warmup skips 2020 and the per-coin
-# soft brake halts a coin that draws down 25%. The bars are the baseline
-# measured the same way as the proposals, so the comparison is fair.
+# confirm) and the round 0.16.0 promotion (kst_mode confirm) measured through
+# this gate pipeline: the single-symbol engine rows on the 28 base coins with
+# the 0.6.0 params (vol_percentile_max 90, no Sunday fills) and the shipped
+# replay. The 0.6.0 research numbers (868 trades, net 593,086.23, CAGR 58.13%)
+# came from the 0.2.76 rows replay; the engine rows are lower because the
+# 400-day volatility warmup skips 2020 and the per-coin soft brake halts a coin
+# that draws down 25%. The bars are the baseline measured the same way as the
+# proposals, so the comparison is fair.
 GATE_BASELINE: dict[str, Any] = {
-    "trades": 742,
-    "net": 248601.21,
-    "cagr7": 40.75,
-    "closed_dd": 15.9,
-    "marked_dd": 19.94,
-    "net_without_best": 191811.24,
-    "robust_net": 198878.22,
-    "fresh_trades": 437,
-    "fresh_net": 75428.63,
-    "fresh_closed_dd": 15.9,
-    "fresh_marked_dd": 23.08,
-    "daily_sharpe": 0.135009,
-    "days": 472,
+    "trades": 706,
+    "net": 269082.91,
+    "cagr7": 42.21,
+    "closed_dd": 14.86,
+    "marked_dd": 18.95,
+    "net_without_best": 209119.74,
+    "robust_net": 218924.29,
+    "fresh_trades": 425,
+    "fresh_net": 84404.17,
+    "fresh_closed_dd": 14.86,
+    "fresh_marked_dd": 21.69,
+    "daily_sharpe": 0.144497,
+    "days": 452,
 }
 
 # The pre-registered bars. They are the 0.6.0 shipped strategy plus the round
-# 0.15.0 promotion measured through the gate pipeline (see GATE_BASELINE).
+# 0.15.0 and 0.16.0 promotions measured through the gate pipeline (see
+# GATE_BASELINE).
 GATE_BARS: dict[str, Any] = {
-    "cagr7_min": 40.75,
-    "closed_dd_max": 15.90,
-    "marked_dd_max": 19.94,
+    "cagr7_min": 42.21,
+    "closed_dd_max": 14.86,
+    "marked_dd_max": 18.95,
     "min_trades": 300,
-    "robust_net_min": 191811.24,
-    "fresh_net_min": 75428.63,
-    "fresh_closed_dd_max": 15.90,
-    "fresh_marked_dd_max": 23.08,
+    "robust_net_min": 209119.74,
+    "fresh_net_min": 84404.17,
+    "fresh_closed_dd_max": 14.86,
+    "fresh_marked_dd_max": 21.69,
     "engine_match_pct": 5.0,
     "mc_runs": 2000,
     "mc_seed": 1,
@@ -159,17 +162,17 @@ GATE_BARS: dict[str, Any] = {
     "bonferroni_alpha": 0.05,
 }
 
-# Daily Sharpe of the baseline measured through the gate pipeline (742
-# trades, 472 days). The deflated Sharpe ratio needs the dispersion of the
+# Daily Sharpe of the baseline measured through the gate pipeline (706
+# trades, 452 days). The deflated Sharpe ratio needs the dispersion of the
 # trials; the baseline is always one of them.
-BASELINE_DAILY_SHARPE = 0.135009
+BASELINE_DAILY_SHARPE = 0.144497
 
 # Rounds 0.3.9 (28 ideas), 0.4.0 (3 agent proposals), 0.5.0 (34 ideas),
 # 0.6.0 (39 ideas), 0.7.0 (2 agent proposals), 0.8.0 (2 agent proposals) and
 # 0.9.0 (11 proposals) tested 119 ideas on the same data. They are part of the
 # search space, so they count in the trial number of the deflated Sharpe ratio
 # even when their daily series is not kept.
-PRIOR_TRIALS = 186
+PRIOR_TRIALS = 198
 EULER_GAMMA = 0.5772156649015329
 
 ENGINE_EXPLANATION = (

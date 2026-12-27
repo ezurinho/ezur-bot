@@ -91,6 +91,16 @@ export function ThemePicker() {
                 <i style={{ background: item.swatch[1] }} />
                 <i style={{ background: item.swatch[2] }} />
               </span>
+              <svg className="theme-preview" viewBox="0 0 44 18" aria-hidden="true" data-theme-preview={item.id}>
+                <rect x="0" y="0" width="44" height="18" rx="3" fill={item.swatch[0]} />
+                <line x1="7" y1="13" x2="7" y2="6" stroke={item.swatch[2]} strokeWidth="1.2" />
+                <rect x="5.5" y="8" width="3" height="4" fill={item.swatch[2]} />
+                <line x1="17" y1="11" x2="17" y2="4" stroke={item.swatch[1]} strokeWidth="1.2" />
+                <rect x="15.5" y="5" width="3" height="5" fill={item.swatch[1]} />
+                <line x1="27" y1="14" x2="27" y2="8" stroke={item.swatch[2]} strokeWidth="1.2" />
+                <rect x="25.5" y="9" width="3" height="4" fill={item.swatch[2]} />
+                <polyline points="33,12 37,9 41,6" fill="none" stroke={item.swatch[1]} strokeWidth="1.4" />
+              </svg>
               <span className="theme-text">
                 <b>{item.label}</b>
                 <small>{item.hint}</small>

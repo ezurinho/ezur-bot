@@ -115,6 +115,42 @@ export function positionLevelsLine(position: Position): string {
   return bits.join(" · ");
 }
 
+/** "45m" / "3h 20m" / "1d 5h" for the open trade age. */
+export function positionAgeLabel(openedTs: string | null | undefined, now: number): string | null {
+  if (!openedTs) return null;
+  const stamp = Date.parse(openedTs);
+  if (!Number.isFinite(stamp) || !Number.isFinite(now)) return null;
+  const minutes = Math.floor((now - stamp) / 60000);
+  if (minutes < 0) return null;
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ${minutes % 60}m`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ${hours % 24}h`;
+}
+
+/** "Risk -5.8% · Reward +34.8% (6.0R)" or "Risk -5.8% · no target". */
+export function positionRiskRewardLine(position: Position): string {
+  const entry = toFinite(position.entry_price);
+  const stop = toFinite(position.stop_price);
+  const target = toFinite(position.target_price);
+  const risk = positionDistancePct(entry, stop);
+  const reward = positionDistancePct(entry, target);
+  const bits: string[] = [];
+  if (risk !== null) bits.push(`Risk ${signedPct(risk)}`);
+  if (reward !== null) {
+    const multiple = risk !== null && risk !== 0 ? Math.abs(reward) / Math.abs(risk) : null;
+    bits.push(
+      multiple !== null
+        ? `Reward ${signedPct(reward)} (${multiple.toFixed(1)}R)`
+        : `Reward ${signedPct(reward)}`,
+    );
+  } else {
+    bits.push("no target");
+  }
+  return bits.join(" · ");
+}
+
 /** "Dec 25, 12:00 UTC" for the entry time flag. */
 export function positionEntryTimeLabel(openedTs: string | null | undefined): string | null {
   if (!openedTs) return null;
