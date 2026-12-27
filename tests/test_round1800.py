@@ -1,6 +1,9 @@
 """Round 0.18.0 tests: Elder Ray, True Strength Index, Schaff Trend Cycle, Connors RSI, Ultimate Oscillator, KAMA slope, DBC, XLE, FXI, AUDJPY, JNK and XLU."""
 from __future__ import annotations
 
+import hashlib
+import json
+
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -449,3 +452,41 @@ def test_new_rules_need_evidence() -> None:
 def test_prior_trials_counts_the_0_17_0_round() -> None:
     assert gate.PRIOR_TRIALS == 210
     assert agent.MAX_PROPOSALS == 4
+
+
+def test_round_1800_report_is_honest() -> None:
+    report = json.loads(
+        (ROOT / "docs" / "research" / "round-0.18.0-report.json").read_text(encoding="utf-8")
+    )
+    prereg = ROOT / "docs" / "research" / "round-0.18.0-preregistration.md"
+    assert report["schema"] == "ezur-bot-round-0.18.0-report"
+    assert report["preregistration_sha256"] == hashlib.sha256(prereg.read_bytes()).hexdigest()
+    assert report["bars"] == gate.GATE_BARS
+    assert report["memory"]["seeded"] == 136
+    assert report["memory"]["prior_trials"] == 210
+    assert report["memory"]["rounds"] == [
+        "0.3.9", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "0.10.0",
+        "0.11.0", "0.12.0", "0.13.0", "0.14.0", "0.15.0", "0.16.0",
+    ]
+    assert report["baseline"]["summary"]["trades"] == 868
+    assert report["baseline"]["cagr7"] == 58.13
+    for name in ("DBC_1d.csv", "XLE_1d.csv", "FXI_1d.csv", "AUDJPY_1d.csv", "JNK_1d.csv", "XLU_1d.csv"):
+        assert f"macro/{name}" in report["data_sha256"]
+    assert len(report["proposals"]) == 12
+    assert {item["source"] for item in report["proposals"]} == {"probe"}
+    families = {item["family"] for item in report["proposals"]}
+    assert {"elder_ray", "tsi", "stc", "connors_rsi", "ultimate_oscillator", "kama", "dbc", "xle", "fxi", "audjpy", "jnk", "xlu"} <= families
+    for item in report["proposals"]:
+        assert item["signature"] and item["why"] and item["expected"]["statement"]
+        result = item["result"]
+        assert isinstance(result["passes"], bool)
+        assert result["passes"] is False
+        assert result["failed"]
+    decision = report["decision"]
+    assert decision["ship"] is False
+    assert decision["name"] == "baseline"
+    assert decision["stage"] == "baseline"
+    assert decision["promoted_version"] is None
+    note = (ROOT / "docs" / "research" / "round-0.18.0.md").read_text(encoding="utf-8")
+    assert "Ship: False" in note
+    assert report["preregistration_sha256"] in note
