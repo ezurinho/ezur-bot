@@ -4,7 +4,6 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import pytest
 
 from server import agent, agent_gate as gate, attribution, journal_features as jf
 from server.models import Bar, SessionInfo
