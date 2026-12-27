@@ -91,6 +91,7 @@ BASE_PARAMS: dict[str, Any] = {
     "trail_atr_k": 4.0,
     "excluded_entry_weekdays": [6],
     "vol_percentile_max": 90.0,
+    "chandelier_mode": "confirm",
 }
 # The coins whose closed bars the regime filters read (breadth, ETH/BTC, BTC
 # volatility). The single-symbol backtest gets their full history; the regime
@@ -109,41 +110,41 @@ BASE_CONSTRUCTION = {
 }
 BASE_BRAKE = {"limit": 20.0, "floor": 1.0, "halt": 1.25}
 
-# The 0.6.0 shipped strategy measured through this gate pipeline: the
-# single-symbol engine rows on the 28 base coins with the 0.6.0 params
-# (vol_percentile_max 90, no Sunday fills) and the shipped replay. The
-# 0.6.0 research numbers (868 trades, net 593,086.23, CAGR 58.13%) came from
-# the 0.2.76 rows replay; the engine rows are lower because the 400-day
-# volatility warmup skips 2020 and the per-coin soft brake halts a coin that
-# draws down 25%. The bars are the baseline measured the same way as the
-# proposals, so the comparison is fair.
+# The 0.6.0 shipped strategy plus the round 0.15.0 promotion (chandelier_mode
+# confirm) measured through this gate pipeline: the single-symbol engine rows
+# on the 28 base coins with the 0.6.0 params (vol_percentile_max 90, no Sunday
+# fills) and the shipped replay. The 0.6.0 research numbers (868 trades, net
+# 593,086.23, CAGR 58.13%) came from the 0.2.76 rows replay; the engine rows
+# are lower because the 400-day volatility warmup skips 2020 and the per-coin
+# soft brake halts a coin that draws down 25%. The bars are the baseline
+# measured the same way as the proposals, so the comparison is fair.
 GATE_BASELINE: dict[str, Any] = {
-    "trades": 736,
-    "net": 244581.44,
-    "cagr7": 40.45,
-    "closed_dd": 15.93,
-    "marked_dd": 20.0,
-    "net_without_best": 188730.64,
-    "robust_net": 195669.07,
-    "fresh_trades": 429,
-    "fresh_net": 73631.16,
-    "fresh_closed_dd": 15.93,
-    "fresh_marked_dd": 23.11,
-    "daily_sharpe": 0.13467,
+    "trades": 742,
+    "net": 248601.21,
+    "cagr7": 40.75,
+    "closed_dd": 15.9,
+    "marked_dd": 19.94,
+    "net_without_best": 191811.24,
+    "robust_net": 198878.22,
+    "fresh_trades": 437,
+    "fresh_net": 75428.63,
+    "fresh_closed_dd": 15.9,
+    "fresh_marked_dd": 23.08,
+    "daily_sharpe": 0.135009,
     "days": 472,
 }
 
-# The pre-registered bars. They are the 0.6.0 shipped strategy measured
-# through the gate pipeline (see GATE_BASELINE).
+# The pre-registered bars. They are the 0.6.0 shipped strategy plus the round
+# 0.15.0 promotion measured through the gate pipeline (see GATE_BASELINE).
 GATE_BARS: dict[str, Any] = {
-    "cagr7_min": 40.45,
-    "closed_dd_max": 15.93,
-    "marked_dd_max": 20.00,
+    "cagr7_min": 40.75,
+    "closed_dd_max": 15.90,
+    "marked_dd_max": 19.94,
     "min_trades": 300,
-    "robust_net_min": 188730.64,
-    "fresh_net_min": 73631.16,
-    "fresh_closed_dd_max": 15.93,
-    "fresh_marked_dd_max": 23.11,
+    "robust_net_min": 191811.24,
+    "fresh_net_min": 75428.63,
+    "fresh_closed_dd_max": 15.90,
+    "fresh_marked_dd_max": 23.08,
     "engine_match_pct": 5.0,
     "mc_runs": 2000,
     "mc_seed": 1,
@@ -158,17 +159,17 @@ GATE_BARS: dict[str, Any] = {
     "bonferroni_alpha": 0.05,
 }
 
-# Daily Sharpe of the baseline measured through the gate pipeline (736
+# Daily Sharpe of the baseline measured through the gate pipeline (742
 # trades, 472 days). The deflated Sharpe ratio needs the dispersion of the
 # trials; the baseline is always one of them.
-BASELINE_DAILY_SHARPE = 0.13467
+BASELINE_DAILY_SHARPE = 0.135009
 
 # Rounds 0.3.9 (28 ideas), 0.4.0 (3 agent proposals), 0.5.0 (34 ideas),
 # 0.6.0 (39 ideas), 0.7.0 (2 agent proposals), 0.8.0 (2 agent proposals) and
 # 0.9.0 (11 proposals) tested 119 ideas on the same data. They are part of the
 # search space, so they count in the trial number of the deflated Sharpe ratio
 # even when their daily series is not kept.
-PRIOR_TRIALS = 174
+PRIOR_TRIALS = 186
 EULER_GAMMA = 0.5772156649015329
 
 ENGINE_EXPLANATION = (
@@ -1056,7 +1057,7 @@ def run_gate(
     name = str(proposal.get("slug") or proposal.get("id") or "proposal")
     checks: dict[str, dict[str, Any]] = {}
     stages: dict[str, Any] = {}
-    last_rows: list[dict[str, Any]] = []
+    last_replay_rows: list[dict[str, Any]] = []
 
     def note(stage: str, detail: str) -> None:
         if progress is not None:
@@ -1067,8 +1068,8 @@ def run_gate(
 
     def finish(passes: bool, failed: str | None, why: str) -> dict[str, Any]:
         daily_sharpe: float | None = None
-        if last_rows:
-            series = daily_returns(last_rows)
+        if last_replay_rows:
+            series = daily_returns(last_replay_rows)
             if len(series) >= 3:
                 daily_sharpe = round(sharpe_daily(np.asarray(series, dtype=float)), 6)
         return {
@@ -1112,10 +1113,10 @@ def run_gate(
         # coins alone are not the baseline any more.
         note("base_28", "backtesting the 28 base coins")
         rows28 = rows_for(BASE_SYMBOLS)
-        last_rows = rows28
         bars = bars_for(BASE_SYMBOLS)
         vol_at = _vol_lookup(bars)
         item28 = evaluate_rows(rows28, list(BASE_SYMBOLS), bars, vol_at)
+        last_replay_rows = item28["rows"]
         stages["base_28"] = {k: v for k, v in item28.items() if k not in ("rows", "lists")}
         checks["base_28"] = _check(
             item28["passes"],
@@ -1132,12 +1133,12 @@ def run_gate(
         # --- stage 2: the 40 coin pool -----------------------------------
         note("pool_40", "backtesting the 12 new coins")
         rows40 = normalize_rows(rows28 + rows_for(NEW_COINS))
-        last_rows = rows40
         bars = bars_for(SYMBOLS)
         vol_at = _vol_lookup(bars)
         item40 = evaluate_rows(
             rows40, list(SYMBOLS), bars, vol_at, rule={**BASE_RULE, "universe": 40}
         )
+        last_replay_rows = item40["rows"]
         stages["pool_40"] = {k: v for k, v in item40.items() if k not in ("rows", "lists")}
         checks["pool_40"] = _check(
             item40["passes"],

@@ -95,6 +95,26 @@ export function positionTargetChip(position: Position): string | null {
   return pct ? `TP ${formatValue(target, "price", 2)} · ${pct}` : `TP ${formatValue(target, "price", 2)}`;
 }
 
+/** "Entry 1,610.23 · Stop 1,517.07 (-5.8%) · Target 1,700.00 (+5.6%)" */
+export function positionLevelsLine(position: Position): string {
+  const entry = toFinite(position.entry_price);
+  const stop = toFinite(position.stop_price);
+  const target = toFinite(position.target_price);
+  const bits: string[] = [];
+  if (entry !== null) bits.push(`Entry ${formatValue(entry, "price", 2)}`);
+  if (stop !== null) {
+    const pct = signedPct(positionDistancePct(entry, stop));
+    bits.push(pct ? `Stop ${formatValue(stop, "price", 2)} (${pct})` : `Stop ${formatValue(stop, "price", 2)}`);
+  }
+  if (target !== null) {
+    const pct = signedPct(positionDistancePct(entry, target));
+    bits.push(
+      pct ? `Target ${formatValue(target, "price", 2)} (${pct})` : `Target ${formatValue(target, "price", 2)}`,
+    );
+  }
+  return bits.join(" · ");
+}
+
 /** "Dec 25, 12:00 UTC" for the entry time flag. */
 export function positionEntryTimeLabel(openedTs: string | null | undefined): string | null {
   if (!openedTs) return null;

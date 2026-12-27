@@ -462,6 +462,22 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
         lambda f: _bucket(f.get("vix9d_ratio"), (0.9, 1.0), ("contango", "flat", "backwardation")),
     ),
     ("vvix_bucket", "VVIX vs SMA50", lambda f: _text(f.get("vvix_trend"))),
+    ("ttm_bucket", "TTM squeeze", lambda f: _text(f.get("ttm"))),
+    ("chaikin_osc_bucket", "Chaikin oscillator", lambda f: _sign_bucket(f.get("chaikin_osc"))),
+    ("dpo_bucket", "Detrended price oscillator", lambda f: _sign_bucket(f.get("dpo"))),
+    ("kst_bucket", "Know Sure Thing", lambda f: _sign_bucket(f.get("kst"))),
+    (
+        "mass_bucket",
+        "Mass index",
+        lambda f: _bucket(f.get("mass_index"), (25.0, 30.0), ("low", "mid", "high")),
+    ),
+    ("bop_bucket", "Balance of Power", lambda f: _sign_bucket(f.get("bop"))),
+    ("fisher_bucket", "Fisher transform", lambda f: _sign_bucket(f.get("fisher"))),
+    ("pvt_bucket", "Price Volume Trend", lambda f: _sign_bucket(f.get("pvt"))),
+    ("realized_skew_bucket", "Realized skew", lambda f: _sign_bucket(f.get("realized_skew"))),
+    ("vrp_bucket", "Variance risk premium", lambda f: _sign_bucket(f.get("vrp"))),
+    ("tlt_bucket", "TLT vs SMA50", lambda f: _text(f.get("tlt_trend"))),
+    ("autocorr_bucket", "Return autocorrelation", lambda f: _sign_bucket(f.get("autocorr"))),
 )
 
 SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (

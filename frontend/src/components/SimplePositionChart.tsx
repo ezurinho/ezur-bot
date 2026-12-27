@@ -22,6 +22,7 @@ interface Props {
   position: Position | null;
   primary: string;
   now: number;
+  onOpenChart?: (symbol: string) => void;
 }
 
 /**
@@ -29,7 +30,7 @@ interface Props {
  * is one, the candles are the trade pair and the entry, stop and target are
  * drawn over them; without a trade it shows the primary pair.
  */
-export function SimplePositionChart({ position, primary, now }: Props) {
+export function SimplePositionChart({ position, primary, now, onOpenChart }: Props) {
   const themeCtx = useOptionalTheme();
   const theme = themeCtx?.theme ?? "wraith";
   const accentOverride = themeCtx?.accent ?? null;
@@ -182,6 +183,16 @@ export function SimplePositionChart({ position, primary, now }: Props) {
         ) : (
           <span>30 minute candles · UTC</span>
         )}
+        {onOpenChart ? (
+          <button
+            type="button"
+            className="chip home-position-chart-open"
+            data-simple-chart-open
+            onClick={() => onOpenChart(symbol)}
+          >
+            Full chart
+          </button>
+        ) : null}
       </footer>
     </section>
   );

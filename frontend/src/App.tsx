@@ -5,7 +5,7 @@ import { LinkBanner } from "./components/LinkBanner";
 import { EngineBanner } from "./components/EngineBanner";
 import { StoreProvider, useStore } from "./store";
 import { DashboardPage } from "./pages/Dashboard";
-import { ChartPage } from "./pages/Chart";
+import { ChartPage, requestChartSymbol } from "./pages/Chart";
 import { OperationsPage } from "./pages/Operations";
 import { HistoryPage } from "./pages/History";
 import { StatsPage } from "./pages/Stats";
@@ -74,6 +74,14 @@ function Shell() {
   const current = available.some((item) => item.id === view) ? view :"home";
   const Page = PAGES[current] ?? DashboardPage;
   const openPaperTest = useCallback(() => setView("paper"), []);
+  const openChart = useCallback(
+    (symbol?: string) => {
+      requestChartSymbol(symbol ?? null);
+      setMode("advanced");
+      setView("chart");
+    },
+    [setMode],
+  );
 
   // A new view starts at the top: the old scroll would hide its title under the bar.
   useEffect(() => {
@@ -235,7 +243,7 @@ function Shell() {
         <main className="app-main" id="main">
           <div className="page-swap" key={`${isSimple ? "simple":"advanced"}-${current}`}>
             {isSimple && current === "home" ? (
-              <SimpleDashboard onOpenPaperTest={openPaperTest} />
+              <SimpleDashboard onOpenPaperTest={openPaperTest} onOpenChart={openChart} />
             ) : (
               <Page />
             )}
