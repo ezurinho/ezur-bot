@@ -241,6 +241,8 @@
 - [round-0.3.7-strategy.md](research/round-0.3.7-strategy.md) - Round 0.3.7 strategy research: market drawdown-state de-risk overlay and near-miss refinements
 - [round-0.3.7.md](research/round-0.3.7.md) - Round 0.3.7: market drawdown-state de-risk overlay and near-miss refinements
 
+- [ROUNDS.md](research/ROUNDS.md) - Research rounds history
+
 ## Plans
 
 - [2026-11-22-trading-bot-base.md](plans/2026-11-22-trading-bot-base.md) - Construction plan — agnostic trading terminal

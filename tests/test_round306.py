@@ -25,6 +25,7 @@ NOTE = ROOT / "docs" / "research" / "round-0.3.6.md"
 STRATEGY = ROOT / "docs" / "research" / "round-0.3.6-strategy.md"
 DOCS_INDEX = ROOT / "docs" / "README.md"
 CHANGELOG = ROOT / "CHANGELOG.md"
+CHANGELOG_ARCHIVE = ROOT / "docs" / "changelog" / "CHANGELOG-0.1-0.9.md"
 README = ROOT / "README.md"
 PROFILE = ROOT / "profiles" / "okx" / "config.json"
 
@@ -375,7 +376,7 @@ def test_round_docs_are_listed_and_the_changelog_names_the_round() -> None:
         "round-0.3.6-report.json",
     ):
         assert name in index
-    changelog = CHANGELOG.read_text(encoding="utf-8")
+    changelog = CHANGELOG.read_text(encoding="utf-8") + CHANGELOG_ARCHIVE.read_text(encoding="utf-8")
     assert "## 0.3.6 - " in changelog
     readme = README.read_text(encoding="utf-8")
     assert "round-0.3.6.md" in readme
