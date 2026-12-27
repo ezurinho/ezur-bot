@@ -49,6 +49,7 @@ from .market.macro import (
 )
 from .strategy.indicators import (
     adx,
+    adxr,
     aroon_oscillator,
     atr,
     awesome_oscillator,
@@ -65,11 +66,13 @@ from .strategy.indicators import (
     chaikin_oscillator,
     chandelier_direction,
     close_streak,
+    coppock_curve,
     dollar_volume_millions,
     dpo,
     ease_of_movement,
     efficiency_ratio,
     elder_force_index,
+    elder_impulse,
     fisher_transform,
     garman_klass_volatility,
     high_distance_pct,
@@ -79,6 +82,7 @@ from .strategy.indicators import (
     kama_slope,
     keltner_percent,
     klinger_volume_oscillator,
+    linear_regression_r2,
     kst,
     low_distance_pct,
     lowest,
@@ -90,6 +94,7 @@ from .strategy.indicators import (
     parabolic_sar,
     parkinson_volatility,
     price_volume_trend,
+    range_contraction,
     rate_of_change,
     realized_skewness,
     realized_volatility_pct,
@@ -103,6 +108,7 @@ from .strategy.indicators import (
     stochastic_kd,
     stochastic_rsi,
     supertrend_direction,
+    t3_slope,
     trix,
     true_strength_index,
     twiggs_money_flow,
@@ -364,6 +370,12 @@ def indicator_snapshot(
         "cvol": None,
         "bwmfi": None,
         "vhf": None,
+        "coppock": None,
+        "impulse": None,
+        "adxr": None,
+        "t3_slope": None,
+        "linreg_r2": None,
+        "range_ratio": None,
     }
     if not window:
         return empty
@@ -480,6 +492,12 @@ def indicator_snapshot(
     cvol_value = chaikin_volatility(window, 10, 10)
     bwmfi_value = market_facilitation_index(window, 20)
     vhf_value = vertical_horizontal_filter(closes, 28)
+    coppock_value = coppock_curve(window, 14, 11, 10)
+    impulse_value = elder_impulse(window)
+    adxr_value = adxr(window, 14)
+    t3_value = t3_slope(window, 5)
+    linreg_value = linear_regression_r2(window, 20)
+    range_value = range_contraction(window, 7)
     return {
         "atr_pct": _round(atr_pct, 3),
         "adx": _round(adx_value, 2),
@@ -561,6 +579,12 @@ def indicator_snapshot(
         "cvol": _round(cvol_value, 1),
         "bwmfi": _round(bwmfi_value, 4),
         "vhf": _round(vhf_value, 2),
+        "coppock": _round(coppock_value, 2),
+        "impulse": impulse_value,
+        "adxr": _round(adxr_value, 2),
+        "t3_slope": _round(t3_value, 4),
+        "linreg_r2": _round(linreg_value[0], 3) if linreg_value else None,
+        "range_ratio": _round(range_value, 3),
     }
 
 
@@ -819,6 +843,12 @@ def closed_features(
     vgk_trend = dxy_regime(macro_map.get("VGK"), opened, 50) if opened is not None else None
     ung_trend = dxy_regime(macro_map.get("UNG"), opened, 50) if opened is not None else None
     usdcad_trend = dxy_regime(macro_map.get("USDCAD"), opened, 50) if opened is not None else None
+    xlf_trend = dxy_regime(macro_map.get("XLF"), opened, 50) if opened is not None else None
+    xlk_trend = dxy_regime(macro_map.get("XLK"), opened, 50) if opened is not None else None
+    lqd_trend = dxy_regime(macro_map.get("LQD"), opened, 50) if opened is not None else None
+    gvz_trend = dxy_regime(macro_map.get("GVZ"), opened, 50) if opened is not None else None
+    ewj_trend = dxy_regime(macro_map.get("EWJ"), opened, 50) if opened is not None else None
+    xlp_trend = dxy_regime(macro_map.get("XLP"), opened, 50) if opened is not None else None
     return {
         "schema": FEATURE_SCHEMA,
         "kind": "closed",
@@ -902,6 +932,12 @@ def closed_features(
         "vgk_trend": vgk_trend,
         "ung_trend": ung_trend,
         "usdcad_trend": usdcad_trend,
+        "xlf_trend": xlf_trend,
+        "xlk_trend": xlk_trend,
+        "lqd_trend": lqd_trend,
+        "gvz_trend": gvz_trend,
+        "ewj_trend": ewj_trend,
+        "xlp_trend": xlp_trend,
         **regime,
         **breadth,
         "tags": [str(tag) for tag in (tags or [])],
@@ -966,6 +1002,30 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_vxn"
     if "twiggs money flow" in text:
         return "strategy_filter_twiggs"
+    if "coppock curve" in text:
+        return "strategy_filter_coppock"
+    if "elder impulse" in text:
+        return "strategy_filter_impulse"
+    if "adx rating" in text:
+        return "strategy_filter_adxr"
+    if "t3 slope" in text:
+        return "strategy_filter_t3"
+    if "linear regression" in text:
+        return "strategy_filter_linreg"
+    if "bar range" in text:
+        return "strategy_filter_range"
+    if "xlf " in text:
+        return "strategy_filter_xlf"
+    if "xlk " in text:
+        return "strategy_filter_xlk"
+    if "lqd " in text:
+        return "strategy_filter_lqd"
+    if "gvz " in text:
+        return "strategy_filter_gvz"
+    if "ewj " in text:
+        return "strategy_filter_ewj"
+    if "xlp " in text:
+        return "strategy_filter_xlp"
     if "bollinger bandwidth" in text:
         return "strategy_filter_bbw"
     if "donchian width" in text:

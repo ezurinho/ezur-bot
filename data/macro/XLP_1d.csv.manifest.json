@@ -1,0 +1,10 @@
+{
+  "bytes": 42732,
+  "fetched_utc": "2026-12-27T13:07:22+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-xlp.v1",
+  "sha256": "4d3ab724496eeb2ef59fa32c33d34abe082c6412513d7628e6bfed2e2884d976",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/XLP"
+}

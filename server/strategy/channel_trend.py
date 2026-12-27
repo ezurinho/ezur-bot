@@ -49,6 +49,7 @@ from ..market.macro import (
 )
 from .indicators import (
     adx,
+    adxr,
     aroon_oscillator,
     atr,
     atr_series,
@@ -63,6 +64,7 @@ from .indicators import (
     chaikin_oscillator,
     chandelier_direction,
     close_streak,
+    coppock_curve,
     dollar_volume_millions,
     connors_rsi,
     donchian_width,
@@ -71,6 +73,7 @@ from .indicators import (
     elder_ray,
     efficiency_ratio,
     elder_force_index,
+    elder_impulse,
     fisher_transform,
     garman_klass_volatility,
     high_distance_pct,
@@ -80,6 +83,7 @@ from .indicators import (
     kama_slope,
     keltner_percent,
     klinger_volume_oscillator,
+    linear_regression_r2,
     kst,
     low_distance_pct,
     lowest,
@@ -91,6 +95,7 @@ from .indicators import (
     parabolic_sar,
     parkinson_volatility,
     price_volume_trend,
+    range_contraction,
     rate_of_change,
     realized_skewness,
     realized_volatility_pct,
@@ -106,6 +111,7 @@ from .indicators import (
     supertrend_direction,
     trix,
     true_strength_index,
+    t3_slope,
     twiggs_money_flow,
     ttm_squeeze,
     ulcer_index,
@@ -1245,6 +1251,97 @@ class ChannelTrendParams(BaseModel):
     ] = Field(default="off", description="UNG against its SMA filter")
     usdcad_days: int = Field(default=50, ge=5, le=400, description="SMA days of the USDCAD series")
     usdcad_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="USDCAD against its SMA filter")
+    coppock_long: int = Field(default=14, ge=2, le=100, description="Coppock curve long rate of change bars")
+    coppock_short: int = Field(default=11, ge=2, le=100, description="Coppock curve short rate of change bars")
+    coppock_wma: int = Field(default=10, ge=2, le=100, description="Coppock curve weighted average bars")
+    coppock_min: float = Field(default=0.0, ge=-100.0, le=100.0, description="Coppock curve threshold for the coppock_mode filter")
+    coppock_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Coppock curve filter: above the threshold, below it, confirm the trade side, or off",
+    )
+    impulse_mode: Literal["off", "confirm"] = Field(
+        default="off", description="Elder Impulse filter: confirm the trade side or off"
+    )
+    adxr_period: int = Field(default=14, ge=2, le=100, description="ADX rating ADX period")
+    adxr_min: float = Field(default=25.0, ge=0.0, le=100.0, description="ADX rating threshold for the adxr_mode filter")
+    adxr_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="ADX rating filter: above the threshold or below it"
+    )
+    t3_period: int = Field(default=5, ge=2, le=100, description="T3 moving average bars")
+    t3_min: float = Field(default=0.0, ge=-100.0, le=100.0, description="T3 slope threshold in percent for the t3_mode filter")
+    t3_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="T3 slope filter: above the threshold or below it"
+    )
+    linreg_bars: int = Field(default=20, ge=3, le=200, description="Linear regression bars")
+    linreg_r2_min: float = Field(default=0.5, ge=0.0, le=1.0, description="Linear regression R squared floor for the linreg_mode filter")
+    linreg_mode: Literal["off", "above"] = Field(
+        default="off", description="Linear regression filter: R squared above the floor or off"
+    )
+    range_bars: int = Field(default=7, ge=2, le=100, description="Range contraction bars")
+    range_max: float = Field(default=0.8, ge=0.0, le=10.0, description="Last bar range cap against the average for the range_mode filter")
+    range_mode: Literal["off", "below"] = Field(
+        default="off", description="Range contraction filter: last bar range below the cap or off"
+    )
+    xlf_days: int = Field(default=50, ge=5, le=400, description="SMA days of the XLF series")
+    xlf_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="XLF against its SMA filter")
+    xlk_days: int = Field(default=50, ge=5, le=400, description="SMA days of the XLK series")
+    xlk_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="XLK against its SMA filter")
+    lqd_days: int = Field(default=50, ge=5, le=400, description="SMA days of the LQD series")
+    lqd_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="LQD against its SMA filter")
+    gvz_days: int = Field(default=50, ge=5, le=400, description="SMA days of the GVZ series")
+    gvz_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="GVZ against its SMA filter")
+    ewj_days: int = Field(default=50, ge=5, le=400, description="SMA days of the EWJ series")
+    ewj_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="EWJ against its SMA filter")
+    xlp_days: int = Field(default=50, ge=5, le=400, description="SMA days of the USDCAD series")
+    xlp_mode: Literal[
         "off",
         "all_above",
         "all_below",
@@ -2928,6 +3025,110 @@ class ChannelTrendStrategy(BaseStrategy):
                 if in_scope and regime != want:
                     blocked = f"USDCAD {regime} its SMA({p.usdcad_days})"
                     side = None
+        if side is not None and p.coppock_mode != "off":
+            value = coppock_curve(bars, p.coppock_long, p.coppock_short, p.coppock_wma)
+            if value is not None:
+                if p.coppock_mode == "above" and value < p.coppock_min:
+                    blocked = f"Coppock curve {value:.2f} below {p.coppock_min:g}"
+                    side = None
+                elif p.coppock_mode == "below" and value > p.coppock_min:
+                    blocked = f"Coppock curve {value:.2f} above {p.coppock_min:g}"
+                    side = None
+                elif p.coppock_mode == "confirm":
+                    if side == "long" and value <= p.coppock_min:
+                        blocked = f"Coppock curve {value:.2f} below {p.coppock_min:g} against the long"
+                        side = None
+                    elif side == "short" and value >= p.coppock_min:
+                        blocked = f"Coppock curve {value:.2f} above {p.coppock_min:g} against the short"
+                        side = None
+        if side is not None and p.impulse_mode != "off":
+            state = elder_impulse(bars)
+            if state is not None:
+                if side == "long" and state != "up":
+                    blocked = f"Elder Impulse {state} against the long"
+                    side = None
+                elif side == "short" and state != "down":
+                    blocked = f"Elder Impulse {state} against the short"
+                    side = None
+        if side is not None and p.adxr_mode != "off":
+            value = adxr(bars, p.adxr_period)
+            if value is not None:
+                if p.adxr_mode == "above" and value < p.adxr_min:
+                    blocked = f"ADX rating {value:.1f} below {p.adxr_min:g}"
+                    side = None
+                elif p.adxr_mode == "below" and value > p.adxr_min:
+                    blocked = f"ADX rating {value:.1f} above {p.adxr_min:g}"
+                    side = None
+        if side is not None and p.t3_mode != "off":
+            value = t3_slope(bars, p.t3_period)
+            if value is not None:
+                if p.t3_mode == "above" and value < p.t3_min:
+                    blocked = f"T3 slope {value:.3f}% below {p.t3_min:g}%"
+                    side = None
+                elif p.t3_mode == "below" and value > p.t3_min:
+                    blocked = f"T3 slope {value:.3f}% above {p.t3_min:g}%"
+                    side = None
+        if side is not None and p.linreg_mode != "off":
+            values = linear_regression_r2(bars, p.linreg_bars)
+            if values is not None:
+                r2, _slope = values
+                if p.linreg_mode == "above" and r2 < p.linreg_r2_min:
+                    blocked = f"Linear regression R2 {r2:.2f} below {p.linreg_r2_min:g}"
+                    side = None
+        if side is not None and p.range_mode != "off":
+            value = range_contraction(bars, p.range_bars)
+            if value is not None:
+                if p.range_mode == "below" and value > p.range_max:
+                    blocked = f"Bar range {value:.2f} above the average cap {p.range_max:g}"
+                    side = None
+        if side is not None and p.xlf_mode != "off":
+            regime = dxy_regime(macro.get("XLF"), last.t, p.xlf_days)
+            if regime is not None:
+                scope, want = p.xlf_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"XLF {regime} its SMA({p.xlf_days})"
+                    side = None
+        if side is not None and p.xlk_mode != "off":
+            regime = dxy_regime(macro.get("XLK"), last.t, p.xlk_days)
+            if regime is not None:
+                scope, want = p.xlk_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"XLK {regime} its SMA({p.xlk_days})"
+                    side = None
+        if side is not None and p.lqd_mode != "off":
+            regime = dxy_regime(macro.get("LQD"), last.t, p.lqd_days)
+            if regime is not None:
+                scope, want = p.lqd_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"LQD {regime} its SMA({p.lqd_days})"
+                    side = None
+        if side is not None and p.gvz_mode != "off":
+            regime = dxy_regime(macro.get("GVZ"), last.t, p.gvz_days)
+            if regime is not None:
+                scope, want = p.gvz_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"GVZ {regime} its SMA({p.gvz_days})"
+                    side = None
+        if side is not None and p.ewj_mode != "off":
+            regime = dxy_regime(macro.get("EWJ"), last.t, p.ewj_days)
+            if regime is not None:
+                scope, want = p.ewj_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"EWJ {regime} its SMA({p.ewj_days})"
+                    side = None
+        if side is not None and p.xlp_mode != "off":
+            regime = dxy_regime(macro.get("XLP"), last.t, p.xlp_days)
+            if regime is not None:
+                scope, want = p.xlp_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"XLP {regime} its SMA({p.xlp_days})"
+                    side = None
 
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
@@ -3136,6 +3337,12 @@ def _extra_bars(p: ChannelTrendParams) -> int:
     cvol = p.cvol_bars + p.cvol_roc + 2 if p.cvol_mode != "off" else 0
     bwmfi = p.bwmfi_bars + 1 if p.bwmfi_mode != "off" else 0
     vhf = p.vhf_bars + 2 if p.vhf_mode != "off" else 0
+    coppock = p.coppock_long + p.coppock_wma + 2 if p.coppock_mode != "off" else 0
+    impulse = 40 if p.impulse_mode != "off" else 0
+    adxr_bars = p.adxr_period * 3 + 2 if p.adxr_mode != "off" else 0
+    t3 = p.t3_period * 6 + 2 if p.t3_mode != "off" else 0
+    linreg = p.linreg_bars + 1 if p.linreg_mode != "off" else 0
+    rng = p.range_bars + 1 if p.range_mode != "off" else 0
     kama = p.kama_bars * 3 + p.kama_slow + 4 if p.kama_mode != "off" else 0
     zscore_bars = p.zscore_bars + 1 if p.zscore_mode != "off" else 0
     autocorr = p.autocorr_bars + 3 if p.autocorr_mode != "off" else 0
@@ -3207,6 +3414,12 @@ def _extra_bars(p: ChannelTrendParams) -> int:
         cvol,
         bwmfi,
         vhf,
+        coppock,
+        impulse,
+        adxr_bars,
+        t3,
+        linreg,
+        rng,
     )
 
 
@@ -3539,6 +3752,30 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"UNG {p.ung_mode.replace('_', ' ')} SMA({p.ung_days})")
     if p.usdcad_mode != "off":
         parts.append(f"USDCAD {p.usdcad_mode.replace('_', ' ')} SMA({p.usdcad_days})")
+    if p.coppock_mode != "off":
+        parts.append(f"Coppock curve {p.coppock_mode} {p.coppock_min:g} ({p.coppock_long},{p.coppock_short},{p.coppock_wma})")
+    if p.impulse_mode != "off":
+        parts.append(f"Elder Impulse {p.impulse_mode}")
+    if p.adxr_mode != "off":
+        parts.append(f"ADX rating {p.adxr_mode} {p.adxr_min:g} ({p.adxr_period})")
+    if p.t3_mode != "off":
+        parts.append(f"T3 slope {p.t3_mode} {p.t3_min:g}% ({p.t3_period})")
+    if p.linreg_mode != "off":
+        parts.append(f"Linear regression R2 {p.linreg_mode} {p.linreg_r2_min:g} ({p.linreg_bars})")
+    if p.range_mode != "off":
+        parts.append(f"Range contraction {p.range_mode} {p.range_max:g} ({p.range_bars})")
+    if p.xlf_mode != "off":
+        parts.append(f"XLF {p.xlf_mode.replace('_', ' ')} SMA({p.xlf_days})")
+    if p.xlk_mode != "off":
+        parts.append(f"XLK {p.xlk_mode.replace('_', ' ')} SMA({p.xlk_days})")
+    if p.lqd_mode != "off":
+        parts.append(f"LQD {p.lqd_mode.replace('_', ' ')} SMA({p.lqd_days})")
+    if p.gvz_mode != "off":
+        parts.append(f"GVZ {p.gvz_mode.replace('_', ' ')} SMA({p.gvz_days})")
+    if p.ewj_mode != "off":
+        parts.append(f"EWJ {p.ewj_mode.replace('_', ' ')} SMA({p.ewj_days})")
+    if p.xlp_mode != "off":
+        parts.append(f"USDCAD {p.xlp_mode.replace('_', ' ')} SMA({p.xlp_days})")
     return " + " + " + ".join(parts) if parts else ""
 
 

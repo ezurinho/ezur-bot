@@ -1,0 +1,10 @@
+{
+  "bytes": 43443,
+  "fetched_utc": "2026-12-27T13:07:21+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-xlk.v1",
+  "sha256": "0b897575b8be4f2164e4a24267cada05d62e268a62927a85a7ac9825df6b2d2b",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/XLK"
+}

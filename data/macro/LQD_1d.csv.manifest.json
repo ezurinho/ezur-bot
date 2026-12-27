@@ -1,0 +1,10 @@
+{
+  "bytes": 45230,
+  "fetched_utc": "2026-12-27T13:07:21+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-lqd.v1",
+  "sha256": "92e0d74ad5b77d8e55e64864d750daa00008cbc9f2689d473aad8d46da4066ba",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/LQD"
+}

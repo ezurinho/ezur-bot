@@ -1,0 +1,10 @@
+{
+  "bytes": 42732,
+  "fetched_utc": "2026-12-27T13:07:22+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-ewj.v1",
+  "sha256": "7cd0bfefeff00e1c9ae888b156e589f67f55d1b9e1757ba61bc829988b750fb0",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/EWJ"
+}
