@@ -12,6 +12,13 @@ and a broker name. On top of that the adapter refuses to send an order when:
 * the realised loss today reached ``max_daily_loss_usd``;
 * ``dry_run`` is on: the order is written to the audit log and not sent.
 
+Every order carries a deterministic client order id (``clOrdId``): a retry
+after a timeout is rejected by OKX as a duplicate and the adapter adopts the
+order that already exists instead of opening a second position. On startup
+the adapter reads the exchange positions and pending orders (``reconcile``)
+and rebuilds today's order count and realised PnL from the audit log, so a
+restart keeps the exposure and daily caps honest.
+
 API keys come from the environment (``OKX_API_KEY``, ``OKX_SECRET_KEY``,
 ``OKX_PASSPHRASE`` by default), never from config.json. Every request is signed
 with HMAC-SHA256. Demo trading sends the ``x-simulated-trading: 1`` header.
@@ -220,6 +227,13 @@ class OkxPrivateClient:
     def cancel_order(self, inst_id: str, order_id: str) -> dict[str, Any]:
         return self.request("POST", "/api/v5/trade/cancel-order", {"instId": inst_id, "ordId": order_id})
 
+    def order_by_client_id(self, inst_id: str, client_order_id: str) -> dict[str, Any] | None:
+        answer = self.request(
+            "GET", "/api/v5/trade/order", params={"instId": inst_id, "clOrdId": client_order_id}
+        )
+        rows = answer.get("data") or []
+        return rows[0] if rows else None
+
     def pending_orders(self, inst_id: str | None = None) -> list[dict[str, Any]]:
         params = {"instType": "SWAP"}
         if inst_id:
@@ -301,6 +315,9 @@ class LiveBroker:
         self._realized_today = 0.0
         self._position_notional = 0.0
         self._last_error: str | None = None
+        self._pending_orders: list[dict[str, Any]] = []
+        self._reconciled_at: str | None = None
+        self._reconciled = False
 
     # --- helpers ----------------------------------------------------------
     def _roll_day(self) -> None:
@@ -309,6 +326,123 @@ class LiveBroker:
             self._day = today
             self._orders_today = 0
             self._realized_today = 0.0
+
+    def _order_id(self, prefix: str, key: str) -> str:
+        """Deterministic client order id: the same intent always gets the same id."""
+        digest = hashlib.sha1(key.encode("utf-8")).hexdigest()
+        return (prefix + digest)[:32]
+
+    def restore_day_counters(self) -> dict[str, Any]:
+        """Rebuild today's order count and realised PnL from the audit log.
+
+        The counters live in memory, so a restart used to reset the daily caps.
+        The audit log is the durable record: every sent or dry-run order is
+        written there with its timestamp.
+        """
+        self._roll_day()
+        if self.audit_path is None or not self.audit_path.is_file():
+            return {"orders_today": self._orders_today, "realized_today": round(self._realized_today, 2)}
+        try:
+            lines = self.audit_path.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            lines = []
+        orders = 0
+        realized = 0.0
+        for line in lines:
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(row, dict):
+                continue
+            stamp = row.get("ts")
+            if not isinstance(stamp, str):
+                continue
+            try:
+                when = datetime.fromisoformat(stamp)
+            except ValueError:
+                continue
+            if when.tzinfo is None:
+                when = when.replace(tzinfo=timezone.utc)
+            if when.astimezone(timezone.utc).date() != self._day:
+                continue
+            event = row.get("event")
+            if event in ("open", "close", "dry_run_open", "dry_run_close"):
+                orders += 1
+            if event == "close":
+                try:
+                    realized += float(row.get("realized") or 0.0)
+                except (TypeError, ValueError):
+                    pass
+        self._orders_today = orders
+        self._realized_today = realized
+        return {"orders_today": orders, "realized_today": round(realized, 2)}
+
+    def _position_row_notional(self, row: dict[str, Any]) -> float:
+        try:
+            value = abs(float(row.get("notionalUsd") or 0.0))
+        except (TypeError, ValueError):
+            value = 0.0
+        if value > 0:
+            return value
+        inst_id = str(row.get("instId") or "")
+        spec = next(
+            (item for item in self.specs.values() if str(item.get("inst_id")) == inst_id),
+            None,
+        )
+        ct_val = float((spec or {}).get("ct_val") or 1.0)
+        try:
+            size = abs(float(row.get("pos") or 0.0))
+            mark = float(row.get("markPx") or row.get("avgPx") or 0.0)
+        except (TypeError, ValueError):
+            return 0.0
+        return size * ct_val * mark
+
+    def reconcile(self) -> dict[str, Any]:
+        """Read the exchange positions and pending orders and sync the exposure.
+
+        The position cap used to trust only the orders sent by this process, so
+        a restart forgot every open position. The exchange is the source of
+        truth: the cap is checked against the notional it reports.
+        """
+        self._roll_day()
+        if self.limits.dry_run:
+            return {
+                "ok": True,
+                "dry_run": True,
+                "position_notional": round(self._position_notional, 2),
+                "positions": [],
+                "pending_orders": [],
+            }
+        try:
+            positions = self.client.positions()
+            pending = self.client.pending_orders()
+        except BrokerError as error:
+            self._last_error = str(error)
+            self._audit("reconcile_error", code=error.code, message=error.message)
+            return {
+                "ok": False,
+                "error": str(error),
+                "position_notional": round(self._position_notional, 2),
+            }
+        total = sum(self._position_row_notional(row) for row in positions)
+        self._position_notional = total
+        self._pending_orders = list(pending)
+        self._reconciled_at = self._clock().isoformat()
+        self._reconciled = True
+        self._audit(
+            "reconcile",
+            position_notional=round(total, 2),
+            positions=len(positions),
+            pending_orders=len(pending),
+        )
+        return {
+            "ok": True,
+            "dry_run": False,
+            "position_notional": round(total, 2),
+            "positions": positions,
+            "pending_orders": pending,
+        }
 
     def _audit(self, event: str, **data: Any) -> None:
         if self.audit_path is None:
@@ -415,6 +549,9 @@ class LiveBroker:
         side = "buy" if order.side == "long" else "sell"
         take_profit = order.target_price if self.limits.attach_tp_sl else None
         stop_loss = order.stop_price if self.limits.attach_tp_sl else None
+        client_order_id = self._order_id(
+            "ezur", f"open|{order.signal_key or order.id}|{order.side}|{symbol}"
+        )
         intent = {
             "symbol": symbol,
             "inst_id": inst_id,
@@ -424,6 +561,7 @@ class LiveBroker:
             "notional": round(notional, 2),
             "take_profit": take_profit,
             "stop_loss": stop_loss,
+            "client_order_id": client_order_id,
             "dry_run": self.limits.dry_run,
         }
         if self.limits.dry_run:
@@ -445,8 +583,36 @@ class LiveBroker:
                 td_mode=self.limits.margin_mode,
                 take_profit=take_profit,
                 stop_loss=stop_loss,
+                client_order_id=client_order_id,
             )
         except BrokerError as error:
+            if error.code == "okx_51016":
+                adopted = self._adopt_existing(inst_id, client_order_id, price, intent)
+                if adopted is not None:
+                    fill_price, order_id, state = adopted
+                    self._orders_today += 1
+                    self._position_notional += notional
+                    self._audit(
+                        "duplicate_adopted",
+                        order_id=order_id,
+                        state=state,
+                        fill_price=fill_price,
+                        **intent,
+                    )
+                    return BrokerFill(
+                        price=fill_price,
+                        units=order.units,
+                        order_id=order_id,
+                        diagnostics={
+                            "broker": "okx",
+                            "dry_run": False,
+                            "inst_id": inst_id,
+                            "size": size,
+                            "duplicate_adopted": True,
+                            "order_state": state,
+                        },
+                    )
+                return None
             self._last_error = str(error)
             self._audit("error", code=error.code, message=error.message, **intent)
             return None
@@ -475,6 +641,10 @@ class LiveBroker:
         size = self.contracts(symbol, position.units, spec)
         side = "sell" if position.side == "long" else "buy"
         notional = self.notional(symbol, position.units, price, spec)
+        client_order_id = self._order_id(
+            "ezurx",
+            f"close|{position.signal_key or position.symbol}|{position.opened_ts.isoformat()}|{position.side}",
+        )
         intent = {
             "symbol": symbol,
             "inst_id": inst_id,
@@ -483,6 +653,7 @@ class LiveBroker:
             "units": position.units,
             "reason": reason,
             "notional": round(notional, 2),
+            "client_order_id": client_order_id,
             "dry_run": self.limits.dry_run,
         }
         if self.limits.dry_run:
@@ -497,9 +668,46 @@ class LiveBroker:
             )
         try:
             answer = self.client.place_order(
-                inst_id, side, size, td_mode=self.limits.margin_mode, reduce_only=True
+                inst_id,
+                side,
+                size,
+                td_mode=self.limits.margin_mode,
+                reduce_only=True,
+                client_order_id=client_order_id,
             )
         except BrokerError as error:
+            if error.code == "okx_51016":
+                adopted = self._adopt_existing(inst_id, client_order_id, price, intent)
+                if adopted is not None:
+                    fill_price, order_id, state = adopted
+                    self._orders_today += 1
+                    self._position_notional = max(0.0, self._position_notional - notional)
+                    realized = (fill_price - position.entry_price) * position.units * self._base_per_unit(spec)
+                    if position.side == "short":
+                        realized = -realized
+                    self._realized_today += realized
+                    self._audit(
+                        "duplicate_adopted",
+                        order_id=order_id,
+                        state=state,
+                        fill_price=fill_price,
+                        realized=round(realized, 2),
+                        **intent,
+                    )
+                    return BrokerFill(
+                        price=fill_price,
+                        units=position.units,
+                        order_id=order_id,
+                        diagnostics={
+                            "broker": "okx",
+                            "dry_run": False,
+                            "inst_id": inst_id,
+                            "size": size,
+                            "duplicate_adopted": True,
+                            "order_state": state,
+                        },
+                    )
+                return None
             self._last_error = str(error)
             self._audit("error", code=error.code, message=error.message, **intent)
             return None
@@ -518,6 +726,43 @@ class LiveBroker:
             diagnostics={"broker": "okx", "dry_run": False, "inst_id": inst_id, "size": size},
         )
 
+    def _adopt_existing(
+        self,
+        inst_id: str,
+        client_order_id: str,
+        fallback_price: float,
+        intent: dict[str, Any],
+    ) -> tuple[float, str | None, str] | None:
+        """A duplicate client order id means the venue already has this order.
+
+        The first send may have timed out after OKX accepted it. Reading the
+        order by its client id tells us whether it is live or filled, so the
+        retry never opens a second position.
+        """
+        try:
+            row = self.client.order_by_client_id(inst_id, client_order_id)
+        except BrokerError as error:
+            self._last_error = str(error)
+            self._audit(
+                "duplicate_lookup_failed",
+                code=error.code,
+                message=error.message,
+                **intent,
+            )
+            return None
+        if not row:
+            self._last_error = "duplicate_order_not_found"
+            self._audit("duplicate_not_found", **intent)
+            return None
+        state = str(row.get("state") or "")
+        if state in ("canceled", "mmp_canceled"):
+            self._last_error = f"duplicate_order_{state}"
+            self._audit("duplicate_not_filled", state=state, **intent)
+            return None
+        fill_price = _float_or(row.get("avgPx") or row.get("fillPx"), fallback_price)
+        order_id = str(row.get("ordId") or "") or None
+        return fill_price, order_id, state
+
     def status(self) -> dict[str, Any]:
         self._roll_day()
         return {
@@ -527,6 +772,9 @@ class LiveBroker:
             "orders_today": self._orders_today,
             "realized_today": round(self._realized_today, 2),
             "position_notional": round(self._position_notional, 2),
+            "pending_orders": len(self._pending_orders),
+            "reconciled": self._reconciled,
+            "reconciled_at": self._reconciled_at,
             "last_error": self._last_error,
             "limits": {
                 "max_order_notional_usd": self.limits.max_order_notional_usd,
@@ -588,4 +836,13 @@ def build_live_broker(
     if path is None:
         raw = Path(live.audit_path or DEFAULT_AUDIT_PATH)
         path = raw if raw.is_absolute() else app_dir() / raw
-    return LiveBroker(client, limits, audit_path=path, clock=clock)
+    broker = LiveBroker(client, limits, audit_path=path, clock=clock)
+    broker.restore_day_counters()
+    if not limits.dry_run:
+        report = broker.reconcile()
+        if not report.get("ok"):
+            raise BrokerError(
+                "reconcile_failed",
+                f"the exchange did not answer the startup reconcile: {report.get('error')}",
+            )
+    return broker
