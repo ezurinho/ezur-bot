@@ -202,6 +202,17 @@ def _text(value: Any, fallback: str = "unknown") -> str:
     return text or fallback
 
 
+def _sign_like(value: Any, middle: float) -> str:
+    number = _finite(value)
+    if number is None:
+        return "unknown"
+    if number > middle:
+        return "above"
+    if number < middle:
+        return "below"
+    return "flat"
+
+
 def _sign_bucket(value: Any) -> str:
     number = _finite(value)
     if number is None:
@@ -542,6 +553,18 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
     ("audjpy_bucket", "AUDJPY vs SMA50", lambda f: _text(f.get("audjpy_trend"))),
     ("jnk_bucket", "JNK vs SMA50", lambda f: _text(f.get("jnk_trend"))),
     ("xlu_bucket", "XLU vs SMA50", lambda f: _text(f.get("xlu_trend"))),
+    ("twiggs_bucket", "Twiggs Money Flow", lambda f: _sign_like(f.get("twiggs"), 50.0)),
+    ("bbw_bucket", "Bollinger bandwidth", lambda f: _bucket(f.get("bbw"), (4.0, 10.0), ("low", "mid", "high"))),
+    ("donch_bucket", "Donchian width", lambda f: _bucket(f.get("donch_width"), (4.0, 10.0), ("low", "mid", "high"))),
+    ("cvol_bucket", "Chaikin volatility", lambda f: _sign_bucket(f.get("cvol"))),
+    ("bwmfi_bucket", "Market Facilitation Index", lambda f: _sign_bucket(f.get("bwmfi"))),
+    ("vhf_bucket", "Vertical Horizontal Filter", lambda f: _bucket(f.get("vhf"), (0.3, 0.5), ("low", "mid", "high"))),
+    ("mstr_bucket", "MSTR vs SMA50", lambda f: _text(f.get("mstr_trend"))),
+    ("coin_bucket", "COIN vs SMA50", lambda f: _text(f.get("coin_trend"))),
+    ("iwm_bucket", "IWM vs SMA50", lambda f: _text(f.get("iwm_trend"))),
+    ("vgk_bucket", "VGK vs SMA50", lambda f: _text(f.get("vgk_trend"))),
+    ("ung_bucket", "UNG vs SMA50", lambda f: _text(f.get("ung_trend"))),
+    ("usdcad_bucket", "USDCAD vs SMA50", lambda f: _text(f.get("usdcad_trend"))),
 )
 
 SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (

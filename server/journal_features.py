@@ -53,10 +53,13 @@ from .strategy.indicators import (
     atr,
     awesome_oscillator,
     balance_of_power,
+    bollinger_bandwidth,
     bollinger_percent_b,
     cci,
     center_of_gravity,
+    chaikin_volatility,
     connors_rsi,
+    donchian_width,
     elder_ray,
     chaikin_money_flow,
     chaikin_oscillator,
@@ -80,6 +83,7 @@ from .strategy.indicators import (
     low_distance_pct,
     lowest,
     macd_histogram,
+    market_facilitation_index,
     mass_index,
     mfi,
     obv_trend,
@@ -101,9 +105,11 @@ from .strategy.indicators import (
     supertrend_direction,
     trix,
     true_strength_index,
+    twiggs_money_flow,
     ttm_squeeze,
     ulcer_index,
     ultimate_oscillator,
+    vertical_horizontal_filter,
     volume_rank,
     vortex,
     vwap_distance_pct,
@@ -352,6 +358,12 @@ def indicator_snapshot(
         "connors": None,
         "uo": None,
         "kama": None,
+        "twiggs": None,
+        "bbw": None,
+        "donch_width": None,
+        "cvol": None,
+        "bwmfi": None,
+        "vhf": None,
     }
     if not window:
         return empty
@@ -462,6 +474,12 @@ def indicator_snapshot(
     connors_value = connors_rsi(window, 3, 2, 100)
     uo_value = ultimate_oscillator(window, 7, 14, 28)
     kama_value = kama_slope(window, 10, 2, 30)
+    twiggs_value = twiggs_money_flow(window, 21)
+    bbw_value = bollinger_bandwidth(closes, 20, 2.0)
+    donch_value = donchian_width(window, 20)
+    cvol_value = chaikin_volatility(window, 10, 10)
+    bwmfi_value = market_facilitation_index(window, 20)
+    vhf_value = vertical_horizontal_filter(closes, 28)
     return {
         "atr_pct": _round(atr_pct, 3),
         "adx": _round(adx_value, 2),
@@ -537,6 +555,12 @@ def indicator_snapshot(
         "connors": _round(connors_value, 1),
         "uo": _round(uo_value, 1),
         "kama": _round(kama_value, 3),
+        "twiggs": _round(twiggs_value, 1),
+        "bbw": _round(bbw_value, 2),
+        "donch_width": _round(donch_value, 2),
+        "cvol": _round(cvol_value, 1),
+        "bwmfi": _round(bwmfi_value, 4),
+        "vhf": _round(vhf_value, 2),
     }
 
 
@@ -789,6 +813,12 @@ def closed_features(
     audjpy_trend = dxy_regime(macro_map.get("AUDJPY"), opened, 50) if opened is not None else None
     jnk_trend = dxy_regime(macro_map.get("JNK"), opened, 50) if opened is not None else None
     xlu_trend = dxy_regime(macro_map.get("XLU"), opened, 50) if opened is not None else None
+    mstr_trend = dxy_regime(macro_map.get("MSTR"), opened, 50) if opened is not None else None
+    coin_trend = dxy_regime(macro_map.get("COIN"), opened, 50) if opened is not None else None
+    iwm_trend = dxy_regime(macro_map.get("IWM"), opened, 50) if opened is not None else None
+    vgk_trend = dxy_regime(macro_map.get("VGK"), opened, 50) if opened is not None else None
+    ung_trend = dxy_regime(macro_map.get("UNG"), opened, 50) if opened is not None else None
+    usdcad_trend = dxy_regime(macro_map.get("USDCAD"), opened, 50) if opened is not None else None
     return {
         "schema": FEATURE_SCHEMA,
         "kind": "closed",
@@ -866,6 +896,12 @@ def closed_features(
         "audjpy_trend": audjpy_trend,
         "jnk_trend": jnk_trend,
         "xlu_trend": xlu_trend,
+        "mstr_trend": mstr_trend,
+        "coin_trend": coin_trend,
+        "iwm_trend": iwm_trend,
+        "vgk_trend": vgk_trend,
+        "ung_trend": ung_trend,
+        "usdcad_trend": usdcad_trend,
         **regime,
         **breadth,
         "tags": [str(tag) for tag in (tags or [])],
@@ -928,6 +964,30 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_usdjpy"
     if "vxn/vix" in text:
         return "strategy_filter_vxn"
+    if "twiggs money flow" in text:
+        return "strategy_filter_twiggs"
+    if "bollinger bandwidth" in text:
+        return "strategy_filter_bbw"
+    if "donchian width" in text:
+        return "strategy_filter_donch"
+    if "chaikin volatility" in text:
+        return "strategy_filter_cvol"
+    if "market facilitation" in text:
+        return "strategy_filter_bwmfi"
+    if "vertical horizontal filter" in text:
+        return "strategy_filter_vhf"
+    if "mstr " in text:
+        return "strategy_filter_mstr"
+    if "coin " in text:
+        return "strategy_filter_coin"
+    if "iwm " in text:
+        return "strategy_filter_iwm"
+    if "vgk " in text:
+        return "strategy_filter_vgk"
+    if "ung " in text:
+        return "strategy_filter_ung"
+    if "usdcad " in text:
+        return "strategy_filter_usdcad"
     if "elder ray" in text:
         return "strategy_filter_elder_ray"
     if "true strength index" in text:

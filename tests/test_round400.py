@@ -727,7 +727,7 @@ def test_gate_bars_are_the_0_6_0_gate_baseline() -> None:
     assert base["fresh_trades"] == 425 and base["fresh_net"] == pytest.approx(84404.17)
     assert base["fresh_closed_dd"] == pytest.approx(14.86) and base["fresh_marked_dd"] == pytest.approx(21.69)
     assert base["daily_sharpe"] == pytest.approx(0.144497)
-    assert gate.PRIOR_TRIALS == 210
+    assert gate.PRIOR_TRIALS == 222
     assert gate.BASELINE_DAILY_SHARPE == pytest.approx(0.144497, abs=1e-6)
     assert gate.BASE_PARAMS["channel"] == 30
     assert gate.BASE_PARAMS["trail_atr_k"] == 4.0

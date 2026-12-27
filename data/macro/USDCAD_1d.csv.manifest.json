@@ -1,0 +1,10 @@
+{
+  "bytes": 44245,
+  "fetched_utc": "2026-12-27T07:12:14+00:00",
+  "first_date": "2016-12-26",
+  "last_date": "2026-12-27",
+  "rows": 2602,
+  "schema": "ezur-bot.macro-usdcad.v1",
+  "sha256": "d492fab18aa6719b718ed10cdc0183da96d0e8565decc9de2df21fe157fd3fb3",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/USDCAD=X"
+}

@@ -349,6 +349,30 @@ def family_of(params: dict[str, Any]) -> str:
         return "jnk"
     if "xlu_mode" in changed or "xlu_days" in changed:
         return "xlu"
+    if "twiggs_mode" in changed or "twiggs_bars" in changed or "twiggs_min" in changed:
+        return "twiggs"
+    if "bbw_mode" in changed or "bbw_bars" in changed or "bbw_k" in changed or "bbw_min" in changed or "bbw_max" in changed:
+        return "bbw"
+    if "donch_mode" in changed or "donch_bars" in changed or "donch_min" in changed or "donch_max" in changed:
+        return "donch"
+    if "cvol_mode" in changed or "cvol_bars" in changed or "cvol_roc" in changed or "cvol_min" in changed or "cvol_max" in changed:
+        return "cvol"
+    if "bwmfi_mode" in changed or "bwmfi_bars" in changed or "bwmfi_min" in changed:
+        return "bwmfi"
+    if "vhf_mode" in changed or "vhf_bars" in changed or "vhf_min" in changed:
+        return "vhf"
+    if "mstr_mode" in changed or "mstr_days" in changed:
+        return "mstr"
+    if "coin_mode" in changed or "coin_days" in changed:
+        return "coin"
+    if "iwm_mode" in changed or "iwm_days" in changed:
+        return "iwm"
+    if "vgk_mode" in changed or "vgk_days" in changed:
+        return "vgk"
+    if "ung_mode" in changed or "ung_days" in changed:
+        return "ung"
+    if "usdcad_mode" in changed or "usdcad_days" in changed:
+        return "usdcad"
     if "rsi_min" in changed and "rsi_max" in changed:
         return "rsi_band"
     if "rsi_max" in changed:
@@ -4996,6 +5020,320 @@ def rule_xlu(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str
     return out
 
 
+
+
+def rule_twiggs(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bad = _bucket(attribution, "twiggs_bucket", "below")
+    if _negative(bad):
+        assert bad is not None
+        out.append(
+            _candidate(
+                "twiggs",
+                "Twiggs Money Flow confirms the trade",
+                "Longs need Twiggs Money Flow above 50; shorts need it below 50.",
+                {"twiggs_mode": "confirm", "twiggs_bars": 21},
+                f"Trades when the twiggs bucket was below lost money: {_line(bad)}.",
+                f"Trading only while the twiggs rule holds raises {BARS_TEXT}.",
+                _score(bad, 4.0),
+            )
+        )
+    return out
+
+
+def rule_bbw(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bad = _bucket(attribution, "bbw_bucket", "high")
+    if _negative(bad):
+        assert bad is not None
+        out.append(
+            _candidate(
+                "bbw",
+                "Only trade when the Bollinger bandwidth is below 10%",
+                "Skip entries when the Bollinger bandwidth sits above 10%.",
+                {"bbw_mode": "below", "bbw_max": 10.0},
+                f"Trades when the bbw bucket was high lost money: {_line(bad)}.",
+                f"Trading only while the bbw rule holds raises {BARS_TEXT}.",
+                _score(bad, 4.0),
+            )
+        )
+    return out
+
+
+def rule_donch(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bad = _bucket(attribution, "donch_bucket", "low")
+    if _negative(bad):
+        assert bad is not None
+        out.append(
+            _candidate(
+                "donch",
+                "Only trade when the Donchian width is above 4%",
+                "Skip entries when the Donchian width sits below 4%.",
+                {"donch_mode": "above", "donch_min": 4.0},
+                f"Trades when the donch bucket was low lost money: {_line(bad)}.",
+                f"Trading only while the donch rule holds raises {BARS_TEXT}.",
+                _score(bad, 4.0),
+            )
+        )
+    return out
+
+
+def rule_cvol(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bad = _bucket(attribution, "cvol_bucket", "above")
+    if _negative(bad):
+        assert bad is not None
+        out.append(
+            _candidate(
+                "cvol",
+                "Only trade when the Chaikin volatility is below 50%",
+                "Skip entries when the Chaikin volatility sits above 50%.",
+                {"cvol_mode": "below", "cvol_max": 50.0},
+                f"Trades when the cvol bucket was above lost money: {_line(bad)}.",
+                f"Trading only while the cvol rule holds raises {BARS_TEXT}.",
+                _score(bad, 4.0),
+            )
+        )
+    return out
+
+
+def rule_bwmfi(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bad = _bucket(attribution, "bwmfi_bucket", "below")
+    if _negative(bad):
+        assert bad is not None
+        out.append(
+            _candidate(
+                "bwmfi",
+                "Only trade when the Market Facilitation Index is above 0",
+                "Skip entries when the Market Facilitation Index sits at zero.",
+                {"bwmfi_mode": "above", "bwmfi_min": 0.0},
+                f"Trades when the bwmfi bucket was below lost money: {_line(bad)}.",
+                f"Trading only while the bwmfi rule holds raises {BARS_TEXT}.",
+                _score(bad, 4.0),
+            )
+        )
+    return out
+
+
+def rule_vhf(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bad = _bucket(attribution, "vhf_bucket", "low")
+    if _negative(bad):
+        assert bad is not None
+        out.append(
+            _candidate(
+                "vhf",
+                "Only trade when the Vertical Horizontal Filter is above 0.3",
+                "Skip entries when the VHF sits below 0.3.",
+                {"vhf_mode": "above", "vhf_min": 0.3},
+                f"Trades when the vhf bucket was low lost money: {_line(bad)}.",
+                f"Trading only while the vhf rule holds raises {BARS_TEXT}.",
+                _score(bad, 4.0),
+            )
+        )
+    return out
+
+
+def rule_mstr(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "mstr_bucket", "below")
+    above = _bucket(attribution, "mstr_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "mstr",
+                "Only trade when MSTR is above its SMA(50)",
+                "Skip entries when MSTR is below its SMA(50).",
+                {"mstr_mode": "all_above", "mstr_days": 50},
+                f"Trades when MSTR was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while MSTR is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "mstr",
+                "Only trade when MSTR is below its SMA(50)",
+                "Skip entries when MSTR is above its SMA(50).",
+                {"mstr_mode": "all_below", "mstr_days": 50},
+                f"Trades when MSTR was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while MSTR is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_coin(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "coin_bucket", "below")
+    above = _bucket(attribution, "coin_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "coin",
+                "Only trade when COIN is above its SMA(50)",
+                "Skip entries when COIN is below its SMA(50).",
+                {"coin_mode": "all_above", "coin_days": 50},
+                f"Trades when COIN was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while COIN is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "coin",
+                "Only trade when COIN is below its SMA(50)",
+                "Skip entries when COIN is above its SMA(50).",
+                {"coin_mode": "all_below", "coin_days": 50},
+                f"Trades when COIN was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while COIN is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_iwm(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "iwm_bucket", "below")
+    above = _bucket(attribution, "iwm_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "iwm",
+                "Only trade when IWM is above its SMA(50)",
+                "Skip entries when IWM is below its SMA(50).",
+                {"iwm_mode": "all_above", "iwm_days": 50},
+                f"Trades when IWM was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while IWM is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "iwm",
+                "Only trade when IWM is below its SMA(50)",
+                "Skip entries when IWM is above its SMA(50).",
+                {"iwm_mode": "all_below", "iwm_days": 50},
+                f"Trades when IWM was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while IWM is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_vgk(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "vgk_bucket", "below")
+    above = _bucket(attribution, "vgk_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "vgk",
+                "Only trade when VGK is above its SMA(50)",
+                "Skip entries when VGK is below its SMA(50).",
+                {"vgk_mode": "all_above", "vgk_days": 50},
+                f"Trades when VGK was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while VGK is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "vgk",
+                "Only trade when VGK is below its SMA(50)",
+                "Skip entries when VGK is above its SMA(50).",
+                {"vgk_mode": "all_below", "vgk_days": 50},
+                f"Trades when VGK was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while VGK is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_ung(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "ung_bucket", "below")
+    above = _bucket(attribution, "ung_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "ung",
+                "Only trade when UNG is above its SMA(50)",
+                "Skip entries when UNG is below its SMA(50).",
+                {"ung_mode": "all_above", "ung_days": 50},
+                f"Trades when UNG was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while UNG is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "ung",
+                "Only trade when UNG is below its SMA(50)",
+                "Skip entries when UNG is above its SMA(50).",
+                {"ung_mode": "all_below", "ung_days": 50},
+                f"Trades when UNG was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while UNG is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_usdcad(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "usdcad_bucket", "below")
+    above = _bucket(attribution, "usdcad_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "usdcad",
+                "Only trade when USDCAD is above its SMA(50)",
+                "Skip entries when USDCAD is below its SMA(50).",
+                {"usdcad_mode": "all_above", "usdcad_days": 50},
+                f"Trades when USDCAD was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while USDCAD is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "usdcad",
+                "Only trade when USDCAD is below its SMA(50)",
+                "Skip entries when USDCAD is above its SMA(50).",
+                {"usdcad_mode": "all_below", "usdcad_days": 50},
+                f"Trades when USDCAD was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while USDCAD is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
 RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], ...] = (
     rule_weekday,
     rule_month,
@@ -5123,6 +5461,18 @@ RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], .
     rule_audjpy,
     rule_jnk,
     rule_xlu,
+    rule_twiggs,
+    rule_bbw,
+    rule_donch,
+    rule_cvol,
+    rule_bwmfi,
+    rule_vhf,
+    rule_mstr,
+    rule_coin,
+    rule_iwm,
+    rule_vgk,
+    rule_ung,
+    rule_usdcad,
 )
 
 

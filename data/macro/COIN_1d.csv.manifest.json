@@ -1,0 +1,10 @@
+{
+  "bytes": 25413,
+  "fetched_utc": "2026-12-27T07:12:13+00:00",
+  "first_date": "2021-04-14",
+  "last_date": "2026-12-24",
+  "rows": 1433,
+  "schema": "ezur-bot.macro-coin.v1",
+  "sha256": "7780e406a157b031724830071f997766b8383fd20ed36a477e2af9a6bb30b633",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/COIN"
+}

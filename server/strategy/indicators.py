@@ -1427,3 +1427,103 @@ def kama_slope(
     if previous_kama <= 0:
         return None
     return (kama / previous_kama - 1.0) * 100.0
+
+def _ema_of(values: list[float], period: int) -> float | None:
+    if period <= 0 or len(values) < period:
+        return None
+    alpha = 2.0 / (period + 1)
+    current = sum(values[:period]) / period
+    for value in values[period:]:
+        current = alpha * value + (1 - alpha) * current
+    return current
+
+
+def twiggs_money_flow(bars: list[Bar], period: int = 21) -> float | None:
+    """Twiggs Money Flow (0..100) at the last bar; 50 is the middle line."""
+    if period < 2 or len(bars) < period + 1:
+        return None
+    flows: list[float] = []
+    volumes: list[float] = []
+    for index in range(1, len(bars)):
+        bar = bars[index]
+        previous_close = float(bars[index - 1].c)
+        high = max(float(bar.h), previous_close)
+        low = min(float(bar.l), previous_close)
+        span = high - low
+        if span <= 0:
+            adj = 0.0
+        else:
+            adj = ((float(bar.c) - low) - (high - float(bar.c))) / span
+        volume = float(bar.v)
+        flows.append(adj * volume)
+        volumes.append(abs(volume))
+    flow_ema = _ema_of(flows, period)
+    volume_ema = _ema_of(volumes, period)
+    if flow_ema is None or volume_ema is None or volume_ema <= 0:
+        return None
+    return max(0.0, min(100.0, 50.0 + 50.0 * flow_ema / volume_ema))
+
+
+def bollinger_bandwidth(closes: list[float], period: int = 20, k: float = 2.0) -> float | None:
+    """Bollinger band width in percent of the middle band."""
+    if period < 2 or k <= 0 or len(closes) < period:
+        return None
+    window = closes[-period:]
+    middle = sum(window) / period
+    if middle <= 0:
+        return None
+    variance = sum((value - middle) ** 2 for value in window) / period
+    deviation = math.sqrt(variance)
+    return (2.0 * k * deviation) / middle * 100.0
+
+
+def donchian_width(bars: list[Bar], period: int = 20) -> float | None:
+    """Donchian channel width in percent of the last close."""
+    if period < 2 or len(bars) < period:
+        return None
+    window = bars[-period:]
+    high = max(float(bar.h) for bar in window)
+    low = min(float(bar.l) for bar in window)
+    close = float(bars[-1].c)
+    if close <= 0:
+        return None
+    return (high - low) / close * 100.0
+
+
+def chaikin_volatility(bars: list[Bar], period: int = 10, roc: int = 10) -> float | None:
+    """Chaikin volatility: rate of change of the EMA of the high-low range, in percent."""
+    if period < 2 or roc < 1 or len(bars) < period + roc:
+        return None
+    ranges: list[float] = []
+    for bar in bars[-(period + roc) :]:
+        ranges.append(max(0.0, float(bar.h) - float(bar.l)))
+    ema_now = _ema_of(ranges, period)
+    ema_then = _ema_of(ranges[:-roc], period) if len(ranges) - roc >= period else None
+    if ema_now is None or ema_then is None or ema_then <= 0:
+        return None
+    return (ema_now - ema_then) / ema_then * 100.0
+
+
+def market_facilitation_index(bars: list[Bar], period: int = 20) -> float | None:
+    """Bill Williams' Market Facilitation Index: (high - low) / volume of the last bar."""
+    if period < 2 or len(bars) < period:
+        return None
+    last = bars[-1]
+    volume = float(last.v)
+    if volume <= 0:
+        return None
+    return max(0.0, float(last.h) - float(last.l)) / volume
+
+
+def vertical_horizontal_filter(closes: list[float], period: int = 28) -> float | None:
+    """Vertical Horizontal Filter: trend (high-low) over the noise (sum of absolute changes)."""
+    if period < 2 or len(closes) < period + 1:
+        return None
+    window = closes[-(period + 1) :]
+    span = max(window) - min(window)
+    noise = 0.0
+    for index in range(1, len(window)):
+        noise += abs(window[index] - window[index - 1])
+    if noise <= 0:
+        return None
+    return span / noise
