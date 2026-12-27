@@ -6,6 +6,7 @@ import { HourWinRate } from "../components/HourWinRate";
 import { RecordHalves } from "../components/RecordHalves";
 import { YearBook } from "../components/YearBook";
 import { GainDistribution } from "../components/GainDistribution";
+import { BestTrades } from "../components/BestTrades";
 import { RecoveryPanel } from "../components/RecoveryPanel";
 import { StreakPanel } from "../components/StreakPanel";
 import { MonteCarloPanel } from "../components/MonteCarloPanel";
@@ -1019,6 +1020,9 @@ export function StatsPage() {
       ) : null}
       {tab === "year" ? (
         <YearBook trades={trades} loading={trades === null && !tradesError} error={tradesError} />
+      ) : null}
+      {tab === "performance" ? (
+        <BestTrades trades={trades} loading={trades === null && !tradesError} error={tradesError} />
       ) : null}
       {tab === "performance" && stats ? <RDistribution closed={stats.closed} /> : null}
       {tab === "performance" && stats ? <Concentration closed={stats.closed} /> : null}
