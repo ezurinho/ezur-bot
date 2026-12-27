@@ -1,0 +1,10 @@
+{
+  "bytes": 42732,
+  "fetched_utc": "2026-12-27T07:05:23+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-dbc.v1",
+  "sha256": "332d2e7cf69eab7bab24e4565c9c1bd5aa6d1dc9e70759b9279e3036ba88a909",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/DBC"
+}

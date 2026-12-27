@@ -1212,3 +1212,218 @@ def zscore(closes: list[float], bars: int = 50) -> float | None:
     if variance <= 0:
         return None
     return (window[-1] - mean) / math.sqrt(variance)
+
+def _ema_series(values: list[float], period: int) -> list[float | None]:
+    out: list[float | None] = [None] * len(values)
+    if period <= 0 or len(values) < period:
+        return out
+    alpha = 2.0 / (period + 1)
+    seed = sum(values[:period]) / period
+    out[period - 1] = seed
+    current = seed
+    for index in range(period, len(values)):
+        current = alpha * values[index] + (1 - alpha) * current
+        out[index] = current
+    return out
+
+
+def elder_ray(bars: list[Bar], period: int = 13) -> tuple[float, float] | None:
+    """Elder Ray bull power and bear power at the last bar."""
+    if period < 2 or len(bars) < period:
+        return None
+    closes = [float(bar.c) for bar in bars]
+    levels = _ema_series(closes, period)
+    level = levels[-1]
+    if level is None:
+        return None
+    last = bars[-1]
+    return float(last.h) - level, float(last.l) - level
+
+
+def true_strength_index(
+    bars: list[Bar], long: int = 25, short: int = 13, signal: int = 13
+) -> tuple[float, float] | None:
+    """True Strength Index and its signal line at the last bar."""
+    if long < 2 or short < 2 or len(bars) < long + short + 1:
+        return None
+    closes = [float(bar.c) for bar in bars]
+    momentums: list[float] = []
+    for index in range(1, len(closes)):
+        momentums.append(closes[index] - closes[index - 1])
+    if len(momentums) < long:
+        return None
+    first = _ema_series(momentums, long)
+    absolutes = [abs(value) for value in momentums]
+    first_abs = _ema_series(absolutes, long)
+    clean = [value for value in first if value is not None]
+    clean_abs = [value for value in first_abs if value is not None]
+    if len(clean) < short or len(clean_abs) < short:
+        return None
+    second = _ema_series(clean, short)
+    second_abs = _ema_series(clean_abs, short)
+    pairs = [
+        (num, den)
+        for num, den in zip(second, second_abs, strict=True)
+        if num is not None and den is not None
+    ]
+    if not pairs:
+        return None
+    tsi_series: list[float] = []
+    for num, den in pairs:
+        if den <= 0:
+            return None
+        tsi_series.append(100.0 * num / den)
+    if len(tsi_series) < 2:
+        return None
+    signal_series = _ema_series(tsi_series, signal) if len(tsi_series) >= signal else [None]
+    if signal_series[-1] is None:
+        return None
+    return tsi_series[-1], float(signal_series[-1])
+
+
+def _stochastic_series(values: list[float], period: int) -> list[float | None]:
+    out: list[float | None] = [None] * len(values)
+    if period < 2 or len(values) < period:
+        return out
+    for index in range(period - 1, len(values)):
+        window = values[index - period + 1 : index + 1]
+        low = min(window)
+        high = max(window)
+        out[index] = 50.0 if high <= low else (values[index] - low) / (high - low) * 100.0
+    return out
+
+
+def schaff_trend_cycle(
+    bars: list[Bar], fast: int = 23, slow: int = 50, cycle: int = 10
+) -> float | None:
+    """Schaff Trend Cycle oscillator (0..100) at the last bar."""
+    if fast < 2 or slow < 2 or cycle < 2 or len(bars) < slow + cycle * 2 + 2:
+        return None
+    closes = [float(bar.c) for bar in bars]
+    fast_line = _ema_series(closes, fast)
+    slow_line = _ema_series(closes, slow)
+    macd: list[float] = []
+    for left, right in zip(fast_line, slow_line, strict=True):
+        if left is None or right is None:
+            continue
+        macd.append(left - right)
+    if len(macd) < cycle * 2:
+        return None
+    first = _stochastic_series(macd, cycle)
+    first_clean = [value for value in first if value is not None]
+    if len(first_clean) < cycle:
+        return None
+    first_smooth = [value for value in _ema_series(first_clean, cycle) if value is not None]
+    if len(first_smooth) < cycle:
+        return None
+    second = _stochastic_series(first_smooth, cycle)
+    second_clean = [value for value in second if value is not None]
+    if len(second_clean) < cycle:
+        return None
+    smoothed = [value for value in _ema_series(second_clean, cycle) if value is not None]
+    return smoothed[-1] if smoothed else None
+
+
+def connors_rsi(
+    bars: list[Bar], rsi_bars: int = 3, streak_bars: int = 2, rank_bars: int = 100
+) -> float | None:
+    """Connors RSI: average of a fast RSI, an RSI of the streak and the return rank."""
+    from server.strategy.indicators import rsi
+
+    if rsi_bars < 2 or streak_bars < 2 or rank_bars < 2 or len(bars) < rank_bars + 2:
+        return None
+    closes = [float(bar.c) for bar in bars]
+    fast = rsi(closes, rsi_bars)
+    if fast is None:
+        return None
+    streaks: list[float] = []
+    for index in range(1, len(closes)):
+        delta = closes[index] - closes[index - 1]
+        if delta > 0:
+            streaks.append(1.0 if not streaks or streaks[-1] <= 0 else streaks[-1] + 1)
+        elif delta < 0:
+            streaks.append(-1.0 if not streaks or streaks[-1] >= 0 else streaks[-1] - 1)
+        else:
+            streaks.append(0.0)
+    if not streaks:
+        return None
+    streak_series = [float(value) for value in streaks]
+    streak_rsi_end = rsi(streak_series, streak_bars)
+    if streak_rsi_end is None:
+        return None
+    window = closes[-rank_bars - 1 :]
+    returns = [window[index] / window[index - 1] - 1.0 for index in range(1, len(window))]
+    if len(returns) < 2:
+        return None
+    last_return = returns[-1]
+    compared = returns[:-1]
+    below = sum(1 for value in compared if value < last_return)
+    rank = below / len(compared) * 100.0
+    return (fast + streak_rsi_end + rank) / 3.0
+
+
+def ultimate_oscillator(
+    bars: list[Bar], short: int = 7, mid: int = 14, long: int = 28
+) -> float | None:
+    """Larry Williams' Ultimate Oscillator at the last bar."""
+    if short < 2 or mid < 2 or long < 2 or len(bars) < long + 1:
+        return None
+    window = bars[-(long + 1) :]
+    buying: list[float] = []
+    ranges: list[float] = []
+    for index in range(1, len(window)):
+        bar = window[index]
+        previous_close = float(window[index - 1].c)
+        true_low = min(float(bar.l), previous_close)
+        true_high = max(float(bar.h), previous_close)
+        buying.append(float(bar.c) - true_low)
+        ranges.append(true_high - true_low)
+    if not ranges:
+        return None
+
+    def average(values: list[float], period: int) -> float | None:
+        if len(values) < period:
+            return None
+        return sum(values[-period:]) / period
+
+    avg_short = average(buying, short)
+    avg_mid = average(buying, mid)
+    avg_long = average(buying, long)
+    tr_short = average(ranges, short)
+    tr_mid = average(ranges, mid)
+    tr_long = average(ranges, long)
+    if None in (avg_short, avg_mid, avg_long, tr_short, tr_mid, tr_long):
+        return None
+    denominator = 4 * tr_short + 2 * tr_mid + tr_long
+    if denominator <= 0:
+        return None
+    return 100.0 * (4 * avg_short + 2 * avg_mid + avg_long) / denominator
+
+
+def kama_slope(
+    bars: list[Bar], period: int = 10, fast: int = 2, slow: int = 30
+) -> float | None:
+    """Kaufman adaptive moving average: slope in percent over the last bar."""
+    if period < 2 or fast < 2 or slow < 2 or len(bars) < period * 3 + 2:
+        return None
+    closes = [float(bar.c) for bar in bars]
+    if any(value <= 0 for value in closes[-period * 3 - 2 :]):
+        return None
+    fast_sc = 2.0 / (fast + 1)
+    slow_sc = 2.0 / (slow + 1)
+    start = len(closes) - period * 3 - 1
+    kama = closes[start]
+    previous_kama = kama
+    for index in range(start + 1, len(closes)):
+        change = abs(closes[index] - closes[index - period])
+        volatility = sum(
+            abs(closes[position] - closes[position - 1])
+            for position in range(index - period + 1, index + 1)
+        )
+        ratio = change / volatility if volatility > 0 else 0.0
+        smoothing = (ratio * (fast_sc - slow_sc) + slow_sc) ** 2
+        previous_kama = kama
+        kama = previous_kama + smoothing * (closes[index] - previous_kama)
+    if previous_kama <= 0:
+        return None
+    return (kama / previous_kama - 1.0) * 100.0
