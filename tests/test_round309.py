@@ -228,7 +228,7 @@ def test_round_docs_are_listed_and_the_changelog_names_the_round() -> None:
         "round-0.3.9-report.json",
     ):
         assert name in index
-    changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
+    changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8") + (root / "docs" / "changelog" / "CHANGELOG-0.1-0.9.md").read_text(encoding="utf-8")
     assert "## 0.3.9 - " in changelog
     readme = (root / "README.md").read_text(encoding="utf-8")
     assert "round-0.3.9.md" in readme

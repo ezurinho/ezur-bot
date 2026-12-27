@@ -18,6 +18,7 @@ NOTE = ROOT / "docs" / "research" / "round-0.3.2.md"
 DOCS_INDEX = ROOT / "docs" / "README.md"
 API_DOCS = ROOT / "docs" / "API.md"
 CHANGELOG = ROOT / "CHANGELOG.md"
+CHANGELOG_ARCHIVE = ROOT / "docs" / "changelog" / "CHANGELOG-0.1-0.9.md"
 
 
 def _row(
@@ -298,6 +299,6 @@ def test_round_docs_are_listed_and_the_changelog_names_the_round() -> None:
     assert "round-0.3.2.md" in index
     api_docs = API_DOCS.read_text(encoding="utf-8")
     assert "`/journal/digest`" in api_docs
-    changelog = CHANGELOG.read_text(encoding="utf-8")
+    changelog = CHANGELOG.read_text(encoding="utf-8") + CHANGELOG_ARCHIVE.read_text(encoding="utf-8")
     assert "## 0.3.2 - " in changelog
     assert "round-0.3.2" in changelog

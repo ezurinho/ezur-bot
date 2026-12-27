@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 NOTE = ROOT / "docs" / "research" / "round-0.3.3.md"
 DOCS_INDEX = ROOT / "docs" / "README.md"
 CHANGELOG = ROOT / "CHANGELOG.md"
+CHANGELOG_ARCHIVE = ROOT / "docs" / "changelog" / "CHANGELOG-0.1-0.9.md"
 
 
 @pytest.fixture
@@ -91,6 +92,6 @@ def test_round_docs_are_listed_and_the_changelog_names_the_round() -> None:
     assert "engine" in note.lower()
     index = DOCS_INDEX.read_text(encoding="utf-8")
     assert "round-0.3.3.md" in index
-    changelog = CHANGELOG.read_text(encoding="utf-8")
+    changelog = CHANGELOG.read_text(encoding="utf-8") + CHANGELOG_ARCHIVE.read_text(encoding="utf-8")
     assert "## 0.3.3 - " in changelog
     assert "round-0.3.3" in changelog

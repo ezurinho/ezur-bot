@@ -103,3 +103,8 @@ data/binance/*
 !data/binance/*_1d.csv.manifest.json
 !data/binance/BTC_1h.csv
 !data/binance/BTC_1h.csv.manifest.json
+
+# Desktop build artifacts written beside the checkout by the updater.
+ezur.exe.staged
+ezur.exe.new
+ezur.exe.old
