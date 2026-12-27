@@ -1,6 +1,8 @@
 """Round 0.20.0 tests: Coppock curve, Elder Impulse, ADX rating, T3 slope, linear regression R2, range contraction and the XLF, XLK, LQD, GVZ, EWJ and XLP regimes."""
 from __future__ import annotations
 
+import hashlib
+import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -249,3 +251,32 @@ def test_new_rules_need_evidence() -> None:
         agent.rule_xlp,
     ):
         assert rule(empty, dict(gate.BASE_PARAMS)) == []
+
+
+def test_round_2000_report_is_honest() -> None:
+    report = json.loads(
+        (ROOT / "docs" / "research" / "round-0.20.0-report.json").read_text(encoding="utf-8")
+    )
+    prereg = ROOT / "docs" / "research" / "round-0.20.0-preregistration.md"
+    assert report["schema"] == "ezur-bot-round-0.20.0-report"
+    assert report["preregistration_sha256"] == hashlib.sha256(prereg.read_bytes()).hexdigest()
+    assert report["bars"] == gate.GATE_BARS
+    assert report["memory"]["seeded"] == 136
+    assert report["memory"]["prior_trials"] == 234
+    for name in ("XLF_1d.csv", "XLK_1d.csv", "LQD_1d.csv", "GVZ_1d.csv", "EWJ_1d.csv", "XLP_1d.csv"):
+        assert f"macro/{name}" in report["data_sha256"]
+    assert len(report["proposals"]) == 12
+    assert {item["source"] for item in report["proposals"]} == {"probe"}
+    for item in report["proposals"]:
+        assert item["signature"] and item["why"] and item["expected"]["statement"]
+        result = item["result"]
+        assert isinstance(result["passes"], bool)
+        assert result["passes"] is False
+        assert result["failed"]
+    decision = report["decision"]
+    assert decision["ship"] is False
+    assert decision["name"] == "baseline"
+    assert decision["promoted_version"] is None
+    note = (ROOT / "docs" / "research" / "round-0.20.0.md").read_text(encoding="utf-8")
+    assert "Ship: False" in note
+    assert report["preregistration_sha256"] in note
