@@ -1585,22 +1585,23 @@ def _ema_at(values: list[float], period: int) -> float | None:
 
 
 def _macd_hist_at(closes: list[float]) -> float | None:
-    fast = _ema_at(closes, 12)
-    slow = _ema_at(closes, 26)
-    if fast is None or slow is None:
+    if len(closes) < 26:
         return None
-    line = fast - slow
+    fast_series = _ema_series(closes, 12)
+    slow_series = _ema_series(closes, 26)
     history: list[float] = []
-    for index in range(26, len(closes) + 1):
-        fast_i = _ema_at(closes[:index], 12)
-        slow_i = _ema_at(closes[:index], 26)
-        if fast_i is None or slow_i is None:
+    for index in range(25, len(closes)):
+        fast = fast_series[index]
+        slow = slow_series[index]
+        if fast is None or slow is None:
             continue
-        history.append(fast_i - slow_i)
-    signal = _ema_at(history, 9) if len(history) >= 9 else None
+        history.append(fast - slow)
+    if len(history) < 9:
+        return None
+    signal = _ema_at(history, 9)
     if signal is None:
         return None
-    return line - signal
+    return history[-1] - signal
 
 
 def adxr(bars: list[Bar], period: int = 14) -> float | None:
