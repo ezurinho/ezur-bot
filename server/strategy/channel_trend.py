@@ -3476,7 +3476,7 @@ class ChannelTrendStrategy(BaseStrategy):
                 scope, want = p.credit_ratio_mode.split("_", 1)
                 in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
                 if in_scope and regime != want:
-                    blocked = f"Credit ratio {regime} its SMA({p.credit_ratio_days})"
+                    blocked = f"Credit risk ratio {regime} its SMA({p.credit_ratio_days})"
                     side = None
         if side is not None and p.xbi_mode != "off":
             regime = dxy_regime(macro.get("XBI"), last.t, p.xbi_days)

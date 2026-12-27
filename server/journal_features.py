@@ -1172,7 +1172,7 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_value_growth"
     if "nasdaq/spx" in text:
         return "strategy_filter_nasdaq"
-    if "credit ratio" in text:
+    if "credit risk ratio" in text:
         return "strategy_filter_credit_ratio"
     if "xbi " in text:
         return "strategy_filter_xbi"

@@ -220,7 +220,7 @@ def test_macro_filters_block_below_sma() -> None:
     pairs = (
         ("value_growth", "VTV", "VUG", "Value/growth"),
         ("nasdaq", "QQQ", "SPX", "Nasdaq/SPX"),
-        ("credit_ratio", "HYG", "LQD", "Credit ratio"),
+        ("credit_ratio", "HYG", "LQD", "Credit risk ratio"),
     )
     for key, first, second, label in pairs:
         strategy = ChannelTrendStrategy(
@@ -303,7 +303,7 @@ def test_filter_codes_and_catalog() -> None:
     assert jf.filter_code("A/D line slope 33.3% below 100%") == "strategy_filter_ad"
     assert jf.filter_code("Value/growth below its SMA(50)") == "strategy_filter_value_growth"
     assert jf.filter_code("Nasdaq/SPX below its SMA(50)") == "strategy_filter_nasdaq"
-    assert jf.filter_code("Credit ratio below its SMA(50)") == "strategy_filter_credit_ratio"
+    assert jf.filter_code("Credit risk ratio below its SMA(50)") == "strategy_filter_credit_ratio"
     assert jf.filter_code("XBI below its SMA(50)") == "strategy_filter_xbi"
     assert jf.filter_code("KRE below its SMA(50)") == "strategy_filter_kre"
     assert jf.filter_code("presidential year 2 skipped") == "strategy_filter_presidential"
