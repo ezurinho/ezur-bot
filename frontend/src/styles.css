@@ -18411,3 +18411,127 @@ details > summary {
   stroke-width: 1;
   opacity: 0.6;
 }
+
+/* Round 0.22.0: monthly returns heatmap and research history */
+.monthly-scroll,
+.research-history-scroll {
+  overflow-x: auto;
+  margin-top: 10px;
+}
+.monthly-table,
+.research-history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+.monthly-table th,
+.monthly-table td,
+.research-history-table th,
+.research-history-table td {
+  padding: 4px 6px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.monthly-table thead th,
+.research-history-table thead th {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  font-weight: 600;
+}
+.monthly-table th[scope="row"],
+.research-history-table th[scope="row"] {
+  text-align: left;
+  font-weight: 700;
+}
+.monthly-slot {
+  padding: 3px;
+}
+.monthly-cell {
+  display: block;
+  width: 100%;
+  min-width: 52px;
+  padding: 5px 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--panel-2);
+  color: var(--text);
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+.monthly-cell:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+}
+.monthly-cell.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.monthly-cell.up.level-1 {
+  background: color-mix(in srgb, var(--good) 14%, var(--panel-2));
+}
+.monthly-cell.up.level-2 {
+  background: color-mix(in srgb, var(--good) 28%, var(--panel-2));
+}
+.monthly-cell.up.level-3 {
+  background: color-mix(in srgb, var(--good) 42%, var(--panel-2));
+}
+.monthly-cell.up.level-4 {
+  background: color-mix(in srgb, var(--good) 58%, var(--panel-2));
+}
+.monthly-cell.down.level-1 {
+  background: color-mix(in srgb, var(--bad) 14%, var(--panel-2));
+}
+.monthly-cell.down.level-2 {
+  background: color-mix(in srgb, var(--bad) 28%, var(--panel-2));
+}
+.monthly-cell.down.level-3 {
+  background: color-mix(in srgb, var(--bad) 42%, var(--panel-2));
+}
+.monthly-cell.down.level-4 {
+  background: color-mix(in srgb, var(--bad) 58%, var(--panel-2));
+}
+.monthly-cell.flat {
+  color: var(--muted);
+}
+.monthly-empty {
+  color: var(--muted);
+  opacity: 0.4;
+}
+.monthly-year {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.monthly-year.up {
+  color: var(--good);
+}
+.monthly-year.down {
+  color: var(--bad);
+}
+.monthly-detail {
+  margin-top: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.research-history-table th,
+.research-history-table td {
+  text-align: left;
+}
+.research-history-table td.mono {
+  font-variant-numeric: tabular-nums;
+}
+.research-family {
+  font-weight: 700;
+}
+.research-ship {
+  color: var(--good);
+  font-weight: 700;
+}
+.research-history-note {
+  margin-top: 10px;
+}

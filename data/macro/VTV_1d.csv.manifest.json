@@ -1,0 +1,10 @@
+{
+  "bytes": 44978,
+  "fetched_utc": "2026-12-27T22:02:23+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-vtv.v1",
+  "sha256": "2c1ff9546fb483b7ff76bd0d27aa432be94538bd1df0807411edb86876df644c",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/VTV"
+}

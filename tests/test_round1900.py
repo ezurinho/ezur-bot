@@ -309,7 +309,7 @@ def test_family_of_new_knobs_and_prior_trials() -> None:
     assert agent.family_of({**base, "vgk_mode": "all_above"}) == "vgk"
     assert agent.family_of({**base, "ung_mode": "all_above"}) == "ung"
     assert agent.family_of({**base, "usdcad_mode": "all_below"}) == "usdcad"
-    assert gate.PRIOR_TRIALS == 246
+    assert gate.PRIOR_TRIALS == 258
 
 
 def test_new_rules_need_evidence() -> None:

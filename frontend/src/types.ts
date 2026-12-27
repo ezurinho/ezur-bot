@@ -603,6 +603,41 @@ export interface ResearchInfo {
   source?: string;
 }
 
+export interface ResearchHistoryFamily {
+  family: string;
+  name: string;
+  source: string;
+  passes: boolean;
+  cagr7: number;
+  why: string;
+}
+
+export interface ResearchHistoryRound {
+  round: string;
+  generated_utc?: string | null;
+  tested: number;
+  passed: number;
+  ship: boolean;
+  decision: string;
+  reason: string;
+  baseline_cagr7: number;
+  best: ResearchHistoryFamily | null;
+  families: ResearchHistoryFamily[];
+  prior_trials: number;
+  seeded: number;
+}
+
+export interface ResearchHistoryInfo {
+  available: boolean;
+  rounds?: ResearchHistoryRound[];
+  count?: number;
+  tested?: number;
+  passed?: number;
+  best_round?: string;
+  best_family?: ResearchHistoryFamily | null;
+  note?: string;
+}
+
 export interface AgentProposalResult {
   passes?: boolean;
   why?: string;

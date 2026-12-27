@@ -49,6 +49,7 @@ from ..market.macro import (
     xs_momentum_percentile,
 )
 from .indicators import (
+    ad_line_slope,
     adx,
     adxr,
     alma_slope,
@@ -64,6 +65,7 @@ from .indicators import (
     chaikin_volatility,
     chaikin_money_flow,
     chaikin_oscillator,
+    chande_kroll_stop,
     chandelier_direction,
     close_streak,
     cmo,
@@ -80,6 +82,7 @@ from .indicators import (
     fisher_transform,
     garman_klass_volatility,
     high_distance_pct,
+    heikin_ashi_trend,
     hma_slope,
     hurst_exponent,
     highest,
@@ -89,6 +92,7 @@ from .indicators import (
     klinger_volume_oscillator,
     linear_regression_r2,
     kst,
+    laguerre_rsi,
     low_distance_pct,
     lowest,
     mcginley_slope,
@@ -99,6 +103,7 @@ from .indicators import (
     obv_trend,
     parabolic_sar,
     parkinson_volatility,
+    presidential_cycle_year,
     price_volume_trend,
     range_contraction,
     rate_of_change,
@@ -124,10 +129,12 @@ from .indicators import (
     ultimate_oscillator,
     vertical_horizontal_filter,
     volume_rank,
+    volume_oscillator,
     vortex,
     vwap_distance_pct,
     williams_r,
     yang_zhang_ratio,
+    zlema_slope,
     zscore,
 )
 from .regime import (
@@ -1444,6 +1451,68 @@ class ChannelTrendParams(BaseModel):
     turn_of_month_days: int = Field(default=3, ge=1, le=10, description="First days of the month in the turn-of-month window")
     turn_of_month_mode: Literal["off", "only", "skip"] = Field(
         default="off", description="Turn-of-month filter: only trade the window, skip it, or off"
+    )
+    ha_mode: Literal["off", "confirm"] = Field(
+        default="off", description="Heikin-Ashi filter: longs need a green candle, shorts a red one"
+    )
+    cks_bars: int = Field(default=10, ge=2, le=100, description="Chande Kroll stop bars")
+    cks_atr: int = Field(default=10, ge=2, le=100, description="Chande Kroll stop ATR bars")
+    cks_mult: float = Field(default=1.0, ge=0.1, le=10.0, description="Chande Kroll stop ATR multiple")
+    cks_mode: Literal["off", "confirm"] = Field(
+        default="off", description="Chande Kroll stop filter: longs above the long stop, shorts below the short stop"
+    )
+    zlema_bars: int = Field(default=20, ge=2, le=200, description="Zero-lag EMA bars")
+    zlema_min: float = Field(
+        default=0.0, ge=-100.0, le=100.0, description="ZLEMA slope threshold in percent for the zlema_mode filter"
+    )
+    zlema_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Zero-lag EMA slope filter: above the threshold or below it"
+    )
+    laguerre_gamma: float = Field(default=0.5, ge=0.05, le=0.95, description="Laguerre RSI gamma")
+    laguerre_min: float = Field(
+        default=0.5, ge=0.0, le=1.0, description="Laguerre RSI threshold for the laguerre_mode filter"
+    )
+    laguerre_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Laguerre RSI filter: above the threshold or below it"
+    )
+    vol_osc_short: int = Field(default=5, ge=1, le=50, description="Volume oscillator short EMA bars")
+    vol_osc_long: int = Field(default=20, ge=2, le=200, description="Volume oscillator long EMA bars")
+    vol_osc_min: float = Field(
+        default=0.0, ge=-100.0, le=100.0, description="Volume oscillator threshold in percent for the vol_osc_mode filter"
+    )
+    vol_osc_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Volume oscillator filter: above the threshold or below it"
+    )
+    ad_bars: int = Field(default=20, ge=2, le=200, description="Accumulation/Distribution line slope bars")
+    ad_min: float = Field(
+        default=0.0, ge=-100.0, le=100.0, description="A/D line slope threshold in percent for the ad_mode filter"
+    )
+    ad_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Accumulation/Distribution line slope filter: above the threshold or below it"
+    )
+    value_growth_days: int = Field(default=50, ge=5, le=400, description="SMA days of the VTV/VUG ratio")
+    value_growth_mode: Literal[
+        "off", "all_above", "all_below", "longs_above", "longs_below", "shorts_above", "shorts_below"
+    ] = Field(default="off", description="Value against growth (VTV/VUG) against its SMA filter")
+    nasdaq_days: int = Field(default=50, ge=5, le=400, description="SMA days of the QQQ/SPX ratio")
+    nasdaq_mode: Literal[
+        "off", "all_above", "all_below", "longs_above", "longs_below", "shorts_above", "shorts_below"
+    ] = Field(default="off", description="Tech leadership (QQQ/SPX) against its SMA filter")
+    credit_ratio_days: int = Field(default=50, ge=5, le=400, description="SMA days of the HYG/LQD ratio")
+    credit_ratio_mode: Literal[
+        "off", "all_above", "all_below", "longs_above", "longs_below", "shorts_above", "shorts_below"
+    ] = Field(default="off", description="Credit risk ratio (HYG/LQD) against its SMA filter")
+    xbi_days: int = Field(default=50, ge=5, le=400, description="SMA days of the XBI series")
+    xbi_mode: Literal[
+        "off", "all_above", "all_below", "longs_above", "longs_below", "shorts_above", "shorts_below"
+    ] = Field(default="off", description="Biotech (XBI) against its SMA filter")
+    kre_days: int = Field(default=50, ge=5, le=400, description="SMA days of the KRE series")
+    kre_mode: Literal[
+        "off", "all_above", "all_below", "longs_above", "longs_below", "shorts_above", "shorts_below"
+    ] = Field(default="off", description="Regional banks (KRE) against its SMA filter")
+    presidential_year: int = Field(default=1, ge=1, le=4, description="Year of the four-year term for the presidential_mode filter")
+    presidential_mode: Literal["off", "only", "skip"] = Field(
+        default="off", description="Presidential cycle filter: only trade that year, skip it, or off"
     )
     hurst_bars: int = Field(default=100, ge=32, le=400, description="Hurst exponent bars")
     hurst_min: float = Field(
@@ -3330,6 +3399,110 @@ class ChannelTrendStrategy(BaseStrategy):
                     blocked = f"EWG {regime} its SMA({p.ewg_days})"
                     side = None
 
+        if side is not None and p.ha_mode != "off":
+            colour = heikin_ashi_trend(bars)
+            if colour is not None:
+                if side == "long" and colour != "up":
+                    blocked = f"Heikin-Ashi candle {colour} against the long"
+                    side = None
+                elif side == "short" and colour != "down":
+                    blocked = f"Heikin-Ashi candle {colour} against the short"
+                    side = None
+        if side is not None and p.cks_mode != "off":
+            stops = chande_kroll_stop(bars, p.cks_bars, p.cks_atr, p.cks_mult)
+            if stops is not None:
+                long_stop, short_stop = stops
+                if side == "long" and float(last.c) < long_stop:
+                    blocked = f"Close {float(last.c):.2f} below the Chande Kroll long stop {long_stop:.2f}"
+                    side = None
+                elif side == "short" and float(last.c) > short_stop:
+                    blocked = f"Close {float(last.c):.2f} above the Chande Kroll short stop {short_stop:.2f}"
+                    side = None
+        if side is not None and p.zlema_mode != "off":
+            value = zlema_slope(bars, p.zlema_bars)
+            if value is not None:
+                if p.zlema_mode == "above" and value < p.zlema_min:
+                    blocked = f"ZLEMA slope {value:.3f}% below {p.zlema_min:g}%"
+                    side = None
+                elif p.zlema_mode == "below" and value > p.zlema_min:
+                    blocked = f"ZLEMA slope {value:.3f}% above {p.zlema_min:g}%"
+                    side = None
+        if side is not None and p.laguerre_mode != "off":
+            value = laguerre_rsi(bars, p.laguerre_gamma)
+            if value is not None:
+                if p.laguerre_mode == "above" and value < p.laguerre_min:
+                    blocked = f"Laguerre RSI {value:.2f} below {p.laguerre_min:g}"
+                    side = None
+                elif p.laguerre_mode == "below" and value > p.laguerre_min:
+                    blocked = f"Laguerre RSI {value:.2f} above {p.laguerre_min:g}"
+                    side = None
+        if side is not None and p.vol_osc_mode != "off":
+            value = volume_oscillator(bars, p.vol_osc_short, p.vol_osc_long)
+            if value is not None:
+                if p.vol_osc_mode == "above" and value < p.vol_osc_min:
+                    blocked = f"Volume oscillator {value:.1f}% below {p.vol_osc_min:g}%"
+                    side = None
+                elif p.vol_osc_mode == "below" and value > p.vol_osc_min:
+                    blocked = f"Volume oscillator {value:.1f}% above {p.vol_osc_min:g}%"
+                    side = None
+        if side is not None and p.ad_mode != "off":
+            value = ad_line_slope(bars, p.ad_bars)
+            if value is not None:
+                if p.ad_mode == "above" and value < p.ad_min:
+                    blocked = f"A/D line slope {value:.1f}% below {p.ad_min:g}%"
+                    side = None
+                elif p.ad_mode == "below" and value > p.ad_min:
+                    blocked = f"A/D line slope {value:.1f}% above {p.ad_min:g}%"
+                    side = None
+        if side is not None and p.value_growth_mode != "off":
+            regime = dxy_regime(ratio_series(macro.get("VTV"), macro.get("VUG")), last.t, p.value_growth_days)
+            if regime is not None:
+                scope, want = p.value_growth_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"Value/growth {regime} its SMA({p.value_growth_days})"
+                    side = None
+        if side is not None and p.nasdaq_mode != "off":
+            regime = dxy_regime(ratio_series(macro.get("QQQ"), macro.get("SPX")), last.t, p.nasdaq_days)
+            if regime is not None:
+                scope, want = p.nasdaq_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"Nasdaq/SPX {regime} its SMA({p.nasdaq_days})"
+                    side = None
+        if side is not None and p.credit_ratio_mode != "off":
+            regime = dxy_regime(ratio_series(macro.get("HYG"), macro.get("LQD")), last.t, p.credit_ratio_days)
+            if regime is not None:
+                scope, want = p.credit_ratio_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"Credit ratio {regime} its SMA({p.credit_ratio_days})"
+                    side = None
+        if side is not None and p.xbi_mode != "off":
+            regime = dxy_regime(macro.get("XBI"), last.t, p.xbi_days)
+            if regime is not None:
+                scope, want = p.xbi_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"XBI {regime} its SMA({p.xbi_days})"
+                    side = None
+        if side is not None and p.kre_mode != "off":
+            regime = dxy_regime(macro.get("KRE"), last.t, p.kre_days)
+            if regime is not None:
+                scope, want = p.kre_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"KRE {regime} its SMA({p.kre_days})"
+                    side = None
+        if side is not None and p.presidential_mode != "off":
+            year = presidential_cycle_year(last.t)
+            if p.presidential_mode == "only" and year != p.presidential_year:
+                blocked = f"presidential year {year} outside the window"
+                side = None
+            elif p.presidential_mode == "skip" and year == p.presidential_year:
+                blocked = f"presidential year {year} skipped"
+                side = None
+
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
         )
@@ -3549,12 +3722,24 @@ def _extra_bars(p: ChannelTrendParams) -> int:
     yz = p.yz_long + 2 if p.yz_mode != "off" else 0
     variance_ratio_bars = p.variance_ratio_bars + 2 if p.variance_ratio_mode != "off" else 0
     mcginley = p.mcginley_bars + 3 if p.mcginley_mode != "off" else 0
+    ha = 2 if p.ha_mode != "off" else 0
+    cks = p.cks_atr + 3 * p.cks_bars + 2 if p.cks_mode != "off" else 0
+    zlema = p.zlema_bars + (p.zlema_bars - 1) // 2 + 2 if p.zlema_mode != "off" else 0
+    laguerre = 121 if p.laguerre_mode != "off" else 0
+    vol_osc = p.vol_osc_long + 2 if p.vol_osc_mode != "off" else 0
+    ad = p.ad_bars + 2 if p.ad_mode != "off" else 0
     kama = p.kama_bars * 3 + p.kama_slow + 4 if p.kama_mode != "off" else 0
     zscore_bars = p.zscore_bars + 1 if p.zscore_mode != "off" else 0
     autocorr = p.autocorr_bars + 3 if p.autocorr_mode != "off" else 0
     return max(
         squeeze,
         xs,
+        ha,
+        cks,
+        zlema,
+        laguerre,
+        vol_osc,
+        ad,
         corr,
         btc_corr,
         eth_btc,
@@ -4012,6 +4197,30 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"EWG {p.ewg_mode.replace('_', ' ')} SMA({p.ewg_days})")
     if p.turn_of_month_mode != "off":
         parts.append(f"Turn of month {p.turn_of_month_mode} ({p.turn_of_month_days})")
+    if p.ha_mode != "off":
+        parts.append(f"Heikin-Ashi {p.ha_mode}")
+    if p.cks_mode != "off":
+        parts.append(f"Chande Kroll stop {p.cks_mode} ({p.cks_bars}/{p.cks_atr}/{p.cks_mult:g})")
+    if p.zlema_mode != "off":
+        parts.append(f"ZLEMA slope {p.zlema_mode} {p.zlema_min:g}% ({p.zlema_bars})")
+    if p.laguerre_mode != "off":
+        parts.append(f"Laguerre RSI {p.laguerre_mode} {p.laguerre_min:g} ({p.laguerre_gamma:g})")
+    if p.vol_osc_mode != "off":
+        parts.append(f"Volume oscillator {p.vol_osc_mode} {p.vol_osc_min:g}% ({p.vol_osc_short}/{p.vol_osc_long})")
+    if p.ad_mode != "off":
+        parts.append(f"A/D slope {p.ad_mode} {p.ad_min:g}% ({p.ad_bars})")
+    if p.value_growth_mode != "off":
+        parts.append(f"Value/growth {p.value_growth_mode.replace('_', ' ')} SMA({p.value_growth_days})")
+    if p.nasdaq_mode != "off":
+        parts.append(f"Nasdaq/SPX {p.nasdaq_mode.replace('_', ' ')} SMA({p.nasdaq_days})")
+    if p.credit_ratio_mode != "off":
+        parts.append(f"Credit ratio {p.credit_ratio_mode.replace('_', ' ')} SMA({p.credit_ratio_days})")
+    if p.xbi_mode != "off":
+        parts.append(f"XBI {p.xbi_mode.replace('_', ' ')} SMA({p.xbi_days})")
+    if p.kre_mode != "off":
+        parts.append(f"KRE {p.kre_mode.replace('_', ' ')} SMA({p.kre_days})")
+    if p.presidential_mode != "off":
+        parts.append(f"Presidential {p.presidential_mode} year {p.presidential_year}")
     return " + " + " + ".join(parts) if parts else ""
 
 

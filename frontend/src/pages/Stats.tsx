@@ -9,6 +9,8 @@ import { GainDistribution } from "../components/GainDistribution";
 import { BestTrades } from "../components/BestTrades";
 import { DrawdownPanel } from "../components/DrawdownPanel";
 import { WhatIfPanel } from "../components/WhatIfPanel";
+import { MonthlyHeatmap } from "../components/MonthlyHeatmap";
+import { ResearchHistoryPanel } from "../components/ResearchHistoryPanel";
 import { RecoveryPanel } from "../components/RecoveryPanel";
 import { StreakPanel } from "../components/StreakPanel";
 import { MonteCarloPanel } from "../components/MonteCarloPanel";
@@ -75,7 +77,7 @@ export function bestSideText(view: BestSide | null): string | null {
   return `${sideLabel(view.side)} · profit factor ${factor} · ${view.trades} trades${net}`;
 }
 
-const TABS = ["summary", "performance", "drawdown", "whatif", "year", "review", "hold", "direction", "hour", "clock", "month"] as const;
+const TABS = ["summary", "performance", "drawdown", "whatif", "year", "review", "hold", "direction", "hour", "clock", "month", "monthly", "research"] as const;
 type Tab = (typeof TABS)[number];
 
 const TAB_LABELS: Record<Tab, string> = {
@@ -90,6 +92,8 @@ const TAB_LABELS: Record<Tab, string> = {
   hour: "Hour",
   clock: "Clock",
   month: "Month",
+  monthly: "Monthly",
+  research: "Research",
 };
 
 export interface BucketStats {
@@ -1258,6 +1262,16 @@ export function StatsPage() {
           )}
         </section>
       ) : null}
+
+      {tab === "monthly" ? (
+        <MonthlyHeatmap
+          rows={trades}
+          initialCapital={initialCapital}
+          loading={trades === null && !tradesError}
+        />
+      ) : null}
+
+      {tab === "research" ? <ResearchHistoryPanel /> : null}
     </div>
   );
 }

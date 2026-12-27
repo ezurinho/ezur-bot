@@ -1480,6 +1480,14 @@ def get_research() -> dict[str, Any]:
     return latest_research()
 
 
+@router.get("/research/history")
+def get_research_history() -> dict[str, Any]:
+    """Every research round with proposals: the best family of each and the decision."""
+    from .research_lab import research_history
+
+    return research_history()
+
+
 class AgentRunRequest(BaseModel):
     max_proposals: int = Field(default=3, ge=1, le=4)
 

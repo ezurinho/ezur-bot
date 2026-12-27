@@ -863,6 +863,7 @@ export const api = {
     }),
   paperReplay: () => request<PaperReplayInfo>("/api/paper-replay"),
   research: () => request<import("./types").ResearchInfo>("/api/research"),
+  researchHistory: () => request<import("./types").ResearchHistoryInfo>("/api/research/history"),
   agent: () => request<import("./types").AgentInfo>("/api/agent"),
   runAgent: (maxProposals = 3) =>
     request<{ started: boolean; running: boolean; progress?: { stage?: string; detail?: string } }>(
