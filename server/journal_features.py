@@ -52,34 +52,45 @@ from .strategy.indicators import (
     aroon_oscillator,
     atr,
     awesome_oscillator,
+    balance_of_power,
     bollinger_percent_b,
     cci,
     chaikin_money_flow,
+    chaikin_oscillator,
     chandelier_direction,
     close_streak,
     dollar_volume_millions,
+    dpo,
     ease_of_movement,
     efficiency_ratio,
     elder_force_index,
+    fisher_transform,
     high_distance_pct,
     highest,
     ichimoku_cloud_state,
     keltner_percent,
     klinger_volume_oscillator,
+    kst,
     low_distance_pct,
     lowest,
     macd_histogram,
+    mass_index,
     mfi,
     obv_trend,
     parabolic_sar,
     parkinson_volatility,
+    price_volume_trend,
     rate_of_change,
+    realized_skewness,
+    realized_volatility_pct,
+    return_autocorrelation,
     rsi,
     rsi_divergence,
     sma,
     stochastic_kd,
     supertrend_direction,
     trix,
+    ttm_squeeze,
     ulcer_index,
     volume_rank,
     vortex,
@@ -299,6 +310,17 @@ def indicator_snapshot(
         "chandelier": None,
         "efficiency": None,
         "ulcer": None,
+        "ttm": None,
+        "chaikin_osc": None,
+        "dpo": None,
+        "kst": None,
+        "kst_signal": None,
+        "mass_index": None,
+        "bop": None,
+        "fisher": None,
+        "pvt": None,
+        "realized_skew": None,
+        "autocorr": None,
     }
     if not window:
         return empty
@@ -386,6 +408,16 @@ def indicator_snapshot(
     chandelier = chandelier_direction(window, 22, 3.0)
     efficiency = efficiency_ratio(window, 20)
     ulcer = ulcer_index(window, 14)
+    ttm = ttm_squeeze(window, 20, 2.0, 20, 1.5)
+    chaikin_osc = chaikin_oscillator(window, 3, 10)
+    dpo_value = dpo(window, 20)
+    kst_values = kst(window, 9)
+    mass_value = mass_index(window, 9, 25)
+    bop_value = balance_of_power(window, 14)
+    fisher_value = fisher_transform(window, 10)
+    pvt_value = price_volume_trend(window, 20)
+    skew_value = realized_skewness(window, 20)
+    autocorr_value = return_autocorrelation(window, 20)
     return {
         "atr_pct": _round(atr_pct, 3),
         "adx": _round(adx_value, 2),
@@ -432,6 +464,17 @@ def indicator_snapshot(
         "chandelier": chandelier,
         "efficiency": _round(efficiency, 3),
         "ulcer": _round(ulcer, 3),
+        "ttm": ttm,
+        "chaikin_osc": _round(chaikin_osc, 1),
+        "dpo": _round(dpo_value, 2),
+        "kst": _round(kst_values[0], 2) if kst_values else None,
+        "kst_signal": _round(kst_values[1], 2) if kst_values else None,
+        "mass_index": _round(mass_value, 2),
+        "bop": _round(bop_value, 3),
+        "fisher": _round(fisher_value, 2),
+        "pvt": _round(pvt_value, 2),
+        "realized_skew": _round(skew_value, 3),
+        "autocorr": _round(autocorr_value, 3),
     }
 
 
@@ -669,6 +712,9 @@ def closed_features(
     vix9d = value_at(macro_map.get("VIX9D"), opened) if opened is not None else None
     vix9d_ratio = vix9d / vix if vix is not None and vix9d is not None and vix > 0 else None
     vvix_trend = dxy_regime(macro_map.get("VVIX"), opened, 50) if opened is not None else None
+    realized_vol = realized_volatility_pct(_slice(bars, opened), 30) if opened is not None else None
+    vrp = dvol - realized_vol if dvol is not None and realized_vol is not None else None
+    tlt_trend = dxy_regime(macro_map.get("TLT"), opened, 50) if opened is not None else None
     return {
         "schema": FEATURE_SCHEMA,
         "kind": "closed",
@@ -733,6 +779,8 @@ def closed_features(
         "wgmi_trend": wgmi_trend,
         "vix9d_ratio": _round(_finite(vix9d_ratio), 3),
         "vvix_trend": vvix_trend,
+        "vrp": _round(_finite(vrp), 2),
+        "tlt_trend": tlt_trend,
         **regime,
         **breadth,
         "tags": [str(tag) for tag in (tags or [])],
@@ -747,6 +795,30 @@ def filter_code(detail: str) -> str:
     text = (detail or "").lower()
     if "dispersion" in text:
         return "strategy_filter_dispersion"
+    if "ttm squeeze" in text:
+        return "strategy_filter_ttm"
+    if "chaikin oscillator" in text:
+        return "strategy_filter_chaikin_osc"
+    if "detrended price oscillator" in text:
+        return "strategy_filter_dpo"
+    if "know sure thing" in text:
+        return "strategy_filter_kst"
+    if "mass index" in text:
+        return "strategy_filter_mass"
+    if "balance of power" in text:
+        return "strategy_filter_bop"
+    if "fisher transform" in text:
+        return "strategy_filter_fisher"
+    if "price volume trend" in text:
+        return "strategy_filter_pvt"
+    if "realized skew" in text:
+        return "strategy_filter_skew"
+    if "variance risk premium" in text:
+        return "strategy_filter_vrp"
+    if "tlt " in text:
+        return "strategy_filter_tlt"
+    if "return autocorrelation" in text:
+        return "strategy_filter_autocorr"
     if "adx" in text:
         return "strategy_filter_adx"
     if "divergence" in text:

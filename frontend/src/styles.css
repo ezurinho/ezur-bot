@@ -18006,3 +18006,29 @@ details > summary {
     min-height: 200px;
   }
 }
+
+/* ==========================================================================
+   Round 0.16.0 — Night Tape polish
+   ----------------------------------------------------------------------------
+   Form labels and the setup check rows read as sentences, like the rest of
+   the theme. The Full chart link uses the same chip language as the chart.
+   ========================================================================== */
+
+.lab-field {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.doctor-list span {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.home-position-chart-open {
+  margin-left: auto;
+}

@@ -50,6 +50,7 @@ MACRO_NAMES = (
     "WGMI",
     "VIX9D",
     "VVIX",
+    "TLT",
 )
 MACRO_FILES = {
     "SPX": "SPX_1d.csv",
@@ -78,6 +79,7 @@ MACRO_FILES = {
     "WGMI": "WGMI_1d.csv",
     "VIX9D": "VIX9D_1d.csv",
     "VVIX": "VVIX_1d.csv",
+    "TLT": "TLT_1d.csv",
 }
 VALUE_COLUMNS = {
     "SPX": "close",
@@ -106,6 +108,7 @@ VALUE_COLUMNS = {
     "WGMI": "close",
     "VIX9D": "close",
     "VVIX": "close",
+    "TLT": "close",
 }
 _CACHE: dict[str, tuple[tuple[int, int], list[tuple[datetime, float]]]] = {}
 

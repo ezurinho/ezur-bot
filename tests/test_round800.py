@@ -7,6 +7,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from server.backtest import run_portfolio_backtest
@@ -516,14 +517,12 @@ def test_new_rules_propose_fresh_ideas_from_the_full_memory() -> None:
         assert item["params"]
         assert item["full_params"] != gate.BASE_PARAMS
     assert agent.MAX_PROPOSALS == 4
-    assert gate.PRIOR_TRIALS == 174
+    assert gate.PRIOR_TRIALS == 186
 
 
 def test_round_800_report_is_honest() -> None:
     import hashlib
     import json
-
-    from server import agent_gate as gate
 
     report = json.loads(
         (ROOT / "docs" / "research" / "round-0.8.0-report.json").read_text(encoding="utf-8")
@@ -531,8 +530,14 @@ def test_round_800_report_is_honest() -> None:
     prereg = ROOT / "docs" / "research" / "round-0.8.0-preregistration.md"
     assert report["schema"] == "ezur-bot-round-0.8.0-report"
     assert report["preregistration_sha256"] == hashlib.sha256(prereg.read_bytes()).hexdigest()
-    assert report["bars"] == gate.GATE_BARS
-    assert report["gate_baseline"]["cagr7"] == gate.GATE_BASELINE["cagr7"]
+    assert report["bars"]["cagr7_min"] == pytest.approx(40.45)
+    assert report["bars"]["closed_dd_max"] == pytest.approx(15.93)
+    assert report["bars"]["marked_dd_max"] == pytest.approx(20.0)
+    assert report["bars"]["robust_net_min"] == pytest.approx(188730.64)
+    assert report["bars"]["fresh_net_min"] == pytest.approx(73631.16)
+    assert report["bars"]["fresh_closed_dd_max"] == pytest.approx(15.93)
+    assert report["bars"]["fresh_marked_dd_max"] == pytest.approx(23.11)
+    assert report["gate_baseline"]["cagr7"] == pytest.approx(40.45)
     assert report["memory"]["seeded"] == 56
     assert report["memory"]["prior_trials"] == 106
     assert report["memory"]["rounds"] == ["0.3.9", "0.4.0", "0.5.0", "0.6.0", "0.7.0"]
@@ -549,7 +554,7 @@ def test_round_800_report_is_honest() -> None:
         result = item["result"]
         assert result["passes"] is False
         assert result["failed"] == "base_28"
-        assert result["base_28"]["cagr7"] < gate.GATE_BARS["cagr7_min"]
+        assert result["base_28"]["cagr7"] < 40.45
         assert item["signature"]
         assert item["why"]
     assert report["decision"]["ship"] is False

@@ -8,6 +8,8 @@ in the engine depends on these.
 from __future__ import annotations
 
 import math
+from collections import deque
+from datetime import timezone
 
 from ..models import Bar
 
@@ -719,16 +721,41 @@ def chandelier_direction(bars: list[Bar], period: int = 22, mult: float = 3.0) -
     """Chandelier exit direction: 'up' above the long stop, 'down' below the short stop."""
     if period <= 0 or mult <= 0 or len(bars) < period + 1:
         return None
-    atrs = atr_series(bars, period)
     direction = "up"
-    for index in range(period, len(bars)):
-        atr_value = atrs[index]
-        if atr_value is None:
+    ranges: deque[float] = deque()
+    range_sum = 0.0
+    highs: deque[int] = deque()
+    lows: deque[int] = deque()
+    for index, bar in enumerate(bars):
+        if index > 0:
+            previous = bars[index - 1]
+            true_range = max(
+                float(bar.h) - float(bar.l),
+                abs(float(bar.h) - float(previous.c)),
+                abs(float(bar.l) - float(previous.c)),
+            )
+            ranges.append(true_range)
+            range_sum += true_range
+            if len(ranges) > period:
+                range_sum -= ranges.popleft()
+        while highs and float(bars[highs[-1]].h) <= float(bar.h):
+            highs.pop()
+        highs.append(index)
+        while lows and float(bars[lows[-1]].l) >= float(bar.l):
+            lows.pop()
+        lows.append(index)
+        if index < period:
             continue
-        window = bars[index - period + 1 : index + 1]
-        high = max(float(bar.h) for bar in window)
-        low = min(float(bar.l) for bar in window)
-        close = float(bars[index].c)
+        while highs[0] < index - period + 1:
+            highs.popleft()
+        while lows[0] < index - period + 1:
+            lows.popleft()
+        if len(ranges) < period:
+            continue
+        atr_value = range_sum / period
+        high = float(bars[highs[0]].h)
+        low = float(bars[lows[0]].l)
+        close = float(bar.c)
         if close < low + mult * atr_value:
             direction = "down"
         elif close > high - mult * atr_value:
@@ -763,3 +790,240 @@ def ulcer_index(bars: list[Bar], period: int = 14) -> float | None:
         drawdown = (close / peak - 1.0) * 100.0
         total += drawdown * drawdown
     return math.sqrt(total / len(window))
+
+
+def ttm_squeeze(
+    bars: list[Bar], bb_bars: int = 20, bb_k: float = 2.0, kc_bars: int = 20, kc_mult: float = 1.5
+) -> str | None:
+    """TTM squeeze: 'on' when the Bollinger bands sit inside the Keltner channel, else 'off'."""
+    if bb_bars <= 1 or kc_bars <= 1 or bb_k <= 0 or kc_mult <= 0:
+        return None
+    if len(bars) < max(bb_bars, kc_bars) + 1:
+        return None
+    closes = [float(bar.c) for bar in bars]
+    middle = sma(closes, bb_bars)
+    deviation = stdev(closes, bb_bars)
+    keltner_middle = ema(closes, kc_bars)
+    keltner_atr = atr(bars, kc_bars)
+    if middle is None or deviation is None or keltner_middle is None or keltner_atr is None:
+        return None
+    bb_upper = middle + bb_k * deviation
+    bb_lower = middle - bb_k * deviation
+    kc_upper = keltner_middle + kc_mult * keltner_atr
+    kc_lower = keltner_middle - kc_mult * keltner_atr
+    return "on" if bb_upper < kc_upper and bb_lower > kc_lower else "off"
+
+
+def chaikin_oscillator(bars: list[Bar], fast: int = 3, slow: int = 10) -> float | None:
+    """Chaikin oscillator: EMA(ADL, fast) minus EMA(ADL, slow)."""
+    if fast <= 0 or slow <= 0 or fast >= slow or len(bars) < slow + 1:
+        return None
+    adl: list[float] = []
+    total = 0.0
+    for bar in bars:
+        high = float(bar.h)
+        low = float(bar.l)
+        close = float(bar.c)
+        if high > low:
+            total += ((close - low) - (high - close)) / (high - low) * float(bar.v)
+        adl.append(total)
+    fast_series = ema_series(adl, fast)
+    slow_series = ema_series(adl, slow)
+    if fast_series[-1] is None or slow_series[-1] is None:
+        return None
+    return fast_series[-1] - slow_series[-1]
+
+
+def dpo(bars: list[Bar], period: int = 20) -> float | None:
+    """Detrended price oscillator in percent: the close minus its SMA, shifted back."""
+    if period <= 1:
+        return None
+    shift = period // 2 + 1
+    if len(bars) < period + shift:
+        return None
+    closes = [float(bar.c) for bar in bars]
+    index = len(bars) - 1 - shift
+    average = sma(closes[: index + 1], period)
+    if average is None or average <= 0:
+        return None
+    return (closes[index] - average) / average * 100.0
+
+
+def kst(bars: list[Bar], signal: int = 9) -> tuple[float, float] | None:
+    """Pring's Know Sure Thing and its signal line at the last bar."""
+    if signal <= 0 or len(bars) < 30 + 15 + signal + 1:
+        return None
+    closes = [float(bar.c) for bar in bars]
+
+    def _roc_series(period: int) -> list[float | None]:
+        out: list[float | None] = [None] * len(closes)
+        for index in range(period, len(closes)):
+            base = closes[index - period]
+            if base > 0:
+                out[index] = (closes[index] / base - 1.0) * 100.0
+        return out
+
+    def _sma_series(values: list[float | None], period: int) -> list[float | None]:
+        out: list[float | None] = [None] * len(values)
+        for index in range(period - 1, len(values)):
+            window = values[index - period + 1 : index + 1]
+            if any(item is None for item in window):
+                continue
+            out[index] = sum(window) / period
+        return out
+
+    r1 = _sma_series(_roc_series(10), 10)
+    r2 = _sma_series(_roc_series(15), 10)
+    r3 = _sma_series(_roc_series(20), 10)
+    r4 = _sma_series(_roc_series(30), 15)
+    kst_series: list[float | None] = [None] * len(closes)
+    for index in range(len(closes)):
+        if r1[index] is None or r2[index] is None or r3[index] is None or r4[index] is None:
+            continue
+        kst_series[index] = r1[index] + 2.0 * r2[index] + 3.0 * r3[index] + 4.0 * r4[index]
+    signal_series = _sma_series(kst_series, signal)
+    if kst_series[-1] is None or signal_series[-1] is None:
+        return None
+    return kst_series[-1], signal_series[-1]
+
+
+def mass_index(bars: list[Bar], ema_bars: int = 9, sum_bars: int = 25) -> float | None:
+    """Donald Dorsey's Mass Index: sum of EMA(range, 9) / EMA(EMA(range, 9), 9) over 25 bars."""
+    if ema_bars <= 1 or sum_bars <= 1 or len(bars) < ema_bars * 2 + sum_bars:
+        return None
+    ranges = [float(bar.h) - float(bar.l) for bar in bars]
+    first = [value for value in ema_series(ranges, ema_bars) if value is not None]
+    second = [value for value in ema_series(first, ema_bars) if value is not None]
+    if len(second) < sum_bars:
+        return None
+    offset = ema_bars - 1
+    ratios: list[float] = []
+    for index, denominator in enumerate(second):
+        if denominator <= 0:
+            continue
+        ratios.append(first[offset + index] / denominator)
+    if len(ratios) < sum_bars:
+        return None
+    return sum(ratios[-sum_bars:])
+
+
+def balance_of_power(bars: list[Bar], period: int = 14) -> float | None:
+    """Balance of Power: EMA of (close - open) / (high - low)."""
+    if period <= 0 or len(bars) < period + 1:
+        return None
+    values: list[float] = []
+    for bar in bars:
+        high = float(bar.h)
+        low = float(bar.l)
+        if high > low:
+            values.append((float(bar.c) - float(bar.o)) / (high - low))
+        else:
+            values.append(0.0)
+    series = ema_series(values, period)
+    if not series or series[-1] is None:
+        return None
+    return series[-1]
+
+
+def fisher_transform(bars: list[Bar], period: int = 10) -> float | None:
+    """John Ehlers' Fisher transform of the median price over ``period`` bars."""
+    if period <= 1 or len(bars) < period + 1:
+        return None
+    value = 0.0
+    fisher = 0.0
+    for index in range(period - 1, len(bars)):
+        window = bars[index - period + 1 : index + 1]
+        high = max(float(bar.h) for bar in window)
+        low = min(float(bar.l) for bar in window)
+        if high <= low:
+            continue
+        price = (float(bars[index].h) + float(bars[index].l)) / 2.0
+        x = 2.0 * ((price - low) / (high - low) - 0.5)
+        value = 0.33 * x + 0.67 * value
+        value = max(-0.999, min(0.999, value))
+        fisher = 0.5 * math.log((1.0 + value) / (1.0 - value)) + 0.5 * fisher
+    return fisher
+
+
+def price_volume_trend(bars: list[Bar], period: int = 20) -> float | None:
+    """Price Volume Trend against its SMA, in percent."""
+    if period <= 1 or len(bars) < period + 1:
+        return None
+    pvt: list[float] = [0.0]
+    total = 0.0
+    for index in range(1, len(bars)):
+        previous = float(bars[index - 1].c)
+        close = float(bars[index].c)
+        if previous > 0:
+            total += (close - previous) / previous * float(bars[index].v)
+        pvt.append(total)
+    average = sma(pvt, period)
+    if average is None or average == 0:
+        return None
+    return (pvt[-1] - average) / abs(average) * 100.0
+
+
+def realized_skewness(bars: list[Bar], period: int = 20) -> float | None:
+    """Skewness of the last ``period`` bar-to-bar returns."""
+    if period <= 2 or len(bars) < period + 1:
+        return None
+    returns: list[float] = []
+    for index in range(len(bars) - period, len(bars)):
+        previous = float(bars[index - 1].c)
+        if previous <= 0:
+            return None
+        returns.append(float(bars[index].c) / previous - 1.0)
+    mean = sum(returns) / len(returns)
+    variance = sum((value - mean) ** 2 for value in returns) / len(returns)
+    if variance <= 0:
+        return None
+    third = sum((value - mean) ** 3 for value in returns) / len(returns)
+    return third / (variance**1.5)
+
+
+def return_autocorrelation(bars: list[Bar], period: int = 20) -> float | None:
+    """Lag-1 autocorrelation of the last ``period`` bar-to-bar returns."""
+    if period <= 2 or len(bars) < period + 2:
+        return None
+    returns: list[float] = []
+    for index in range(len(bars) - period - 1, len(bars)):
+        previous = float(bars[index - 1].c)
+        if previous <= 0:
+            return None
+        returns.append(float(bars[index].c) / previous - 1.0)
+    left = returns[:-1]
+    right = returns[1:]
+    mean_left = sum(left) / len(left)
+    mean_right = sum(right) / len(right)
+    covariance = sum((a - mean_left) * (b - mean_right) for a, b in zip(left, right, strict=False))
+    variance_left = sum((a - mean_left) ** 2 for a in left)
+    variance_right = sum((b - mean_right) ** 2 for b in right)
+    if variance_left <= 0 or variance_right <= 0:
+        return None
+    return covariance / math.sqrt(variance_left * variance_right)
+
+
+def realized_volatility_pct(bars: list[Bar], days: int = 30) -> float | None:
+    """Annualized close-to-close volatility in percent from daily closes."""
+    if days <= 1 or not bars:
+        return None
+    daily: dict[object, float] = {}
+    for bar in bars:
+        stamp = bar.t
+        if stamp.tzinfo is not None:
+            stamp = stamp.astimezone(timezone.utc)
+        daily[stamp.date()] = float(bar.c)
+    closes = [daily[day] for day in sorted(daily)]
+    if len(closes) < days + 1:
+        return None
+    window = closes[-(days + 1) :]
+    returns: list[float] = []
+    for index in range(1, len(window)):
+        if window[index - 1] <= 0:
+            return None
+        returns.append(math.log(window[index] / window[index - 1]))
+    mean = sum(returns) / len(returns)
+    variance = sum((value - mean) ** 2 for value in returns) / max(1, len(returns) - 1)
+    if variance <= 0:
+        return None
+    return math.sqrt(variance) * math.sqrt(365.0) * 100.0

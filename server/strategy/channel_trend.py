@@ -53,34 +53,45 @@ from .indicators import (
     atr,
     atr_series,
     awesome_oscillator,
+    balance_of_power,
     bollinger_percent_b,
     cci,
     chaikin_money_flow,
+    chaikin_oscillator,
     chandelier_direction,
     close_streak,
     dollar_volume_millions,
+    dpo,
     ease_of_movement,
     efficiency_ratio,
     elder_force_index,
+    fisher_transform,
     high_distance_pct,
     highest,
     ichimoku_cloud_state,
     keltner_percent,
     klinger_volume_oscillator,
+    kst,
     low_distance_pct,
     lowest,
     macd_histogram,
+    mass_index,
     mfi,
     obv_trend,
     parabolic_sar,
     parkinson_volatility,
+    price_volume_trend,
     rate_of_change,
+    realized_skewness,
+    realized_volatility_pct,
+    return_autocorrelation,
     rsi,
     rsi_divergence,
     sma,
     stochastic_kd,
     supertrend_direction,
     trix,
+    ttm_squeeze,
     ulcer_index,
     volume_rank,
     vortex,
@@ -921,6 +932,94 @@ class ChannelTrendParams(BaseModel):
         "shorts_above",
         "shorts_below",
     ] = Field(default="off", description="VVIX against its SMA filter")
+    ttm_bars: int = Field(default=20, ge=2, le=200, description="TTM squeeze Bollinger and Keltner bars")
+    ttm_k: float = Field(default=2.0, gt=0.0, le=5.0, description="TTM squeeze Bollinger standard deviation multiple")
+    ttm_kc_mult: float = Field(default=1.5, gt=0.0, le=5.0, description="TTM squeeze Keltner ATR multiple")
+    ttm_mode: Literal["off", "on", "off_only"] = Field(
+        default="off", description="TTM squeeze filter: only trade while the squeeze is on, only when it is off, or off"
+    )
+    chaikin_fast: int = Field(default=3, ge=1, le=100, description="Chaikin oscillator fast EMA bars")
+    chaikin_slow: int = Field(default=10, ge=2, le=200, description="Chaikin oscillator slow EMA bars")
+    chaikin_min: float = Field(
+        default=0.0, ge=-1e12, le=1e12, description="Chaikin oscillator threshold for the chaikin_mode filter"
+    )
+    chaikin_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Chaikin oscillator filter: above the threshold, below the threshold, confirm the trade side, or off",
+    )
+    dpo_bars: int = Field(default=20, ge=2, le=200, description="Detrended price oscillator bars")
+    dpo_min: float = Field(
+        default=0.0, ge=-100.0, le=100.0, description="Detrended price oscillator threshold in percent for the dpo_mode filter"
+    )
+    dpo_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Detrended price oscillator filter: above the threshold, below the threshold, confirm the trade side, or off",
+    )
+    kst_signal: int = Field(default=9, ge=1, le=100, description="Know Sure Thing signal SMA bars")
+    kst_min: float = Field(default=0.0, ge=-1e6, le=1e6, description="Know Sure Thing threshold for the kst_mode filter")
+    kst_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Know Sure Thing filter: above the threshold, below the threshold, confirm the trade side, or off",
+    )
+    mass_bars: int = Field(default=25, ge=2, le=200, description="Mass index sum bars")
+    mass_min: float = Field(default=27.0, ge=0.0, le=200.0, description="Mass index floor for the mass_mode filter")
+    mass_max: float = Field(default=27.0, ge=0.0, le=200.0, description="Mass index cap for the mass_mode filter")
+    mass_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Mass index filter: above the floor or below the cap"
+    )
+    bop_bars: int = Field(default=14, ge=2, le=200, description="Balance of Power EMA bars")
+    bop_min: float = Field(default=0.0, ge=-1.0, le=1.0, description="Balance of Power threshold for the bop_mode filter")
+    bop_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Balance of Power filter: above the threshold, below the threshold, confirm the trade side, or off",
+    )
+    fisher_bars: int = Field(default=10, ge=2, le=200, description="Fisher transform bars")
+    fisher_min: float = Field(
+        default=0.0, ge=-10.0, le=10.0, description="Fisher transform threshold for the fisher_mode filter"
+    )
+    fisher_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Fisher transform filter: above the threshold, below the threshold, confirm the trade side, or off",
+    )
+    pvt_bars: int = Field(default=20, ge=2, le=200, description="Price Volume Trend SMA bars")
+    pvt_min: float = Field(
+        default=0.0, ge=-100.0, le=100.0, description="Price Volume Trend threshold in percent for the pvt_mode filter"
+    )
+    pvt_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Price Volume Trend filter: above the threshold, below the threshold, confirm the trade side, or off",
+    )
+    realized_skew_bars: int = Field(default=20, ge=3, le=200, description="Realized skewness bars")
+    realized_skew_min: float = Field(
+        default=0.0, ge=-10.0, le=10.0, description="Realized skewness threshold for the realized_skew_mode filter"
+    )
+    realized_skew_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Realized skewness filter: above the threshold or below it"
+    )
+    vrp_days: int = Field(default=30, ge=5, le=200, description="Days of realized volatility for the variance risk premium")
+    vrp_min: float = Field(
+        default=0.0, ge=-100.0, le=200.0, description="Variance risk premium threshold in vol points for the vrp_mode filter"
+    )
+    vrp_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Variance risk premium filter: above the threshold or below it"
+    )
+    tlt_days: int = Field(default=50, ge=5, le=400, description="SMA days of the long bond ETF")
+    tlt_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="TLT against its SMA filter")
+    autocorr_bars: int = Field(default=20, ge=3, le=200, description="Return autocorrelation bars")
+    autocorr_min: float = Field(
+        default=0.0, ge=-1.0, le=1.0, description="Return autocorrelation threshold for the autocorr_mode filter"
+    )
+    autocorr_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Return autocorrelation filter: above the threshold or below it"
+    )
 
     @field_validator("excluded_weekdays", "excluded_entry_weekdays", "entry_weekdays")
     @classmethod
@@ -1940,6 +2039,158 @@ class ChannelTrendStrategy(BaseStrategy):
                 if in_scope and regime != want:
                     blocked = f"VVIX {regime} its SMA({p.vvix_days})"
                     side = None
+        if side is not None and p.ttm_mode != "off":
+            state = ttm_squeeze(bars, p.ttm_bars, p.ttm_k, p.ttm_bars, p.ttm_kc_mult)
+            if state is not None:
+                if p.ttm_mode == "on" and state != "on":
+                    blocked = "TTM squeeze off"
+                    side = None
+                elif p.ttm_mode == "off_only" and state != "off":
+                    blocked = "TTM squeeze on"
+                    side = None
+        if side is not None and p.chaikin_mode != "off":
+            value = chaikin_oscillator(bars, p.chaikin_fast, p.chaikin_slow)
+            if value is not None:
+                if p.chaikin_mode == "above" and value < p.chaikin_min:
+                    blocked = f"Chaikin oscillator {value:.1f} below {p.chaikin_min:g}"
+                    side = None
+                elif p.chaikin_mode == "below" and value > p.chaikin_min:
+                    blocked = f"Chaikin oscillator {value:.1f} above {p.chaikin_min:g}"
+                    side = None
+                elif p.chaikin_mode == "confirm":
+                    if side == "long" and value <= 0:
+                        blocked = f"Chaikin oscillator {value:.1f} below 0 against the long"
+                        side = None
+                    elif side == "short" and value >= 0:
+                        blocked = f"Chaikin oscillator {value:.1f} above 0 against the short"
+                        side = None
+        if side is not None and p.dpo_mode != "off":
+            value = dpo(bars, p.dpo_bars)
+            if value is not None:
+                if p.dpo_mode == "above" and value < p.dpo_min:
+                    blocked = f"Detrended price oscillator {value:.2f}% below {p.dpo_min:g}%"
+                    side = None
+                elif p.dpo_mode == "below" and value > p.dpo_min:
+                    blocked = f"Detrended price oscillator {value:.2f}% above {p.dpo_min:g}%"
+                    side = None
+                elif p.dpo_mode == "confirm":
+                    if side == "long" and value <= 0:
+                        blocked = f"Detrended price oscillator {value:.2f}% below 0 against the long"
+                        side = None
+                    elif side == "short" and value >= 0:
+                        blocked = f"Detrended price oscillator {value:.2f}% above 0 against the short"
+                        side = None
+        if side is not None and p.kst_mode != "off":
+            values = kst(bars, p.kst_signal)
+            if values is not None:
+                kst_line, signal_line = values
+                if p.kst_mode == "above" and kst_line < p.kst_min:
+                    blocked = f"Know Sure Thing {kst_line:.1f} below {p.kst_min:g}"
+                    side = None
+                elif p.kst_mode == "below" and kst_line > p.kst_min:
+                    blocked = f"Know Sure Thing {kst_line:.1f} above {p.kst_min:g}"
+                    side = None
+                elif p.kst_mode == "confirm":
+                    if side == "long" and kst_line <= signal_line:
+                        blocked = f"Know Sure Thing {kst_line:.1f} below its signal {signal_line:.1f} against the long"
+                        side = None
+                    elif side == "short" and kst_line >= signal_line:
+                        blocked = f"Know Sure Thing {kst_line:.1f} above its signal {signal_line:.1f} against the short"
+                        side = None
+        if side is not None and p.mass_mode != "off":
+            value = mass_index(bars, 9, p.mass_bars)
+            if value is not None:
+                if p.mass_mode == "above" and value < p.mass_min:
+                    blocked = f"Mass index {value:.1f} below {p.mass_min:g}"
+                    side = None
+                elif p.mass_mode == "below" and value > p.mass_max:
+                    blocked = f"Mass index {value:.1f} above {p.mass_max:g}"
+                    side = None
+        if side is not None and p.bop_mode != "off":
+            value = balance_of_power(bars, p.bop_bars)
+            if value is not None:
+                if p.bop_mode == "above" and value < p.bop_min:
+                    blocked = f"Balance of Power {value:.3f} below {p.bop_min:g}"
+                    side = None
+                elif p.bop_mode == "below" and value > p.bop_min:
+                    blocked = f"Balance of Power {value:.3f} above {p.bop_min:g}"
+                    side = None
+                elif p.bop_mode == "confirm":
+                    if side == "long" and value <= 0:
+                        blocked = f"Balance of Power {value:.3f} below 0 against the long"
+                        side = None
+                    elif side == "short" and value >= 0:
+                        blocked = f"Balance of Power {value:.3f} above 0 against the short"
+                        side = None
+        if side is not None and p.fisher_mode != "off":
+            value = fisher_transform(bars, p.fisher_bars)
+            if value is not None:
+                if p.fisher_mode == "above" and value < p.fisher_min:
+                    blocked = f"Fisher transform {value:.2f} below {p.fisher_min:g}"
+                    side = None
+                elif p.fisher_mode == "below" and value > p.fisher_min:
+                    blocked = f"Fisher transform {value:.2f} above {p.fisher_min:g}"
+                    side = None
+                elif p.fisher_mode == "confirm":
+                    if side == "long" and value <= 0:
+                        blocked = f"Fisher transform {value:.2f} below 0 against the long"
+                        side = None
+                    elif side == "short" and value >= 0:
+                        blocked = f"Fisher transform {value:.2f} above 0 against the short"
+                        side = None
+        if side is not None and p.pvt_mode != "off":
+            value = price_volume_trend(bars, p.pvt_bars)
+            if value is not None:
+                if p.pvt_mode == "above" and value < p.pvt_min:
+                    blocked = f"Price Volume Trend {value:.2f}% below {p.pvt_min:g}%"
+                    side = None
+                elif p.pvt_mode == "below" and value > p.pvt_min:
+                    blocked = f"Price Volume Trend {value:.2f}% above {p.pvt_min:g}%"
+                    side = None
+                elif p.pvt_mode == "confirm":
+                    if side == "long" and value <= 0:
+                        blocked = f"Price Volume Trend {value:.2f}% below 0 against the long"
+                        side = None
+                    elif side == "short" and value >= 0:
+                        blocked = f"Price Volume Trend {value:.2f}% above 0 against the short"
+                        side = None
+        if side is not None and p.realized_skew_mode != "off":
+            value = realized_skewness(bars, p.realized_skew_bars)
+            if value is not None:
+                if p.realized_skew_mode == "above" and value < p.realized_skew_min:
+                    blocked = f"Realized skew {value:.2f} below {p.realized_skew_min:g}"
+                    side = None
+                elif p.realized_skew_mode == "below" and value > p.realized_skew_min:
+                    blocked = f"Realized skew {value:.2f} above {p.realized_skew_min:g}"
+                    side = None
+        if side is not None and p.vrp_mode != "off":
+            dvol = value_at(macro.get("DVOL"), last.t)
+            realized = realized_volatility_pct(bars, p.vrp_days)
+            if dvol is not None and realized is not None:
+                vrp = dvol - realized
+                if p.vrp_mode == "above" and vrp < p.vrp_min:
+                    blocked = f"Variance risk premium {vrp:.1f} below {p.vrp_min:g}"
+                    side = None
+                elif p.vrp_mode == "below" and vrp > p.vrp_min:
+                    blocked = f"Variance risk premium {vrp:.1f} above {p.vrp_min:g}"
+                    side = None
+        if side is not None and p.tlt_mode != "off":
+            regime = dxy_regime(macro.get("TLT"), last.t, p.tlt_days)
+            if regime is not None:
+                scope, want = p.tlt_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"TLT {regime} its SMA({p.tlt_days})"
+                    side = None
+        if side is not None and p.autocorr_mode != "off":
+            value = return_autocorrelation(bars, p.autocorr_bars)
+            if value is not None:
+                if p.autocorr_mode == "above" and value < p.autocorr_min:
+                    blocked = f"Return autocorrelation {value:.2f} below {p.autocorr_min:g}"
+                    side = None
+                elif p.autocorr_mode == "below" and value > p.autocorr_min:
+                    blocked = f"Return autocorrelation {value:.2f} above {p.autocorr_min:g}"
+                    side = None
 
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
@@ -2121,6 +2372,17 @@ def _extra_bars(p: ChannelTrendParams) -> int:
     chandelier = p.chandelier_bars + 2 if p.chandelier_mode != "off" else 0
     er = p.er_bars + 2 if p.er_mode != "off" else 0
     ulcer = p.ulcer_bars + 1 if p.ulcer_mode != "off" else 0
+    ttm = p.ttm_bars + 2 if p.ttm_mode != "off" else 0
+    chaikin = p.chaikin_slow + 2 if p.chaikin_mode != "off" else 0
+    dpo_bars = p.dpo_bars + p.dpo_bars // 2 + 3 if p.dpo_mode != "off" else 0
+    kst_bars = 30 + 15 + p.kst_signal + 2 if p.kst_mode != "off" else 0
+    mass = 9 * 2 + p.mass_bars + 2 if p.mass_mode != "off" else 0
+    bop = p.bop_bars + 2 if p.bop_mode != "off" else 0
+    fisher = p.fisher_bars + 2 if p.fisher_mode != "off" else 0
+    pvt = p.pvt_bars + 2 if p.pvt_mode != "off" else 0
+    skew = p.realized_skew_bars + 2 if p.realized_skew_mode != "off" else 0
+    vrp = p.vrp_days * 6 + 2 if p.vrp_mode != "off" else 0
+    autocorr = p.autocorr_bars + 3 if p.autocorr_mode != "off" else 0
     return max(
         squeeze,
         xs,
@@ -2159,6 +2421,17 @@ def _extra_bars(p: ChannelTrendParams) -> int:
         chandelier,
         er,
         ulcer,
+        ttm,
+        chaikin,
+        dpo_bars,
+        kst_bars,
+        mass,
+        bop,
+        fisher,
+        pvt,
+        skew,
+        vrp,
+        autocorr,
     )
 
 
@@ -2393,6 +2666,32 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"VIX9D/VIX {p.vix9d_mode} {p.vix9d_min:g}")
     if p.vvix_mode != "off":
         parts.append(f"VVIX {p.vvix_mode.replace('_', ' ')} SMA({p.vvix_days})")
+    if p.ttm_mode != "off":
+        parts.append(f"TTM squeeze {p.ttm_mode.replace('_', ' ')} ({p.ttm_bars},{p.ttm_k:g},{p.ttm_kc_mult:g})")
+    if p.chaikin_mode != "off":
+        parts.append(f"Chaikin oscillator {p.chaikin_mode} {p.chaikin_min:g} ({p.chaikin_fast},{p.chaikin_slow})")
+    if p.dpo_mode != "off":
+        parts.append(f"Detrended price oscillator {p.dpo_mode} {p.dpo_min:g}% ({p.dpo_bars})")
+    if p.kst_mode != "off":
+        parts.append(f"Know Sure Thing {p.kst_mode} {p.kst_min:g} ({p.kst_signal})")
+    if p.mass_mode != "off":
+        parts.append(f"Mass index {p.mass_mode} {p.mass_min:g}-{p.mass_max:g} ({p.mass_bars})")
+    if p.bop_mode != "off":
+        parts.append(f"Balance of Power {p.bop_mode} {p.bop_min:g} ({p.bop_bars})")
+    if p.fisher_mode != "off":
+        parts.append(f"Fisher transform {p.fisher_mode} {p.fisher_min:g} ({p.fisher_bars})")
+    if p.pvt_mode != "off":
+        parts.append(f"Price Volume Trend {p.pvt_mode} {p.pvt_min:g}% ({p.pvt_bars})")
+    if p.realized_skew_mode != "off":
+        parts.append(
+            f"Realized skew {p.realized_skew_mode} {p.realized_skew_min:g} ({p.realized_skew_bars})"
+        )
+    if p.vrp_mode != "off":
+        parts.append(f"Variance risk premium {p.vrp_mode} {p.vrp_min:g} ({p.vrp_days})")
+    if p.tlt_mode != "off":
+        parts.append(f"TLT {p.tlt_mode.replace('_', ' ')} SMA({p.tlt_days})")
+    if p.autocorr_mode != "off":
+        parts.append(f"Return autocorrelation {p.autocorr_mode} {p.autocorr_min:g} ({p.autocorr_bars})")
     return " + " + " + ".join(parts) if parts else ""
 
 

@@ -4,6 +4,7 @@ import { createHistoryLoop } from "../chart/history";
 import { type ChartType, type HoverBar, usePriceChart } from "../chart/usePriceChart";
 import {
   positionEntryTimeLabel,
+  positionLevelsLine,
   positionPnlPct,
   positionSideWord,
   positionUnitsLabel,
@@ -36,6 +37,13 @@ const TYPE_LABELS: Record<ChartType, string> = {
 };
 const PREF_KEY = "ezur.chart.prefs";
 
+let pendingSymbol: string | null = null;
+
+/** Ask the chart page to open on this symbol the next time it mounts. */
+export function requestChartSymbol(symbol: string | null): void {
+  pendingSymbol = symbol;
+}
+
 interface Prefs {
   timeframe: (typeof TIMEFRAMES)[number];
   type: ChartType;
@@ -58,6 +66,7 @@ function readPrefs(): Prefs | null {
         volume: parsed.overlays?.volume ?? true,
         zones: parsed.overlays?.zones ?? true,
         markers: parsed.overlays?.markers ?? true,
+        position: parsed.overlays?.position ?? true,
       },
     };
   } catch {
@@ -70,6 +79,7 @@ interface Overlays {
   volume: boolean;
   zones: boolean;
   markers: boolean;
+  position: boolean;
 }
 
 /** Simple moving average over closes; null until the window is full. */
@@ -126,12 +136,16 @@ export function ChartPage() {
     initial.current?.timeframe ?? "1m",
   );
   const [overlays, setOverlays] = useState<Overlays>(
-    initial.current?.overlays ?? { sma: true, volume: true, zones: true, markers: true },
+    initial.current?.overlays ?? { sma: true, volume: true, zones: true, markers: true, position: true },
   );
   const [chartType, setChartType] = useState<ChartType>(initial.current?.type ?? "candles");
   const [grid, setGrid] = useState<boolean>(initial.current?.grid ?? true);
   const [hover, setHover] = useState<HoverBar | null>(null);
-  const [chartSymbol, setChartSymbol] = useState<string | null>(null);
+  const [chartSymbol, setChartSymbol] = useState<string | null>(() => {
+    const pending = pendingSymbol;
+    pendingSymbol = null;
+    return pending;
+  });
   const fitOnLoad = useRef(false);
   const { chartRef, priceRef, volumeRef, smaRefs, fitContent, applyRange } = usePriceChart({
     containerRef,
@@ -290,6 +304,7 @@ export function ChartPage() {
   const toggles = ([
     { key: "sma", label: `averages ${periods.join("/")}`, show: periods.length > 0 },
     { key: "volume", label: "volume", show: true },
+    { key: "position", label: "position", show: position !== null },
     { key: "zones", label: "zones", show: Boolean(chart?.zones?.length) && !isSimple },
     { key: "markers", label: "markers", show: Boolean(chart?.markers?.length) && !isSimple },
   ] as { key: keyof Overlays; label: string; show: boolean }[]).filter((item) => item.show);
@@ -452,13 +467,7 @@ export function ChartPage() {
             ) : null}
           </div>
           <div className="chart-position-meta">
-            <span>
-              Entry {formatValue(position.entry_price, "price", 2)} · Stop{" "}
-              {formatValue(position.stop_price, "price", 2)}
-              {position.target_price !== null
-                ? ` · Target ${formatValue(position.target_price, "price", 2)}`
-                : ""}
-            </span>
+            <span data-chart-position-levels>{positionLevelsLine(position)}</span>
             {positionEntryTimeLabel(position.opened_ts) ? (
               <span>Opened {positionEntryTimeLabel(position.opened_ts)}</span>
             ) : null}
@@ -486,7 +495,7 @@ export function ChartPage() {
           {candles.length === 0 && !chartLoading && !chartError ? (
             <p className="chart-empty">No candles yet. The chart fills as soon as the feed sends the first bar.</p>
           ) : null}
-          {position ? (
+          {position && overlays.position ? (
             <PositionLayer
               chartRef={chartRef}
               priceRef={priceRef}

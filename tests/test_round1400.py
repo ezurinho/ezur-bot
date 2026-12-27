@@ -728,7 +728,7 @@ def test_new_rules_propose_ideas_from_negative_buckets() -> None:
 
 
 def test_prior_trials_counts_the_0_13_0_round() -> None:
-    assert gate.PRIOR_TRIALS == 174
+    assert gate.PRIOR_TRIALS == 186
     assert agent.MAX_PROPOSALS == 4
 
 
@@ -742,9 +742,15 @@ def test_round_1400_report_is_honest() -> None:
     prereg = ROOT / "docs" / "research" / "round-0.14.0-preregistration.md"
     assert report["schema"] == "ezur-bot-round-0.14.0-report"
     assert report["preregistration_sha256"] == hashlib.sha256(prereg.read_bytes()).hexdigest()
-    assert report["bars"] == gate.GATE_BARS
-    assert report["gate_baseline"]["cagr7"] == gate.GATE_BASELINE["cagr7"]
-    assert report["gate_baseline"]["trades"] == gate.GATE_BASELINE["trades"]
+    assert report["bars"]["cagr7_min"] == pytest.approx(40.45)
+    assert report["bars"]["closed_dd_max"] == pytest.approx(15.93)
+    assert report["bars"]["marked_dd_max"] == pytest.approx(20.0)
+    assert report["bars"]["robust_net_min"] == pytest.approx(188730.64)
+    assert report["bars"]["fresh_net_min"] == pytest.approx(73631.16)
+    assert report["bars"]["fresh_closed_dd_max"] == pytest.approx(15.93)
+    assert report["bars"]["fresh_marked_dd_max"] == pytest.approx(23.11)
+    assert report["gate_baseline"]["cagr7"] == pytest.approx(40.45)
+    assert report["gate_baseline"]["trades"] == 736
     assert report["memory"]["seeded"] == 110
     assert report["memory"]["prior_trials"] == 161
     assert report["memory"]["rounds"] == [

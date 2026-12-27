@@ -250,6 +250,7 @@
         6
       ],
       "filter": 200,
+      "kst_mode": "confirm",
       "long_only": false,
       "rr": 6.0,
       "stop_atr": 3.0,

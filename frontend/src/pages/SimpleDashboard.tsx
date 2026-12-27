@@ -489,7 +489,10 @@ function LivePrice({ price }: { price: number }) {
  * the last few results. Everything else (phases, ATR, gates, funnel) lives one
  * click away in Pro; here it would only be noise.
  */
-export function SimpleDashboard({ onOpenPaperTest }: { onOpenPaperTest?: () => void } = {}) {
+export function SimpleDashboard({
+  onOpenPaperTest,
+  onOpenChart,
+}: { onOpenPaperTest?: () => void; onOpenChart?: (symbol: string) => void } = {}) {
   const { snapshot, error, connection, lastUpdate, refresh } = useStore();
   const { setMode } = useUiMode();
   const themeCtx = useOptionalTheme();
@@ -1320,6 +1323,7 @@ export function SimpleDashboard({ onOpenPaperTest }: { onOpenPaperTest?: () => v
         position={openPositions[0] ?? null}
         primary={snapshot.chart?.primary ?? "BTC"}
         now={now.getTime()}
+        onOpenChart={onOpenChart}
       />
 
       <section

@@ -256,6 +256,39 @@ def family_of(params: dict[str, Any]) -> str:
         return "vix9d"
     if "vvix_mode" in changed or "vvix_days" in changed:
         return "vvix"
+    if "ttm_mode" in changed or "ttm_bars" in changed or "ttm_k" in changed or "ttm_kc_mult" in changed:
+        return "ttm_squeeze"
+    if (
+        "chaikin_mode" in changed
+        or "chaikin_fast" in changed
+        or "chaikin_slow" in changed
+        or "chaikin_min" in changed
+    ):
+        return "chaikin_oscillator"
+    if "dpo_mode" in changed or "dpo_bars" in changed or "dpo_min" in changed:
+        return "dpo"
+    if "kst_mode" in changed or "kst_signal" in changed or "kst_min" in changed:
+        return "kst"
+    if "mass_mode" in changed or "mass_bars" in changed or "mass_min" in changed or "mass_max" in changed:
+        return "mass_index"
+    if "bop_mode" in changed or "bop_bars" in changed or "bop_min" in changed:
+        return "bop"
+    if "fisher_mode" in changed or "fisher_bars" in changed or "fisher_min" in changed:
+        return "fisher"
+    if "pvt_mode" in changed or "pvt_bars" in changed or "pvt_min" in changed:
+        return "pvt"
+    if (
+        "realized_skew_mode" in changed
+        or "realized_skew_bars" in changed
+        or "realized_skew_min" in changed
+    ):
+        return "realized_skew"
+    if "vrp_mode" in changed or "vrp_days" in changed or "vrp_min" in changed:
+        return "vrp"
+    if "tlt_mode" in changed or "tlt_days" in changed:
+        return "tlt"
+    if "autocorr_mode" in changed or "autocorr_bars" in changed or "autocorr_min" in changed:
+        return "autocorr"
     if "rsi_min" in changed and "rsi_max" in changed:
         return "rsi_band"
     if "rsi_max" in changed:
@@ -3645,6 +3678,468 @@ def rule_vvix(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[st
     return out
 
 
+def rule_ttm(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    on = _bucket(attribution, "ttm_bucket", "on")
+    off = _bucket(attribution, "ttm_bucket", "off")
+    if _negative(on):
+        assert on is not None
+        out.append(
+            _candidate(
+                "ttm_squeeze",
+                "Only trade when the TTM squeeze is off",
+                "Skip entries while the TTM squeeze (20 bars, 2.0 Bollinger, 1.5 Keltner) is on.",
+                {"ttm_mode": "off_only"},
+                f"Trades when the TTM squeeze was on lost money: {_line(on)}.",
+                f"Trading only while the TTM squeeze is off raises {BARS_TEXT}.",
+                _score(on, 4.0),
+            )
+        )
+    if _negative(off):
+        assert off is not None
+        out.append(
+            _candidate(
+                "ttm_squeeze",
+                "Only trade when the TTM squeeze is on",
+                "Skip entries while the TTM squeeze (20 bars, 2.0 Bollinger, 1.5 Keltner) is off.",
+                {"ttm_mode": "on"},
+                f"Trades when the TTM squeeze was off lost money: {_line(off)}.",
+                f"Trading only while the TTM squeeze is on raises {BARS_TEXT}.",
+                _score(off, 4.0),
+            )
+        )
+    return out
+
+
+def rule_chaikin_osc(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "chaikin_osc_bucket", "below")
+    above = _bucket(attribution, "chaikin_osc_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "chaikin_oscillator",
+                "Only trade when the Chaikin oscillator is above 0",
+                "Skip entries when the Chaikin oscillator (3, 10) sits below 0.",
+                {"chaikin_mode": "above", "chaikin_min": 0.0},
+                f"Trades when the Chaikin oscillator was below 0 lost money: {_line(below)}.",
+                f"Trading only while the Chaikin oscillator is above 0 raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "chaikin_oscillator",
+                "Chaikin oscillator confirms the trade",
+                "Longs need the Chaikin oscillator (3, 10) above 0; shorts need it below 0.",
+                {"chaikin_mode": "confirm"},
+                f"Trades when the Chaikin oscillator was below 0 lost money: {_line(below)}.",
+                f"Trading only with the Chaikin oscillator on the trade side raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "chaikin_oscillator",
+                "Only trade when the Chaikin oscillator is below 0",
+                "Skip entries when the Chaikin oscillator (3, 10) sits above 0.",
+                {"chaikin_mode": "below", "chaikin_min": 0.0},
+                f"Trades when the Chaikin oscillator was above 0 lost money: {_line(above)}.",
+                f"Trading only while the Chaikin oscillator is below 0 raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_dpo(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "dpo_bucket", "below")
+    above = _bucket(attribution, "dpo_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "dpo",
+                "Only trade when the Detrended price oscillator is above 0",
+                "Skip entries when the Detrended price oscillator (20 bars) sits below 0.",
+                {"dpo_mode": "above", "dpo_min": 0.0},
+                f"Trades when the Detrended price oscillator was below 0 lost money: {_line(below)}.",
+                f"Trading only while the Detrended price oscillator is above 0 raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "dpo",
+                "Detrended price oscillator confirms the trade",
+                "Longs need the Detrended price oscillator (20 bars) above 0; shorts need it below 0.",
+                {"dpo_mode": "confirm"},
+                f"Trades when the Detrended price oscillator was below 0 lost money: {_line(below)}.",
+                f"Trading only with the Detrended price oscillator on the trade side raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "dpo",
+                "Only trade when the Detrended price oscillator is below 0",
+                "Skip entries when the Detrended price oscillator (20 bars) sits above 0.",
+                {"dpo_mode": "below", "dpo_min": 0.0},
+                f"Trades when the Detrended price oscillator was above 0 lost money: {_line(above)}.",
+                f"Trading only while the Detrended price oscillator is below 0 raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_kst(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "kst_bucket", "below")
+    above = _bucket(attribution, "kst_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "kst",
+                "Only trade when the Know Sure Thing is above 0",
+                "Skip entries when the Know Sure Thing (9-bar signal) sits below 0.",
+                {"kst_mode": "above", "kst_min": 0.0},
+                f"Trades when the Know Sure Thing was below 0 lost money: {_line(below)}.",
+                f"Trading only while the Know Sure Thing is above 0 raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "kst",
+                "Know Sure Thing confirms the trade",
+                "Longs need the Know Sure Thing above its signal line; shorts need it below.",
+                {"kst_mode": "confirm"},
+                f"Trades when the Know Sure Thing was below 0 lost money: {_line(below)}.",
+                f"Trading only with the Know Sure Thing on the trade side raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "kst",
+                "Only trade when the Know Sure Thing is below 0",
+                "Skip entries when the Know Sure Thing (9-bar signal) sits above 0.",
+                {"kst_mode": "below", "kst_min": 0.0},
+                f"Trades when the Know Sure Thing was above 0 lost money: {_line(above)}.",
+                f"Trading only while the Know Sure Thing is below 0 raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_mass(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "mass_bucket", "low")
+    high = _bucket(attribution, "mass_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "mass_index",
+                "Only trade when the Mass index is above 25",
+                "Skip entries when the Mass index (25 bars) sits below 25.",
+                {"mass_mode": "above", "mass_min": 25.0},
+                f"Trades when the Mass index was below 25 lost money: {_line(low)}.",
+                f"Trading only while the Mass index is above 25 raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "mass_index",
+                "Only trade when the Mass index is below 30",
+                "Skip entries when the Mass index (25 bars) sits above 30.",
+                {"mass_mode": "below", "mass_max": 30.0},
+                f"Trades when the Mass index was above 30 lost money: {_line(high)}.",
+                f"Trading only while the Mass index is below 30 raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    return out
+
+
+def rule_bop(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "bop_bucket", "below")
+    above = _bucket(attribution, "bop_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "bop",
+                "Only trade when the Balance of Power is above 0",
+                "Skip entries when the Balance of Power (14 bars) sits below 0.",
+                {"bop_mode": "above", "bop_min": 0.0},
+                f"Trades when the Balance of Power was below 0 lost money: {_line(below)}.",
+                f"Trading only while the Balance of Power is above 0 raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "bop",
+                "Balance of Power confirms the trade",
+                "Longs need the Balance of Power (14 bars) above 0; shorts need it below 0.",
+                {"bop_mode": "confirm"},
+                f"Trades when the Balance of Power was below 0 lost money: {_line(below)}.",
+                f"Trading only with the Balance of Power on the trade side raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "bop",
+                "Only trade when the Balance of Power is below 0",
+                "Skip entries when the Balance of Power (14 bars) sits above 0.",
+                {"bop_mode": "below", "bop_min": 0.0},
+                f"Trades when the Balance of Power was above 0 lost money: {_line(above)}.",
+                f"Trading only while the Balance of Power is below 0 raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_fisher(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "fisher_bucket", "below")
+    above = _bucket(attribution, "fisher_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "fisher",
+                "Only trade when the Fisher transform is above 0",
+                "Skip entries when the Fisher transform (10 bars) sits below 0.",
+                {"fisher_mode": "above", "fisher_min": 0.0},
+                f"Trades when the Fisher transform was below 0 lost money: {_line(below)}.",
+                f"Trading only while the Fisher transform is above 0 raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "fisher",
+                "Fisher transform confirms the trade",
+                "Longs need the Fisher transform (10 bars) above 0; shorts need it below 0.",
+                {"fisher_mode": "confirm"},
+                f"Trades when the Fisher transform was below 0 lost money: {_line(below)}.",
+                f"Trading only with the Fisher transform on the trade side raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "fisher",
+                "Only trade when the Fisher transform is below 0",
+                "Skip entries when the Fisher transform (10 bars) sits above 0.",
+                {"fisher_mode": "below", "fisher_min": 0.0},
+                f"Trades when the Fisher transform was above 0 lost money: {_line(above)}.",
+                f"Trading only while the Fisher transform is below 0 raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_pvt(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "pvt_bucket", "below")
+    above = _bucket(attribution, "pvt_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "pvt",
+                "Only trade when the Price Volume Trend is above 0",
+                "Skip entries when the Price Volume Trend (20 bars) sits below 0.",
+                {"pvt_mode": "above", "pvt_min": 0.0},
+                f"Trades when the Price Volume Trend was below 0 lost money: {_line(below)}.",
+                f"Trading only while the Price Volume Trend is above 0 raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "pvt",
+                "Price Volume Trend confirms the trade",
+                "Longs need the Price Volume Trend (20 bars) above 0; shorts need it below 0.",
+                {"pvt_mode": "confirm"},
+                f"Trades when the Price Volume Trend was below 0 lost money: {_line(below)}.",
+                f"Trading only with the Price Volume Trend on the trade side raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "pvt",
+                "Only trade when the Price Volume Trend is below 0",
+                "Skip entries when the Price Volume Trend (20 bars) sits above 0.",
+                {"pvt_mode": "below", "pvt_min": 0.0},
+                f"Trades when the Price Volume Trend was above 0 lost money: {_line(above)}.",
+                f"Trading only while the Price Volume Trend is below 0 raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_realized_skew(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "realized_skew_bucket", "below")
+    above = _bucket(attribution, "realized_skew_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "realized_skew",
+                "Only trade when the realized skew is above 0",
+                "Skip entries when the 20-bar realized skewness of returns sits below 0.",
+                {"realized_skew_mode": "above", "realized_skew_min": 0.0},
+                f"Trades when the realized skew was below 0 lost money: {_line(below)}.",
+                f"Trading only while the realized skew is above 0 raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "realized_skew",
+                "Only trade when the realized skew is below 0",
+                "Skip entries when the 20-bar realized skewness of returns sits above 0.",
+                {"realized_skew_mode": "below", "realized_skew_min": 0.0},
+                f"Trades when the realized skew was above 0 lost money: {_line(above)}.",
+                f"Trading only while the realized skew is below 0 raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_vrp(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "vrp_bucket", "below")
+    above = _bucket(attribution, "vrp_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "vrp",
+                "Only trade when the variance risk premium is above 0",
+                "Skip entries when the DVOL index sits below its 30-day realized volatility.",
+                {"vrp_mode": "above", "vrp_min": 0.0},
+                f"Trades when the variance risk premium was below 0 lost money: {_line(below)}.",
+                f"Trading only while the variance risk premium is above 0 raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "vrp",
+                "Only trade when the variance risk premium is below 0",
+                "Skip entries when the DVOL index sits above its 30-day realized volatility.",
+                {"vrp_mode": "below", "vrp_min": 0.0},
+                f"Trades when the variance risk premium was above 0 lost money: {_line(above)}.",
+                f"Trading only while the variance risk premium is below 0 raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_tlt(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "tlt_bucket", "below")
+    above = _bucket(attribution, "tlt_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "tlt",
+                "Only trade when TLT is above its SMA(50)",
+                "Skip entries when the long bond ETF is below its SMA(50).",
+                {"tlt_mode": "all_above", "tlt_days": 50},
+                f"Trades when TLT was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while TLT is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "tlt",
+                "Only trade when TLT is below its SMA(50)",
+                "Skip entries when the long bond ETF is above its SMA(50).",
+                {"tlt_mode": "all_below", "tlt_days": 50},
+                f"Trades when TLT was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while TLT is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_autocorr(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "autocorr_bucket", "below")
+    above = _bucket(attribution, "autocorr_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "autocorr",
+                "Only trade when the return autocorrelation is above 0",
+                "Skip entries when the 20-bar return autocorrelation sits below 0.",
+                {"autocorr_mode": "above", "autocorr_min": 0.0},
+                f"Trades when the return autocorrelation was below 0 lost money: {_line(below)}.",
+                f"Trading only while the return autocorrelation is above 0 raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "autocorr",
+                "Only trade when the return autocorrelation is below 0",
+                "Skip entries when the 20-bar return autocorrelation sits above 0.",
+                {"autocorr_mode": "below", "autocorr_min": 0.0},
+                f"Trades when the return autocorrelation was above 0 lost money: {_line(above)}.",
+                f"Trading only while the return autocorrelation is below 0 raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
 RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], ...] = (
     rule_weekday,
     rule_month,
@@ -3736,6 +4231,18 @@ RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], .
     rule_wgmi,
     rule_vix9d,
     rule_vvix,
+    rule_ttm,
+    rule_chaikin_osc,
+    rule_dpo,
+    rule_kst,
+    rule_mass,
+    rule_bop,
+    rule_fisher,
+    rule_pvt,
+    rule_realized_skew,
+    rule_vrp,
+    rule_tlt,
+    rule_autocorr,
 )
 
 
@@ -3764,6 +4271,8 @@ def propose(
     for rule in RULES:
         for item in rule(attribution, base):
             full = {**base, **item["params"]}
+            if full == base:
+                continue
             sig = signature(full)
             if sig in seen:
                 continue

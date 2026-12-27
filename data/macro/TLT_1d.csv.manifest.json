@@ -1,0 +1,10 @@
+{
+  "bytes": 44361,
+  "fetched_utc": "2026-12-26T22:42:00+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-tlt.v1",
+  "sha256": "b046e02c21982c62e8c97d834a53a32f48663447fbf16edf0e3f44acdb9f1bc8",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/TLT"
+}
