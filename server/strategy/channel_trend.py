@@ -62,8 +62,10 @@ from .indicators import (
     chandelier_direction,
     close_streak,
     dollar_volume_millions,
+    connors_rsi,
     dpo,
     ease_of_movement,
+    elder_ray,
     efficiency_ratio,
     elder_force_index,
     fisher_transform,
@@ -72,6 +74,7 @@ from .indicators import (
     hurst_exponent,
     highest,
     ichimoku_cloud_state,
+    kama_slope,
     keltner_percent,
     klinger_volume_oscillator,
     kst,
@@ -90,6 +93,7 @@ from .indicators import (
     relative_vigor_index,
     return_autocorrelation,
     rsi,
+    schaff_trend_cycle,
     rsi_divergence,
     shannon_entropy,
     sma,
@@ -97,8 +101,10 @@ from .indicators import (
     stochastic_rsi,
     supertrend_direction,
     trix,
+    true_strength_index,
     ttm_squeeze,
     ulcer_index,
+    ultimate_oscillator,
     volume_rank,
     vortex,
     vwap_distance_pct,
@@ -1027,6 +1033,124 @@ class ChannelTrendParams(BaseModel):
     autocorr_mode: Literal["off", "above", "below"] = Field(
         default="off", description="Return autocorrelation filter: above the threshold or below it"
     )
+    elder_ray_bars: int = Field(default=13, ge=2, le=100, description="Elder Ray EMA bars")
+    elder_ray_mode: Literal["off", "confirm", "above", "below"] = Field(
+        default="off",
+        description="Elder Ray filter: confirm the trade (bull and bear power on its side), above or below the bull power threshold, or off",
+    )
+    elder_ray_min: float = Field(
+        default=0.0, ge=-1e9, le=1e9, description="Elder Ray bull power threshold for the elder_ray_mode filter"
+    )
+    tsi_long: int = Field(default=25, ge=2, le=100, description="True Strength Index long EMA bars")
+    tsi_short: int = Field(default=13, ge=2, le=100, description="True Strength Index short EMA bars")
+    tsi_signal: int = Field(default=13, ge=2, le=100, description="True Strength Index signal EMA bars")
+    tsi_min: float = Field(
+        default=0.0, ge=-100.0, le=100.0, description="True Strength Index threshold for the tsi_mode filter"
+    )
+    tsi_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="True Strength Index filter: above the threshold, below it, confirm the trade side, or off",
+    )
+    stc_fast: int = Field(default=23, ge=2, le=200, description="Schaff Trend Cycle fast EMA bars")
+    stc_slow: int = Field(default=50, ge=2, le=400, description="Schaff Trend Cycle slow EMA bars")
+    stc_cycle: int = Field(default=10, ge=2, le=100, description="Schaff Trend Cycle stochastic bars")
+    stc_low: float = Field(default=25.0, ge=0.0, le=100.0, description="Schaff Trend Cycle low line")
+    stc_high: float = Field(default=75.0, ge=0.0, le=100.0, description="Schaff Trend Cycle high line")
+    stc_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Schaff Trend Cycle filter: above the low line, below the high line, confirm the trade side, or off",
+    )
+    connors_rsi_bars: int = Field(default=3, ge=2, le=100, description="Connors RSI fast RSI bars")
+    connors_streak_bars: int = Field(default=2, ge=2, le=100, description="Connors RSI streak RSI bars")
+    connors_rank_bars: int = Field(default=100, ge=10, le=400, description="Connors RSI return rank bars")
+    connors_min: float = Field(
+        default=0.0, ge=0.0, le=100.0, description="Connors RSI floor for the connors_mode filter"
+    )
+    connors_max: float = Field(
+        default=70.0, ge=0.0, le=100.0, description="Connors RSI cap for the connors_mode filter"
+    )
+    connors_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Connors RSI filter: above the floor or below the cap"
+    )
+    uo_short: int = Field(default=7, ge=2, le=100, description="Ultimate Oscillator short bars")
+    uo_mid: int = Field(default=14, ge=2, le=100, description="Ultimate Oscillator middle bars")
+    uo_long: int = Field(default=28, ge=2, le=400, description="Ultimate Oscillator long bars")
+    uo_min: float = Field(
+        default=50.0, ge=0.0, le=100.0, description="Ultimate Oscillator threshold for the uo_mode filter"
+    )
+    uo_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Ultimate Oscillator filter: above the threshold, below it, confirm the trade side, or off",
+    )
+    kama_bars: int = Field(default=10, ge=2, le=100, description="Kaufman adaptive moving average bars")
+    kama_fast: int = Field(default=2, ge=2, le=100, description="Kaufman adaptive moving average fast period")
+    kama_slow: int = Field(default=30, ge=2, le=400, description="Kaufman adaptive moving average slow period")
+    kama_min: float = Field(
+        default=0.0, ge=-100.0, le=100.0, description="KAMA slope threshold in percent for the kama_mode filter"
+    )
+    kama_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="KAMA slope filter: above the threshold or below it"
+    )
+    dbc_days: int = Field(default=50, ge=5, le=400, description="SMA days of the broad commodity ETF")
+    dbc_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="DBC against its SMA filter")
+    xle_days: int = Field(default=50, ge=5, le=400, description="SMA days of the energy ETF")
+    xle_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="XLE against its SMA filter")
+    fxi_days: int = Field(default=50, ge=5, le=400, description="SMA days of the China large-cap ETF")
+    fxi_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="FXI against its SMA filter")
+    audjpy_days: int = Field(default=50, ge=5, le=400, description="SMA days of the AUDJPY pair")
+    audjpy_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="AUDJPY against its SMA filter")
+    jnk_days: int = Field(default=50, ge=5, le=400, description="SMA days of the high yield bond ETF")
+    jnk_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="JNK against its SMA filter")
+    xlu_days: int = Field(default=50, ge=5, le=400, description="SMA days of the utilities ETF")
+    xlu_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="XLU against its SMA filter")
     hurst_bars: int = Field(default=100, ge=32, le=400, description="Hurst exponent bars")
     hurst_min: float = Field(
         default=0.5, ge=0.0, le=1.0, description="Hurst exponent threshold for the hurst_mode filter"
@@ -2461,6 +2585,138 @@ class ChannelTrendStrategy(BaseStrategy):
                 elif p.vxn_mode == "below" and ratio >= p.vxn_min:
                     blocked = f"VXN/VIX ratio {ratio:.2f} above {p.vxn_min:g}"
                     side = None
+        if side is not None and p.elder_ray_mode != "off":
+            values = elder_ray(bars, p.elder_ray_bars)
+            if values is not None:
+                bull, bear = values
+                if p.elder_ray_mode == "above" and bull < p.elder_ray_min:
+                    blocked = f"Elder Ray bull power {bull:.2f} below {p.elder_ray_min:g}"
+                    side = None
+                elif p.elder_ray_mode == "below" and bull > p.elder_ray_min:
+                    blocked = f"Elder Ray bull power {bull:.2f} above {p.elder_ray_min:g}"
+                    side = None
+                elif p.elder_ray_mode == "confirm":
+                    if side == "long" and (bull <= 0 or bear <= 0):
+                        blocked = f"Elder Ray bull {bull:.2f} / bear {bear:.2f} against the long"
+                        side = None
+                    elif side == "short" and (bull >= 0 or bear >= 0):
+                        blocked = f"Elder Ray bull {bull:.2f} / bear {bear:.2f} against the short"
+                        side = None
+        if side is not None and p.tsi_mode != "off":
+            values = true_strength_index(bars, p.tsi_long, p.tsi_short, p.tsi_signal)
+            if values is not None:
+                tsi_line, signal_line = values
+                if p.tsi_mode == "above" and tsi_line < p.tsi_min:
+                    blocked = f"True Strength Index {tsi_line:.1f} below {p.tsi_min:g}"
+                    side = None
+                elif p.tsi_mode == "below" and tsi_line > p.tsi_min:
+                    blocked = f"True Strength Index {tsi_line:.1f} above {p.tsi_min:g}"
+                    side = None
+                elif p.tsi_mode == "confirm":
+                    if side == "long" and tsi_line <= signal_line:
+                        blocked = f"True Strength Index {tsi_line:.1f} below its signal {signal_line:.1f} against the long"
+                        side = None
+                    elif side == "short" and tsi_line >= signal_line:
+                        blocked = f"True Strength Index {tsi_line:.1f} above its signal {signal_line:.1f} against the short"
+                        side = None
+        if side is not None and p.stc_mode != "off":
+            value = schaff_trend_cycle(bars, p.stc_fast, p.stc_slow, p.stc_cycle)
+            if value is not None:
+                if p.stc_mode == "above" and value < p.stc_low:
+                    blocked = f"Schaff Trend Cycle {value:.1f} below {p.stc_low:g}"
+                    side = None
+                elif p.stc_mode == "below" and value > p.stc_high:
+                    blocked = f"Schaff Trend Cycle {value:.1f} above {p.stc_high:g}"
+                    side = None
+                elif p.stc_mode == "confirm":
+                    if side == "long" and value <= p.stc_low:
+                        blocked = f"Schaff Trend Cycle {value:.1f} below {p.stc_low:g} against the long"
+                        side = None
+                    elif side == "short" and value >= p.stc_high:
+                        blocked = f"Schaff Trend Cycle {value:.1f} above {p.stc_high:g} against the short"
+                        side = None
+        if side is not None and p.connors_mode != "off":
+            value = connors_rsi(bars, p.connors_rsi_bars, p.connors_streak_bars, p.connors_rank_bars)
+            if value is not None:
+                if p.connors_mode == "above" and value < p.connors_min:
+                    blocked = f"Connors RSI {value:.1f} below {p.connors_min:g}"
+                    side = None
+                elif p.connors_mode == "below" and value > p.connors_max:
+                    blocked = f"Connors RSI {value:.1f} above {p.connors_max:g}"
+                    side = None
+        if side is not None and p.uo_mode != "off":
+            value = ultimate_oscillator(bars, p.uo_short, p.uo_mid, p.uo_long)
+            if value is not None:
+                if p.uo_mode == "above" and value < p.uo_min:
+                    blocked = f"Ultimate Oscillator {value:.1f} below {p.uo_min:g}"
+                    side = None
+                elif p.uo_mode == "below" and value > p.uo_min:
+                    blocked = f"Ultimate Oscillator {value:.1f} above {p.uo_min:g}"
+                    side = None
+                elif p.uo_mode == "confirm":
+                    if side == "long" and value <= p.uo_min:
+                        blocked = f"Ultimate Oscillator {value:.1f} below {p.uo_min:g} against the long"
+                        side = None
+                    elif side == "short" and value >= p.uo_min:
+                        blocked = f"Ultimate Oscillator {value:.1f} above {p.uo_min:g} against the short"
+                        side = None
+        if side is not None and p.kama_mode != "off":
+            value = kama_slope(bars, p.kama_bars, p.kama_fast, p.kama_slow)
+            if value is not None:
+                if p.kama_mode == "above" and value < p.kama_min:
+                    blocked = f"KAMA slope {value:.3f}% below {p.kama_min:g}%"
+                    side = None
+                elif p.kama_mode == "below" and value > p.kama_min:
+                    blocked = f"KAMA slope {value:.3f}% above {p.kama_min:g}%"
+                    side = None
+        if side is not None and p.dbc_mode != "off":
+            regime = dxy_regime(macro.get("DBC"), last.t, p.dbc_days)
+            if regime is not None:
+                scope, want = p.dbc_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"DBC {regime} its SMA({p.dbc_days})"
+                    side = None
+        if side is not None and p.xle_mode != "off":
+            regime = dxy_regime(macro.get("XLE"), last.t, p.xle_days)
+            if regime is not None:
+                scope, want = p.xle_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"XLE {regime} its SMA({p.xle_days})"
+                    side = None
+        if side is not None and p.fxi_mode != "off":
+            regime = dxy_regime(macro.get("FXI"), last.t, p.fxi_days)
+            if regime is not None:
+                scope, want = p.fxi_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"FXI {regime} its SMA({p.fxi_days})"
+                    side = None
+        if side is not None and p.audjpy_mode != "off":
+            regime = dxy_regime(macro.get("AUDJPY"), last.t, p.audjpy_days)
+            if regime is not None:
+                scope, want = p.audjpy_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"AUDJPY {regime} its SMA({p.audjpy_days})"
+                    side = None
+        if side is not None and p.jnk_mode != "off":
+            regime = dxy_regime(macro.get("JNK"), last.t, p.jnk_days)
+            if regime is not None:
+                scope, want = p.jnk_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"JNK {regime} its SMA({p.jnk_days})"
+                    side = None
+        if side is not None and p.xlu_mode != "off":
+            regime = dxy_regime(macro.get("XLU"), last.t, p.xlu_days)
+            if regime is not None:
+                scope, want = p.xlu_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"XLU {regime} its SMA({p.xlu_days})"
+                    side = None
 
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
@@ -2658,6 +2914,12 @@ def _extra_bars(p: ChannelTrendParams) -> int:
     rvi = p.rvi_bars + 4 if p.rvi_mode != "off" else 0
     cog = p.cog_bars + 4 if p.cog_mode != "off" else 0
     stochrsi = p.stochrsi_bars * 3 + 6 if p.stochrsi_mode != "off" else 0
+    elder_ray_bars = p.elder_ray_bars + 2 if p.elder_ray_mode != "off" else 0
+    tsi = p.tsi_long + p.tsi_short + p.tsi_signal + 2 if p.tsi_mode != "off" else 0
+    stc = p.stc_slow + p.stc_cycle * 4 + 2 if p.stc_mode != "off" else 0
+    connors = p.connors_rank_bars + p.connors_streak_bars + p.connors_rsi_bars + 4 if p.connors_mode != "off" else 0
+    uo = p.uo_long + 2 if p.uo_mode != "off" else 0
+    kama = p.kama_bars * 3 + p.kama_slow + 4 if p.kama_mode != "off" else 0
     zscore_bars = p.zscore_bars + 1 if p.zscore_mode != "off" else 0
     autocorr = p.autocorr_bars + 3 if p.autocorr_mode != "off" else 0
     return max(
@@ -2716,6 +2978,12 @@ def _extra_bars(p: ChannelTrendParams) -> int:
         cog,
         stochrsi,
         zscore_bars,
+        elder_ray_bars,
+        tsi,
+        stc,
+        connors,
+        uo,
+        kama,
     )
 
 
@@ -3000,6 +3268,30 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"USDJPY {p.usdjpy_mode.replace('_', ' ')} SMA({p.usdjpy_days})")
     if p.vxn_mode != "off":
         parts.append(f"VXN/VIX {p.vxn_mode} {p.vxn_min:g}")
+    if p.elder_ray_mode != "off":
+        parts.append(f"Elder Ray {p.elder_ray_mode} {p.elder_ray_min:g} ({p.elder_ray_bars})")
+    if p.tsi_mode != "off":
+        parts.append(f"True Strength Index {p.tsi_mode} {p.tsi_min:g} ({p.tsi_long},{p.tsi_short},{p.tsi_signal})")
+    if p.stc_mode != "off":
+        parts.append(f"Schaff Trend Cycle {p.stc_mode} {p.stc_low:g}-{p.stc_high:g} ({p.stc_fast},{p.stc_slow},{p.stc_cycle})")
+    if p.connors_mode != "off":
+        parts.append(f"Connors RSI {p.connors_mode} {p.connors_min:g}-{p.connors_max:g} ({p.connors_rsi_bars},{p.connors_streak_bars},{p.connors_rank_bars})")
+    if p.uo_mode != "off":
+        parts.append(f"Ultimate Oscillator {p.uo_mode} {p.uo_min:g} ({p.uo_short},{p.uo_mid},{p.uo_long})")
+    if p.kama_mode != "off":
+        parts.append(f"KAMA slope {p.kama_mode} {p.kama_min:g}% ({p.kama_bars},{p.kama_fast},{p.kama_slow})")
+    if p.dbc_mode != "off":
+        parts.append(f"DBC {p.dbc_mode.replace('_', ' ')} SMA({p.dbc_days})")
+    if p.xle_mode != "off":
+        parts.append(f"XLE {p.xle_mode.replace('_', ' ')} SMA({p.xle_days})")
+    if p.fxi_mode != "off":
+        parts.append(f"FXI {p.fxi_mode.replace('_', ' ')} SMA({p.fxi_days})")
+    if p.audjpy_mode != "off":
+        parts.append(f"AUDJPY {p.audjpy_mode.replace('_', ' ')} SMA({p.audjpy_days})")
+    if p.jnk_mode != "off":
+        parts.append(f"JNK {p.jnk_mode.replace('_', ' ')} SMA({p.jnk_days})")
+    if p.xlu_mode != "off":
+        parts.append(f"XLU {p.xlu_mode.replace('_', ' ')} SMA({p.xlu_days})")
     return " + " + " + ".join(parts) if parts else ""
 
 

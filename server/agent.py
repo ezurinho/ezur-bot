@@ -318,6 +318,37 @@ def family_of(params: dict[str, Any]) -> str:
         return "usdjpy"
     if "vxn_mode" in changed or "vxn_min" in changed:
         return "vxn"
+    if "elder_ray_mode" in changed or "elder_ray_bars" in changed or "elder_ray_min" in changed:
+        return "elder_ray"
+    if "tsi_mode" in changed or "tsi_long" in changed or "tsi_short" in changed or "tsi_signal" in changed or "tsi_min" in changed:
+        return "tsi"
+    if "stc_mode" in changed or "stc_fast" in changed or "stc_slow" in changed or "stc_cycle" in changed or "stc_low" in changed or "stc_high" in changed:
+        return "stc"
+    if (
+        "connors_mode" in changed
+        or "connors_rsi_bars" in changed
+        or "connors_streak_bars" in changed
+        or "connors_rank_bars" in changed
+        or "connors_min" in changed
+        or "connors_max" in changed
+    ):
+        return "connors_rsi"
+    if "uo_mode" in changed or "uo_short" in changed or "uo_mid" in changed or "uo_long" in changed or "uo_min" in changed:
+        return "ultimate_oscillator"
+    if "kama_mode" in changed or "kama_bars" in changed or "kama_fast" in changed or "kama_slow" in changed or "kama_min" in changed:
+        return "kama"
+    if "dbc_mode" in changed or "dbc_days" in changed:
+        return "dbc"
+    if "xle_mode" in changed or "xle_days" in changed:
+        return "xle"
+    if "fxi_mode" in changed or "fxi_days" in changed:
+        return "fxi"
+    if "audjpy_mode" in changed or "audjpy_days" in changed:
+        return "audjpy"
+    if "jnk_mode" in changed or "jnk_days" in changed:
+        return "jnk"
+    if "xlu_mode" in changed or "xlu_days" in changed:
+        return "xlu"
     if "rsi_min" in changed and "rsi_max" in changed:
         return "rsi_band"
     if "rsi_max" in changed:
@@ -4567,6 +4598,404 @@ def rule_vxn(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str
     return out
 
 
+
+
+def rule_elder_ray(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "elder_ray_bucket", "below")
+    above = _bucket(attribution, "elder_ray_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "elder_ray",
+                "Elder Ray confirms the trade",
+                "Longs need Bull Power and Bear Power above 0; shorts need both below 0.",
+                {"elder_ray_mode": "confirm", "elder_ray_bars": 13},
+                f"Trades when the Elder Ray bull power was below 0 lost money: {_line(below)}.",
+                f"Trading only while Elder Ray confirms the trade raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "elder_ray",
+                "Only trade when the Elder Ray bull power is below 0",
+                "Skip entries when Bull Power sits above 0.",
+                {"elder_ray_mode": "below", "elder_ray_min": 0.0},
+                f"Trades when the Elder Ray bull power was above 0 lost money: {_line(above)}.",
+                f"Trading only while the Elder Ray bull power is below 0 raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_tsi(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "tsi_bucket", "below")
+    above = _bucket(attribution, "tsi_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "tsi",
+                "True Strength Index confirms the trade",
+                "Longs need the TSI above its signal line; shorts need it below.",
+                {"tsi_mode": "confirm", "tsi_long": 25, "tsi_short": 13, "tsi_signal": 13},
+                f"Trades when the True Strength Index was below 0 lost money: {_line(below)}.",
+                f"Trading only while the True Strength Index confirms the trade raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "tsi",
+                "Only trade when the True Strength Index is below 0",
+                "Skip entries when the TSI sits above 0.",
+                {"tsi_mode": "below", "tsi_min": 0.0},
+                f"Trades when the True Strength Index was above 0 lost money: {_line(above)}.",
+                f"Trading only while the True Strength Index is below 0 raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_stc(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "stc_bucket", "low")
+    high = _bucket(attribution, "stc_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "stc",
+                "Schaff Trend Cycle confirms the trade",
+                "Longs need the STC above 25; shorts need it below 75.",
+                {"stc_mode": "confirm", "stc_low": 25.0, "stc_high": 75.0},
+                f"Trades when the Schaff Trend Cycle was low lost money: {_line(low)}.",
+                f"Trading only while the Schaff Trend Cycle confirms the trade raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "stc",
+                "Only trade when the Schaff Trend Cycle is below 75",
+                "Skip entries when the STC sits above 75.",
+                {"stc_mode": "below", "stc_high": 75.0},
+                f"Trades when the Schaff Trend Cycle was high lost money: {_line(high)}.",
+                f"Trading only while the Schaff Trend Cycle is below 75 raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    return out
+
+
+def rule_connors_rsi(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "connors_bucket", "low")
+    high = _bucket(attribution, "connors_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "connors_rsi",
+                "Only trade when Connors RSI is above 30",
+                "Skip entries when Connors RSI sits below 30.",
+                {"connors_mode": "above", "connors_min": 30.0},
+                f"Trades when Connors RSI was low lost money: {_line(low)}.",
+                f"Trading only while Connors RSI is above 30 raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "connors_rsi",
+                "Connors RSI stays below 70",
+                "Skip entries when Connors RSI sits above 70.",
+                {"connors_mode": "below", "connors_max": 70.0},
+                f"Trades when Connors RSI was high lost money: {_line(high)}.",
+                f"Trading only while Connors RSI is below 70 raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    return out
+
+
+def rule_ultimate_oscillator(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "uo_bucket", "low")
+    high = _bucket(attribution, "uo_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "ultimate_oscillator",
+                "Ultimate Oscillator confirms the trade",
+                "Longs need the Ultimate Oscillator above 50; shorts need it below 50.",
+                {"uo_mode": "confirm", "uo_min": 50.0},
+                f"Trades when the Ultimate Oscillator was low lost money: {_line(low)}.",
+                f"Trading only while the Ultimate Oscillator confirms the trade raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "ultimate_oscillator",
+                "Only trade when the Ultimate Oscillator is below 70",
+                "Skip entries when the Ultimate Oscillator sits above 70.",
+                {"uo_mode": "below", "uo_min": 70.0},
+                f"Trades when the Ultimate Oscillator was high lost money: {_line(high)}.",
+                f"Trading only while the Ultimate Oscillator is below 70 raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    return out
+
+
+def rule_kama(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "kama_bucket", "below")
+    above = _bucket(attribution, "kama_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "kama",
+                "Only trade when KAMA is rising",
+                "Skip entries when the KAMA slope over the last bar is not positive.",
+                {"kama_mode": "above", "kama_min": 0.0},
+                f"Trades when the KAMA slope was negative lost money: {_line(below)}.",
+                f"Trading only while the KAMA slope is positive raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "kama",
+                "Only trade when KAMA is falling",
+                "Skip entries when the KAMA slope over the last bar is positive.",
+                {"kama_mode": "below", "kama_min": 0.0},
+                f"Trades when the KAMA slope was positive lost money: {_line(above)}.",
+                f"Trading only while the KAMA slope is negative raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_dbc(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "dbc_bucket", "below")
+    above = _bucket(attribution, "dbc_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "dbc",
+                "Only trade when DBC is above its SMA(50)",
+                "Skip entries when the broad commodity ETF is below its SMA(50).",
+                {"dbc_mode": "all_above", "dbc_days": 50},
+                f"Trades when DBC was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while DBC is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "dbc",
+                "Only trade when DBC is below its SMA(50)",
+                "Skip entries when the broad commodity ETF is above its SMA(50).",
+                {"dbc_mode": "all_below", "dbc_days": 50},
+                f"Trades when DBC was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while DBC is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_xle(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "xle_bucket", "below")
+    above = _bucket(attribution, "xle_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "xle",
+                "Only trade when XLE is above its SMA(50)",
+                "Skip entries when the energy ETF is below its SMA(50).",
+                {"xle_mode": "all_above", "xle_days": 50},
+                f"Trades when XLE was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while XLE is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "xle",
+                "Only trade when XLE is below its SMA(50)",
+                "Skip entries when the energy ETF is above its SMA(50).",
+                {"xle_mode": "all_below", "xle_days": 50},
+                f"Trades when XLE was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while XLE is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_fxi(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "fxi_bucket", "below")
+    above = _bucket(attribution, "fxi_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "fxi",
+                "Only trade when FXI is above its SMA(50)",
+                "Skip entries when the China large-cap ETF is below its SMA(50).",
+                {"fxi_mode": "all_above", "fxi_days": 50},
+                f"Trades when FXI was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while FXI is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "fxi",
+                "Only trade when FXI is below its SMA(50)",
+                "Skip entries when the China large-cap ETF is above its SMA(50).",
+                {"fxi_mode": "all_below", "fxi_days": 50},
+                f"Trades when FXI was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while FXI is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_audjpy(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "audjpy_bucket", "below")
+    above = _bucket(attribution, "audjpy_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "audjpy",
+                "Only trade when AUDJPY is above its SMA(50)",
+                "Skip entries when the AUD/JPY pair is below its SMA(50).",
+                {"audjpy_mode": "all_above", "audjpy_days": 50},
+                f"Trades when AUDJPY was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while AUDJPY is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "audjpy",
+                "Only trade when AUDJPY is below its SMA(50)",
+                "Skip entries when the AUD/JPY pair is above its SMA(50).",
+                {"audjpy_mode": "all_below", "audjpy_days": 50},
+                f"Trades when AUDJPY was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while AUDJPY is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_jnk(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "jnk_bucket", "below")
+    above = _bucket(attribution, "jnk_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "jnk",
+                "Only trade when JNK is above its SMA(50)",
+                "Skip entries when the high yield bond ETF is below its SMA(50).",
+                {"jnk_mode": "all_above", "jnk_days": 50},
+                f"Trades when JNK was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while JNK is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "jnk",
+                "Only trade when JNK is below its SMA(50)",
+                "Skip entries when the high yield bond ETF is above its SMA(50).",
+                {"jnk_mode": "all_below", "jnk_days": 50},
+                f"Trades when JNK was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while JNK is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_xlu(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "xlu_bucket", "below")
+    above = _bucket(attribution, "xlu_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "xlu",
+                "Only trade when XLU is above its SMA(50)",
+                "Skip entries when the utilities ETF is below its SMA(50).",
+                {"xlu_mode": "all_above", "xlu_days": 50},
+                f"Trades when XLU was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while XLU is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "xlu",
+                "Only trade when XLU is below its SMA(50)",
+                "Skip entries when the utilities ETF is above its SMA(50).",
+                {"xlu_mode": "all_below", "xlu_days": 50},
+                f"Trades when XLU was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while XLU is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
 RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], ...] = (
     rule_weekday,
     rule_month,
@@ -4682,6 +5111,18 @@ RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], .
     rule_smh,
     rule_usdjpy,
     rule_vxn,
+    rule_elder_ray,
+    rule_tsi,
+    rule_stc,
+    rule_connors_rsi,
+    rule_ultimate_oscillator,
+    rule_kama,
+    rule_dbc,
+    rule_xle,
+    rule_fxi,
+    rule_audjpy,
+    rule_jnk,
+    rule_xlu,
 )
 
 

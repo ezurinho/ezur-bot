@@ -1,0 +1,10 @@
+{
+  "bytes": 44014,
+  "fetched_utc": "2026-12-27T07:05:24+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-jnk.v1",
+  "sha256": "3bc1d5c4782b810425c80bf423bbf898be65ad75879badfd79841ade378406fb",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/JNK"
+}

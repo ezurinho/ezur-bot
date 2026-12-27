@@ -56,6 +56,8 @@ from .strategy.indicators import (
     bollinger_percent_b,
     cci,
     center_of_gravity,
+    connors_rsi,
+    elder_ray,
     chaikin_money_flow,
     chaikin_oscillator,
     chandelier_direction,
@@ -71,6 +73,7 @@ from .strategy.indicators import (
     hurst_exponent,
     highest,
     ichimoku_cloud_state,
+    kama_slope,
     keltner_percent,
     klinger_volume_oscillator,
     kst,
@@ -90,14 +93,17 @@ from .strategy.indicators import (
     return_autocorrelation,
     rsi,
     rsi_divergence,
+    schaff_trend_cycle,
     shannon_entropy,
     sma,
     stochastic_kd,
     stochastic_rsi,
     supertrend_direction,
     trix,
+    true_strength_index,
     ttm_squeeze,
     ulcer_index,
+    ultimate_oscillator,
     volume_rank,
     vortex,
     vwap_distance_pct,
@@ -338,6 +344,14 @@ def indicator_snapshot(
         "stochrsi_k": None,
         "stochrsi_d": None,
         "zscore": None,
+        "elder_bull": None,
+        "elder_bear": None,
+        "tsi": None,
+        "tsi_signal": None,
+        "stc": None,
+        "connors": None,
+        "uo": None,
+        "kama": None,
     }
     if not window:
         return empty
@@ -442,6 +456,12 @@ def indicator_snapshot(
     cog_values = center_of_gravity(closes, 10)
     stochrsi_values = stochastic_rsi(closes, 14, 3)
     zscore_value = zscore(closes, 50)
+    ray_values = elder_ray(window, 13)
+    tsi_values = true_strength_index(window, 25, 13, 13)
+    stc_value = schaff_trend_cycle(window, 23, 50, 10)
+    connors_value = connors_rsi(window, 3, 2, 100)
+    uo_value = ultimate_oscillator(window, 7, 14, 28)
+    kama_value = kama_slope(window, 10, 2, 30)
     return {
         "atr_pct": _round(atr_pct, 3),
         "adx": _round(adx_value, 2),
@@ -509,6 +529,14 @@ def indicator_snapshot(
         "stochrsi_k": _round(stochrsi_values[0], 1) if stochrsi_values else None,
         "stochrsi_d": _round(stochrsi_values[1], 1) if stochrsi_values else None,
         "zscore": _round(zscore_value, 2),
+        "elder_bull": _round(ray_values[0], 2) if ray_values else None,
+        "elder_bear": _round(ray_values[1], 2) if ray_values else None,
+        "tsi": _round(tsi_values[0], 1) if tsi_values else None,
+        "tsi_signal": _round(tsi_values[1], 1) if tsi_values else None,
+        "stc": _round(stc_value, 1),
+        "connors": _round(connors_value, 1),
+        "uo": _round(uo_value, 1),
+        "kama": _round(kama_value, 3),
     }
 
 
@@ -755,6 +783,12 @@ def closed_features(
     usdjpy_trend = dxy_regime(macro_map.get("USDJPY"), opened, 50) if opened is not None else None
     vxn = value_at(macro_map.get("VXN"), opened) if opened is not None else None
     vxn_ratio = vxn / vix if vix is not None and vxn is not None and vix > 0 else None
+    dbc_trend = dxy_regime(macro_map.get("DBC"), opened, 50) if opened is not None else None
+    xle_trend = dxy_regime(macro_map.get("XLE"), opened, 50) if opened is not None else None
+    fxi_trend = dxy_regime(macro_map.get("FXI"), opened, 50) if opened is not None else None
+    audjpy_trend = dxy_regime(macro_map.get("AUDJPY"), opened, 50) if opened is not None else None
+    jnk_trend = dxy_regime(macro_map.get("JNK"), opened, 50) if opened is not None else None
+    xlu_trend = dxy_regime(macro_map.get("XLU"), opened, 50) if opened is not None else None
     return {
         "schema": FEATURE_SCHEMA,
         "kind": "closed",
@@ -826,6 +860,12 @@ def closed_features(
         "smh_trend": smh_trend,
         "usdjpy_trend": usdjpy_trend,
         "vxn_ratio": _round(_finite(vxn_ratio), 3),
+        "dbc_trend": dbc_trend,
+        "xle_trend": xle_trend,
+        "fxi_trend": fxi_trend,
+        "audjpy_trend": audjpy_trend,
+        "jnk_trend": jnk_trend,
+        "xlu_trend": xlu_trend,
         **regime,
         **breadth,
         "tags": [str(tag) for tag in (tags or [])],
@@ -888,6 +928,30 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_usdjpy"
     if "vxn/vix" in text:
         return "strategy_filter_vxn"
+    if "elder ray" in text:
+        return "strategy_filter_elder_ray"
+    if "true strength index" in text:
+        return "strategy_filter_tsi"
+    if "schaff trend" in text:
+        return "strategy_filter_stc"
+    if "connors rsi" in text:
+        return "strategy_filter_connors"
+    if "ultimate oscillator" in text:
+        return "strategy_filter_uo"
+    if "kama slope" in text:
+        return "strategy_filter_kama"
+    if "dbc " in text:
+        return "strategy_filter_dbc"
+    if "xle " in text:
+        return "strategy_filter_xle"
+    if "fxi " in text:
+        return "strategy_filter_fxi"
+    if "audjpy " in text:
+        return "strategy_filter_audjpy"
+    if "jnk " in text:
+        return "strategy_filter_jnk"
+    if "xlu " in text:
+        return "strategy_filter_xlu"
     if "adx" in text:
         return "strategy_filter_adx"
     if "divergence" in text:

@@ -518,6 +518,30 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
         "VXN/VIX",
         lambda f: _bucket(f.get("vxn_ratio"), (0.9, 1.0), ("low", "mid", "high")),
     ),
+    ("elder_ray_bucket", "Elder Ray", lambda f: _sign_bucket(f.get("elder_bull"))),
+    ("tsi_bucket", "True Strength Index", lambda f: _sign_bucket(f.get("tsi"))),
+    (
+        "stc_bucket",
+        "Schaff Trend Cycle",
+        lambda f: _bucket(f.get("stc"), (25.0, 75.0), ("low", "mid", "high")),
+    ),
+    (
+        "connors_bucket",
+        "Connors RSI",
+        lambda f: _bucket(f.get("connors"), (30.0, 70.0), ("low", "mid", "high")),
+    ),
+    (
+        "uo_bucket",
+        "Ultimate Oscillator",
+        lambda f: _bucket(f.get("uo"), (30.0, 70.0), ("low", "mid", "high")),
+    ),
+    ("kama_bucket", "KAMA slope", lambda f: _sign_bucket(f.get("kama"))),
+    ("dbc_bucket", "DBC vs SMA50", lambda f: _text(f.get("dbc_trend"))),
+    ("xle_bucket", "XLE vs SMA50", lambda f: _text(f.get("xle_trend"))),
+    ("fxi_bucket", "FXI vs SMA50", lambda f: _text(f.get("fxi_trend"))),
+    ("audjpy_bucket", "AUDJPY vs SMA50", lambda f: _text(f.get("audjpy_trend"))),
+    ("jnk_bucket", "JNK vs SMA50", lambda f: _text(f.get("jnk_trend"))),
+    ("xlu_bucket", "XLU vs SMA50", lambda f: _text(f.get("xlu_trend"))),
 )
 
 SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (

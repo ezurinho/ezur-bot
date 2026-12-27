@@ -56,6 +56,12 @@ MACRO_NAMES = (
     "SMH",
     "USDJPY",
     "VXN",
+    "DBC",
+    "XLE",
+    "FXI",
+    "AUDJPY",
+    "JNK",
+    "XLU",
 )
 MACRO_FILES = {
     "SPX": "SPX_1d.csv",
@@ -90,6 +96,12 @@ MACRO_FILES = {
     "SMH": "SMH_1d.csv",
     "USDJPY": "USDJPY_1d.csv",
     "VXN": "VXN_1d.csv",
+    "DBC": "DBC_1d.csv",
+    "XLE": "XLE_1d.csv",
+    "FXI": "FXI_1d.csv",
+    "AUDJPY": "AUDJPY_1d.csv",
+    "JNK": "JNK_1d.csv",
+    "XLU": "XLU_1d.csv",
 }
 VALUE_COLUMNS = {
     "SPX": "close",
@@ -124,6 +136,12 @@ VALUE_COLUMNS = {
     "SMH": "close",
     "USDJPY": "close",
     "VXN": "close",
+    "DBC": "close",
+    "XLE": "close",
+    "FXI": "close",
+    "AUDJPY": "close",
+    "JNK": "close",
+    "XLU": "close",
 }
 _CACHE: dict[str, tuple[tuple[int, int], list[tuple[datetime, float]]]] = {}
 
