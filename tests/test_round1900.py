@@ -1,7 +1,11 @@
 """Round 0.19.0 tests: Twiggs Money Flow, Bollinger BandWidth, Donchian width, Chaikin volatility, Market Facilitation Index and the Vertical Horizontal Filter."""
 from __future__ import annotations
 
+import hashlib
+import json
+
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 
@@ -18,6 +22,7 @@ from server.strategy.indicators import (
     vertical_horizontal_filter,
 )
 
+ROOT = Path(__file__).resolve().parents[1]
 T0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
 
@@ -324,3 +329,32 @@ def test_new_rules_need_evidence() -> None:
         agent.rule_usdcad,
     ):
         assert rule(empty, dict(gate.BASE_PARAMS)) == []
+
+
+def test_round_1900_report_is_honest() -> None:
+    report = json.loads(
+        (ROOT / "docs" / "research" / "round-0.19.0-report.json").read_text(encoding="utf-8")
+    )
+    prereg = ROOT / "docs" / "research" / "round-0.19.0-preregistration.md"
+    assert report["schema"] == "ezur-bot-round-0.19.0-report"
+    assert report["preregistration_sha256"] == hashlib.sha256(prereg.read_bytes()).hexdigest()
+    assert report["bars"] == gate.GATE_BARS
+    assert report["memory"]["seeded"] == 135
+    assert report["memory"]["prior_trials"] == 222
+    for name in ("MSTR_1d.csv", "COIN_1d.csv", "IWM_1d.csv", "VGK_1d.csv", "UNG_1d.csv", "USDCAD_1d.csv"):
+        assert f"macro/{name}" in report["data_sha256"]
+    assert len(report["proposals"]) == 14
+    assert {item["source"] for item in report["proposals"]} == {"agent", "probe"}
+    for item in report["proposals"]:
+        assert item["signature"] and item["why"] and item["expected"]["statement"]
+        result = item["result"]
+        assert isinstance(result["passes"], bool)
+        assert result["passes"] is False
+        assert result["failed"]
+    decision = report["decision"]
+    assert decision["ship"] is False
+    assert decision["name"] == "baseline"
+    assert decision["promoted_version"] is None
+    note = (ROOT / "docs" / "research" / "round-0.19.0.md").read_text(encoding="utf-8")
+    assert "Ship: False" in note
+    assert report["preregistration_sha256"] in note

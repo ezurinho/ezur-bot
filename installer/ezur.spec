@@ -47,6 +47,7 @@ DATAS = [
     (str(ROOT / "docs" / "research" / "round-0.16.0-report.json"), "docs/research"),
     (str(ROOT / "docs" / "research" / "round-0.17.0-report.json"), "docs/research"),
     (str(ROOT / "docs" / "research" / "round-0.18.0-report.json"), "docs/research"),
+    (str(ROOT / "docs" / "research" / "round-0.19.0-report.json"), "docs/research"),
     # Macro and flow series for the strategy filters (SPX, DXY, stablecoins,
     # ETF flows, BTC open interest, VIX, 10-year yield, gold, BTC basis, taker
     # flow, top trader ratio, DVOL, yield curve, credit, copper/gold, WTI oil,
