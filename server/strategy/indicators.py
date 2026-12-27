@@ -1527,3 +1527,145 @@ def vertical_horizontal_filter(closes: list[float], period: int = 28) -> float |
     if noise <= 0:
         return None
     return span / noise
+
+def _wma(values: list[float], period: int) -> float | None:
+    if period < 2 or len(values) < period:
+        return None
+    window = values[-period:]
+    weight_sum = period * (period + 1) / 2
+    return sum((index + 1) * value for index, value in enumerate(window)) / weight_sum
+
+
+def coppock_curve(bars: list[Bar], roc_long: int = 14, roc_short: int = 11, wma: int = 10) -> float | None:
+    """Coppock curve: the WMA of the sum of two rate-of-change lines."""
+    if roc_long < 2 or roc_short < 2 or wma < 2:
+        return None
+    closes = [float(bar.c) for bar in bars]
+    need = max(roc_long, roc_short) + wma
+    if len(closes) < need:
+        return None
+    values: list[float] = []
+    for index in range(len(closes) - wma, len(closes)):
+        long_base = closes[index - roc_long]
+        short_base = closes[index - roc_short]
+        if long_base <= 0 or short_base <= 0:
+            return None
+        values.append((closes[index] / long_base - 1.0) * 100.0 + (closes[index] / short_base - 1.0) * 100.0)
+    return _wma(values, wma)
+
+
+def elder_impulse(bars: list[Bar]) -> str | None:
+    """Elder Impulse System: 'up' when the EMA13 rises and the MACD histogram rises."""
+    if len(bars) < 40:
+        return None
+    closes = [float(bar.c) for bar in bars]
+    ema_now = _ema_at(closes, 13)
+    ema_prev = _ema_at(closes[:-1], 13)
+    hist_now = _macd_hist_at(closes)
+    hist_prev = _macd_hist_at(closes[:-1])
+    if ema_now is None or ema_prev is None or hist_now is None or hist_prev is None:
+        return None
+    ema_up = ema_now > ema_prev
+    hist_up = hist_now > hist_prev
+    if ema_up and hist_up:
+        return "up"
+    if not ema_up and not hist_up:
+        return "down"
+    return "neutral"
+
+
+def _ema_at(values: list[float], period: int) -> float | None:
+    if period < 2 or len(values) < period:
+        return None
+    alpha = 2.0 / (period + 1)
+    current = sum(values[:period]) / period
+    for value in values[period:]:
+        current = alpha * value + (1 - alpha) * current
+    return current
+
+
+def _macd_hist_at(closes: list[float]) -> float | None:
+    if len(closes) < 26:
+        return None
+    fast_series = _ema_series(closes, 12)
+    slow_series = _ema_series(closes, 26)
+    history: list[float] = []
+    for index in range(25, len(closes)):
+        fast = fast_series[index]
+        slow = slow_series[index]
+        if fast is None or slow is None:
+            continue
+        history.append(fast - slow)
+    if len(history) < 9:
+        return None
+    signal = _ema_at(history, 9)
+    if signal is None:
+        return None
+    return history[-1] - signal
+
+
+def adxr(bars: list[Bar], period: int = 14) -> float | None:
+    """ADX rating: the average of today's ADX and the ADX ``period`` bars ago."""
+    from server.strategy.indicators import adx
+
+    if period < 2 or len(bars) < period * 3 + 2:
+        return None
+    now = adx(bars, period)
+    past = adx(bars[:-period], period)
+    if now is None or past is None:
+        return None
+    return (now + past) / 2.0
+
+
+def t3_slope(bars: list[Bar], period: int = 5, vfactor: float = 0.7) -> float | None:
+    """Tillson T3 moving average slope over the last bar, in percent."""
+    if period < 2 or len(bars) < period * 6 + 2:
+        return None
+    closes = [float(bar.c) for bar in bars]
+    series: list[float] = closes
+    for _ in range(6):
+        out: list[float] = []
+        alpha = 2.0 / (period + 1)
+        current = series[0]
+        for value in series:
+            current = alpha * value + (1 - alpha) * current
+            out.append(current)
+        series = out
+    if len(series) < 2 or series[-2] <= 0:
+        return None
+    return (series[-1] / series[-2] - 1.0) * 100.0
+
+
+def linear_regression_r2(bars: list[Bar], period: int = 20) -> tuple[float, float] | None:
+    """R squared and slope in percent per bar of the close over the last ``period`` bars."""
+    if period < 3 or len(bars) < period:
+        return None
+    window = [float(bar.c) for bar in bars[-period:]]
+    n = period
+    mean_x = (n - 1) / 2.0
+    mean_y = sum(window) / n
+    denominator = sum((index - mean_x) ** 2 for index in range(n))
+    if denominator <= 0:
+        return None
+    slope = sum((index - mean_x) * (window[index] - mean_y) for index in range(n)) / denominator
+    intercept = mean_y - slope * mean_x
+    ss_tot = sum((value - mean_y) ** 2 for value in window)
+    ss_res = sum((window[index] - (intercept + slope * index)) ** 2 for index in range(n))
+    if ss_tot <= 0:
+        return None
+    r2 = max(0.0, 1.0 - ss_res / ss_tot)
+    if mean_y <= 0:
+        return None
+    return r2, slope / mean_y * 100.0
+
+
+def range_contraction(bars: list[Bar], period: int = 7) -> float | None:
+    """The last bar range against the average range of the last ``period`` bars."""
+    if period < 2 or len(bars) < period:
+        return None
+    window = bars[-period:]
+    ranges = [max(0.0, float(bar.h) - float(bar.l)) for bar in window]
+    average = sum(ranges) / len(ranges)
+    if average <= 0:
+        return None
+    return ranges[-1] / average

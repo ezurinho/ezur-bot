@@ -68,6 +68,12 @@ MACRO_NAMES = (
     "VGK",
     "UNG",
     "USDCAD",
+    "XLF",
+    "XLK",
+    "LQD",
+    "GVZ",
+    "EWJ",
+    "XLP",
 )
 MACRO_FILES = {
     "SPX": "SPX_1d.csv",
@@ -114,6 +120,12 @@ MACRO_FILES = {
     "VGK": "VGK_1d.csv",
     "UNG": "UNG_1d.csv",
     "USDCAD": "USDCAD_1d.csv",
+    "XLF": "XLF_1d.csv",
+    "XLK": "XLK_1d.csv",
+    "LQD": "LQD_1d.csv",
+    "GVZ": "GVZ_1d.csv",
+    "EWJ": "EWJ_1d.csv",
+    "XLP": "XLP_1d.csv",
 }
 VALUE_COLUMNS = {
     "SPX": "close",
@@ -160,6 +172,12 @@ VALUE_COLUMNS = {
     "VGK": "close",
     "UNG": "close",
     "USDCAD": "close",
+    "XLF": "close",
+    "XLK": "close",
+    "LQD": "close",
+    "GVZ": "close",
+    "EWJ": "close",
+    "XLP": "close",
 }
 _CACHE: dict[str, tuple[tuple[int, int], list[tuple[datetime, float]]]] = {}
 

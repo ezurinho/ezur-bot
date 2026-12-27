@@ -565,6 +565,18 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
     ("vgk_bucket", "VGK vs SMA50", lambda f: _text(f.get("vgk_trend"))),
     ("ung_bucket", "UNG vs SMA50", lambda f: _text(f.get("ung_trend"))),
     ("usdcad_bucket", "USDCAD vs SMA50", lambda f: _text(f.get("usdcad_trend"))),
+    ("coppock_bucket", "Coppock curve", lambda f: _sign_bucket(f.get("coppock"))),
+    ("impulse_bucket", "Elder Impulse", lambda f: _text(f.get("impulse"))),
+    ("adxr_bucket", "ADX rating", lambda f: _bucket(f.get("adxr"), (20.0, 30.0), ("low", "mid", "high"))),
+    ("t3_bucket", "T3 slope", lambda f: _sign_bucket(f.get("t3_slope"))),
+    ("linreg_bucket", "Linear regression R2", lambda f: _bucket(f.get("linreg_r2"), (0.4, 0.7), ("low", "mid", "high"))),
+    ("range_bucket", "Bar range ratio", lambda f: _bucket(f.get("range_ratio"), (0.8, 1.2), ("low", "mid", "high"))),
+    ("xlf_bucket", "XLF vs SMA50", lambda f: _text(f.get("xlf_trend"))),
+    ("xlk_bucket", "XLK vs SMA50", lambda f: _text(f.get("xlk_trend"))),
+    ("lqd_bucket", "LQD vs SMA50", lambda f: _text(f.get("lqd_trend"))),
+    ("gvz_bucket", "GVZ vs SMA50", lambda f: _text(f.get("gvz_trend"))),
+    ("ewj_bucket", "EWJ vs SMA50", lambda f: _text(f.get("ewj_trend"))),
+    ("xlp_bucket", "USDCAD vs SMA50", lambda f: _text(f.get("xlp_trend"))),
 )
 
 SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (

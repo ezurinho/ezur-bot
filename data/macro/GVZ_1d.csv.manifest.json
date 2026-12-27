@@ -1,0 +1,10 @@
+{
+  "bytes": 42672,
+  "fetched_utc": "2026-12-27T13:07:21+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-gvz.v1",
+  "sha256": "b78ab9c42edccbf48400d52714c291197766be4a28c67e2267911beaa88440de",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/%5EGVZ"
+}
