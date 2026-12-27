@@ -1,0 +1,10 @@
+{
+  "bytes": 43383,
+  "fetched_utc": "2026-12-27T07:12:13+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-mstr.v1",
+  "sha256": "b48af8d4ce2967319ebd447b5d55f8189d556de5d75c2d93ec80df72175d43b4",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/MSTR"
+}

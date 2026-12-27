@@ -1,0 +1,10 @@
+{
+  "bytes": 43103,
+  "fetched_utc": "2026-12-27T07:12:14+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-ung.v1",
+  "sha256": "87764a74a0f48105005c9e4574863dde09adc2db1df3018ec7ec3abf56ac83f0",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/UNG"
+}

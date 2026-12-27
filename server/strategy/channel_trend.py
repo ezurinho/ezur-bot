@@ -54,15 +54,18 @@ from .indicators import (
     atr_series,
     awesome_oscillator,
     balance_of_power,
+    bollinger_bandwidth,
     bollinger_percent_b,
     cci,
     center_of_gravity,
+    chaikin_volatility,
     chaikin_money_flow,
     chaikin_oscillator,
     chandelier_direction,
     close_streak,
     dollar_volume_millions,
     connors_rsi,
+    donchian_width,
     dpo,
     ease_of_movement,
     elder_ray,
@@ -81,6 +84,7 @@ from .indicators import (
     low_distance_pct,
     lowest,
     macd_histogram,
+    market_facilitation_index,
     mass_index,
     mfi,
     obv_trend,
@@ -102,9 +106,11 @@ from .indicators import (
     supertrend_direction,
     trix,
     true_strength_index,
+    twiggs_money_flow,
     ttm_squeeze,
     ulcer_index,
     ultimate_oscillator,
+    vertical_horizontal_filter,
     volume_rank,
     vortex,
     vwap_distance_pct,
@@ -1151,6 +1157,102 @@ class ChannelTrendParams(BaseModel):
         "shorts_above",
         "shorts_below",
     ] = Field(default="off", description="XLU against its SMA filter")
+    twiggs_bars: int = Field(default=21, ge=2, le=200, description="Twiggs Money Flow EMA bars")
+    twiggs_min: float = Field(default=50.0, ge=0.0, le=100.0, description="Twiggs Money Flow threshold for the twiggs_mode filter")
+    twiggs_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Twiggs Money Flow filter: above the threshold, below it, confirm the trade side, or off",
+    )
+    bbw_bars: int = Field(default=20, ge=2, le=200, description="Bollinger bandwidth bars")
+    bbw_k: float = Field(default=2.0, gt=0.0, le=5.0, description="Bollinger bandwidth standard deviation multiple")
+    bbw_min: float = Field(default=0.0, ge=0.0, le=100.0, description="Bollinger bandwidth floor in percent for the bbw_mode filter")
+    bbw_max: float = Field(default=10.0, ge=0.0, le=100.0, description="Bollinger bandwidth cap in percent for the bbw_mode filter")
+    bbw_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Bollinger bandwidth filter: above the floor or below the cap"
+    )
+    donch_bars: int = Field(default=20, ge=2, le=200, description="Donchian channel width bars")
+    donch_min: float = Field(default=0.0, ge=0.0, le=100.0, description="Donchian width floor in percent for the donch_mode filter")
+    donch_max: float = Field(default=100.0, ge=0.0, le=100.0, description="Donchian width cap in percent for the donch_mode filter")
+    donch_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Donchian width filter: above the floor or below the cap"
+    )
+    cvol_bars: int = Field(default=10, ge=2, le=100, description="Chaikin volatility EMA bars")
+    cvol_roc: int = Field(default=10, ge=1, le=100, description="Chaikin volatility rate of change bars")
+    cvol_min: float = Field(default=0.0, ge=-100.0, le=100.0, description="Chaikin volatility floor in percent for the cvol_mode filter")
+    cvol_max: float = Field(default=100.0, ge=-100.0, le=100.0, description="Chaikin volatility cap in percent for the cvol_mode filter")
+    cvol_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Chaikin volatility filter: above the floor or below the cap"
+    )
+    bwmfi_bars: int = Field(default=20, ge=2, le=200, description="Market Facilitation Index bars")
+    bwmfi_min: float = Field(default=0.0, ge=0.0, le=1e9, description="Market Facilitation Index floor for the bwmfi_mode filter")
+    bwmfi_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Market Facilitation Index filter: above the floor or below it"
+    )
+    vhf_bars: int = Field(default=28, ge=2, le=200, description="Vertical Horizontal Filter bars")
+    vhf_min: float = Field(default=0.3, ge=0.0, le=10.0, description="Vertical Horizontal Filter threshold for the vhf_mode filter")
+    vhf_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Vertical Horizontal Filter filter: above the threshold or below it"
+    )
+    mstr_days: int = Field(default=50, ge=5, le=400, description="SMA days of the MSTR series")
+    mstr_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="MSTR against its SMA filter")
+    coin_days: int = Field(default=50, ge=5, le=400, description="SMA days of the COIN series")
+    coin_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="COIN against its SMA filter")
+    iwm_days: int = Field(default=50, ge=5, le=400, description="SMA days of the IWM series")
+    iwm_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="IWM against its SMA filter")
+    vgk_days: int = Field(default=50, ge=5, le=400, description="SMA days of the VGK series")
+    vgk_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="VGK against its SMA filter")
+    ung_days: int = Field(default=50, ge=5, le=400, description="SMA days of the UNG series")
+    ung_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="UNG against its SMA filter")
+    usdcad_days: int = Field(default=50, ge=5, le=400, description="SMA days of the USDCAD series")
+    usdcad_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="USDCAD against its SMA filter")
     hurst_bars: int = Field(default=100, ge=32, le=400, description="Hurst exponent bars")
     hurst_min: float = Field(
         default=0.5, ge=0.0, le=1.0, description="Hurst exponent threshold for the hurst_mode filter"
@@ -2717,6 +2819,115 @@ class ChannelTrendStrategy(BaseStrategy):
                 if in_scope and regime != want:
                     blocked = f"XLU {regime} its SMA({p.xlu_days})"
                     side = None
+        if side is not None and p.twiggs_mode != "off":
+            value = twiggs_money_flow(bars, p.twiggs_bars)
+            if value is not None:
+                if p.twiggs_mode == "above" and value < p.twiggs_min:
+                    blocked = f"Twiggs Money Flow {value:.1f} below {p.twiggs_min:g}"
+                    side = None
+                elif p.twiggs_mode == "below" and value > p.twiggs_min:
+                    blocked = f"Twiggs Money Flow {value:.1f} above {p.twiggs_min:g}"
+                    side = None
+                elif p.twiggs_mode == "confirm":
+                    if side == "long" and value <= p.twiggs_min:
+                        blocked = f"Twiggs Money Flow {value:.1f} below {p.twiggs_min:g} against the long"
+                        side = None
+                    elif side == "short" and value >= p.twiggs_min:
+                        blocked = f"Twiggs Money Flow {value:.1f} above {p.twiggs_min:g} against the short"
+                        side = None
+        if side is not None and p.bbw_mode != "off":
+            value = bollinger_bandwidth(closes, p.bbw_bars, p.bbw_k)
+            if value is not None:
+                if p.bbw_mode == "above" and value < p.bbw_min:
+                    blocked = f"Bollinger bandwidth {value:.2f}% below {p.bbw_min:g}%"
+                    side = None
+                elif p.bbw_mode == "below" and value > p.bbw_max:
+                    blocked = f"Bollinger bandwidth {value:.2f}% above {p.bbw_max:g}%"
+                    side = None
+        if side is not None and p.donch_mode != "off":
+            value = donchian_width(bars, p.donch_bars)
+            if value is not None:
+                if p.donch_mode == "above" and value < p.donch_min:
+                    blocked = f"Donchian width {value:.2f}% below {p.donch_min:g}%"
+                    side = None
+                elif p.donch_mode == "below" and value > p.donch_max:
+                    blocked = f"Donchian width {value:.2f}% above {p.donch_max:g}%"
+                    side = None
+        if side is not None and p.cvol_mode != "off":
+            value = chaikin_volatility(bars, p.cvol_bars, p.cvol_roc)
+            if value is not None:
+                if p.cvol_mode == "above" and value < p.cvol_min:
+                    blocked = f"Chaikin volatility {value:.1f}% below {p.cvol_min:g}%"
+                    side = None
+                elif p.cvol_mode == "below" and value > p.cvol_max:
+                    blocked = f"Chaikin volatility {value:.1f}% above {p.cvol_max:g}%"
+                    side = None
+        if side is not None and p.bwmfi_mode != "off":
+            value = market_facilitation_index(bars, p.bwmfi_bars)
+            if value is not None:
+                if p.bwmfi_mode == "above" and value < p.bwmfi_min:
+                    blocked = f"Market Facilitation Index {value:.4f} below {p.bwmfi_min:g}"
+                    side = None
+                elif p.bwmfi_mode == "below" and value > p.bwmfi_min:
+                    blocked = f"Market Facilitation Index {value:.4f} above {p.bwmfi_min:g}"
+                    side = None
+        if side is not None and p.vhf_mode != "off":
+            value = vertical_horizontal_filter(closes, p.vhf_bars)
+            if value is not None:
+                if p.vhf_mode == "above" and value < p.vhf_min:
+                    blocked = f"Vertical Horizontal Filter {value:.2f} below {p.vhf_min:g}"
+                    side = None
+                elif p.vhf_mode == "below" and value > p.vhf_min:
+                    blocked = f"Vertical Horizontal Filter {value:.2f} above {p.vhf_min:g}"
+                    side = None
+        if side is not None and p.mstr_mode != "off":
+            regime = dxy_regime(macro.get("MSTR"), last.t, p.mstr_days)
+            if regime is not None:
+                scope, want = p.mstr_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"MSTR {regime} its SMA({p.mstr_days})"
+                    side = None
+        if side is not None and p.coin_mode != "off":
+            regime = dxy_regime(macro.get("COIN"), last.t, p.coin_days)
+            if regime is not None:
+                scope, want = p.coin_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"COIN {regime} its SMA({p.coin_days})"
+                    side = None
+        if side is not None and p.iwm_mode != "off":
+            regime = dxy_regime(macro.get("IWM"), last.t, p.iwm_days)
+            if regime is not None:
+                scope, want = p.iwm_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"IWM {regime} its SMA({p.iwm_days})"
+                    side = None
+        if side is not None and p.vgk_mode != "off":
+            regime = dxy_regime(macro.get("VGK"), last.t, p.vgk_days)
+            if regime is not None:
+                scope, want = p.vgk_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"VGK {regime} its SMA({p.vgk_days})"
+                    side = None
+        if side is not None and p.ung_mode != "off":
+            regime = dxy_regime(macro.get("UNG"), last.t, p.ung_days)
+            if regime is not None:
+                scope, want = p.ung_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"UNG {regime} its SMA({p.ung_days})"
+                    side = None
+        if side is not None and p.usdcad_mode != "off":
+            regime = dxy_regime(macro.get("USDCAD"), last.t, p.usdcad_days)
+            if regime is not None:
+                scope, want = p.usdcad_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"USDCAD {regime} its SMA({p.usdcad_days})"
+                    side = None
 
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
@@ -2919,6 +3130,12 @@ def _extra_bars(p: ChannelTrendParams) -> int:
     stc = p.stc_slow + p.stc_cycle * 4 + 2 if p.stc_mode != "off" else 0
     connors = p.connors_rank_bars + p.connors_streak_bars + p.connors_rsi_bars + 4 if p.connors_mode != "off" else 0
     uo = p.uo_long + 2 if p.uo_mode != "off" else 0
+    twiggs = p.twiggs_bars + 2 if p.twiggs_mode != "off" else 0
+    bbw = p.bbw_bars + 2 if p.bbw_mode != "off" else 0
+    donch = p.donch_bars + 2 if p.donch_mode != "off" else 0
+    cvol = p.cvol_bars + p.cvol_roc + 2 if p.cvol_mode != "off" else 0
+    bwmfi = p.bwmfi_bars + 1 if p.bwmfi_mode != "off" else 0
+    vhf = p.vhf_bars + 2 if p.vhf_mode != "off" else 0
     kama = p.kama_bars * 3 + p.kama_slow + 4 if p.kama_mode != "off" else 0
     zscore_bars = p.zscore_bars + 1 if p.zscore_mode != "off" else 0
     autocorr = p.autocorr_bars + 3 if p.autocorr_mode != "off" else 0
@@ -2984,6 +3201,12 @@ def _extra_bars(p: ChannelTrendParams) -> int:
         connors,
         uo,
         kama,
+        twiggs,
+        bbw,
+        donch,
+        cvol,
+        bwmfi,
+        vhf,
     )
 
 
@@ -3292,6 +3515,30 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"JNK {p.jnk_mode.replace('_', ' ')} SMA({p.jnk_days})")
     if p.xlu_mode != "off":
         parts.append(f"XLU {p.xlu_mode.replace('_', ' ')} SMA({p.xlu_days})")
+    if p.twiggs_mode != "off":
+        parts.append(f"Twiggs Money Flow {p.twiggs_mode} {p.twiggs_min:g} ({p.twiggs_bars})")
+    if p.bbw_mode != "off":
+        parts.append(f"Bollinger bandwidth {p.bbw_mode} {p.bbw_min:g}-{p.bbw_max:g}% ({p.bbw_bars})")
+    if p.donch_mode != "off":
+        parts.append(f"Donchian width {p.donch_mode} {p.donch_min:g}-{p.donch_max:g}% ({p.donch_bars})")
+    if p.cvol_mode != "off":
+        parts.append(f"Chaikin volatility {p.cvol_mode} {p.cvol_min:g}-{p.cvol_max:g}% ({p.cvol_bars},{p.cvol_roc})")
+    if p.bwmfi_mode != "off":
+        parts.append(f"Market Facilitation Index {p.bwmfi_mode} {p.bwmfi_min:g} ({p.bwmfi_bars})")
+    if p.vhf_mode != "off":
+        parts.append(f"Vertical Horizontal Filter {p.vhf_mode} {p.vhf_min:g} ({p.vhf_bars})")
+    if p.mstr_mode != "off":
+        parts.append(f"MSTR {p.mstr_mode.replace('_', ' ')} SMA({p.mstr_days})")
+    if p.coin_mode != "off":
+        parts.append(f"COIN {p.coin_mode.replace('_', ' ')} SMA({p.coin_days})")
+    if p.iwm_mode != "off":
+        parts.append(f"IWM {p.iwm_mode.replace('_', ' ')} SMA({p.iwm_days})")
+    if p.vgk_mode != "off":
+        parts.append(f"VGK {p.vgk_mode.replace('_', ' ')} SMA({p.vgk_days})")
+    if p.ung_mode != "off":
+        parts.append(f"UNG {p.ung_mode.replace('_', ' ')} SMA({p.ung_days})")
+    if p.usdcad_mode != "off":
+        parts.append(f"USDCAD {p.usdcad_mode.replace('_', ' ')} SMA({p.usdcad_days})")
     return " + " + " + ".join(parts) if parts else ""
 
 

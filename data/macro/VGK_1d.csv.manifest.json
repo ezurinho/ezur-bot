@@ -1,0 +1,10 @@
+{
+  "bytes": 42732,
+  "fetched_utc": "2026-12-27T07:12:14+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-vgk.v1",
+  "sha256": "3fc926cc37b2d55c609f6ccce8d97eae45b2baa9ba433c70372829d182d1edd0",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/VGK"
+}

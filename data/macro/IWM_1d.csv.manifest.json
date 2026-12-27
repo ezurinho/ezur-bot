@@ -1,0 +1,10 @@
+{
+  "bytes": 45243,
+  "fetched_utc": "2026-12-27T07:12:13+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-iwm.v1",
+  "sha256": "7a863c834488cf58212eebd027650cd64173e569142950ab08a173a5d1352b58",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/IWM"
+}
