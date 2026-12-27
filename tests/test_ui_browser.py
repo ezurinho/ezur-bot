@@ -782,21 +782,22 @@ class BrowserWalkTest(unittest.TestCase):
             alert_calls = {"count": 0}
             compare_calls = {"count": 0}
             risk_calls = {"count": 0, "windows": []}
-            ack_calls = {"bodies": []}
+            ack_calls = {"bodies": [], "after": 0}
             threshold_calls = {"bodies": []}
             risk_export_calls: list[str] = []
 
             def alerts_route(route):
                 alert_calls["count"] += 1
-                if ack_calls["bodies"] and alert_calls["count"] == 2:
+                if ack_calls["bodies"] and alert_calls["count"] == ack_calls["after"] + 1:
                     body = critical_acked
-                elif alert_calls["count"] == 3:
+                elif ack_calls["bodies"] and alert_calls["count"] > ack_calls["after"] + 1:
                     body = healthy
                 else:
                     body = critical
                 route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
 
             def ack_route(route):
+                ack_calls["after"] = alert_calls["count"]
                 ack_calls["bodies"].append(json.loads(route.request.post_data or "{}"))
                 route.fulfill(
                     status=200,
