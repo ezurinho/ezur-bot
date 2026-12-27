@@ -271,17 +271,18 @@ def test_gate_baseline_is_the_0_6_0_strategy() -> None:
     assert gate.BASE_PARAMS["vol_percentile_max"] == 90.0
     assert gate.BASE_PARAMS["excluded_entry_weekdays"] == [6]
     assert gate.BASE_PARAMS["chandelier_mode"] == "confirm"
-    assert gate.GATE_BARS["cagr7_min"] == 40.75
-    assert gate.GATE_BARS["closed_dd_max"] == 15.90
-    assert gate.GATE_BARS["marked_dd_max"] == 19.94
-    assert gate.GATE_BARS["robust_net_min"] == 191811.24
-    assert gate.GATE_BARS["fresh_net_min"] == 75428.63
-    assert gate.GATE_BARS["fresh_closed_dd_max"] == 15.90
-    assert gate.GATE_BARS["fresh_marked_dd_max"] == 23.08
-    assert gate.GATE_BASELINE["trades"] == 742
-    assert gate.GATE_BASELINE["net"] == 248601.21
-    assert gate.PRIOR_TRIALS == 186
-    assert gate.BASELINE_DAILY_SHARPE == 0.135009
+    assert gate.BASE_PARAMS["kst_mode"] == "confirm"
+    assert gate.GATE_BARS["cagr7_min"] == 42.21
+    assert gate.GATE_BARS["closed_dd_max"] == 14.86
+    assert gate.GATE_BARS["marked_dd_max"] == 18.95
+    assert gate.GATE_BARS["robust_net_min"] == 209119.74
+    assert gate.GATE_BARS["fresh_net_min"] == 84404.17
+    assert gate.GATE_BARS["fresh_closed_dd_max"] == 14.86
+    assert gate.GATE_BARS["fresh_marked_dd_max"] == 21.69
+    assert gate.GATE_BASELINE["trades"] == 706
+    assert gate.GATE_BASELINE["net"] == 269082.91
+    assert gate.PRIOR_TRIALS == 198
+    assert gate.BASELINE_DAILY_SHARPE == 0.144497
     assert gate.MARKET_COINS == ("BTC", "ETH", "FIL", "SOL", "XRP")
 
 

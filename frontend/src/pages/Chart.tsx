@@ -3,9 +3,11 @@ import { type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
 import { createHistoryLoop } from "../chart/history";
 import { type ChartType, type HoverBar, usePriceChart } from "../chart/usePriceChart";
 import {
+  positionAgeLabel,
   positionEntryTimeLabel,
   positionLevelsLine,
   positionPnlPct,
+  positionRiskRewardLine,
   positionSideWord,
   positionUnitsLabel,
 } from "../chart/positionOverlay";
@@ -147,7 +149,7 @@ export function ChartPage() {
     return pending;
   });
   const fitOnLoad = useRef(false);
-  const { chartRef, priceRef, volumeRef, smaRefs, fitContent, applyRange } = usePriceChart({
+  const { chartRef, priceRef, volumeRef, smaRefs, fitContent, applyRange, centerOnTime } = usePriceChart({
     containerRef,
     theme,
     accentOverride,
@@ -201,8 +203,8 @@ export function ChartPage() {
     const styles = getComputedStyle(document.documentElement);
     const read = (name: string, fallback: string) =>
       styles.getPropertyValue(name).trim() || fallback;
-    const upColor = `${read("--good", "#3ddc97")}55`;
-    const downColor = `${read("--bad", "#ff5a6a")}55`;
+    const upColor = read("--chart-volume-up", `${read("--good", "#3ddc97")}55`);
+    const downColor = read("--chart-volume-down", `${read("--bad", "#ff5a6a")}55`);
     const loop = createHistoryLoop({
       load: () => api.chart(timeframe, 500, symbol),
       onLoading: () => setChartLoading(true),
@@ -299,6 +301,12 @@ export function ChartPage() {
   const showEntry = () => {
     setTimeframe("30m");
     fitOnLoad.current = true;
+  };
+
+  const centerEntry = () => {
+    if (!position) return;
+    const opened = Date.parse(position.opened_ts);
+    if (Number.isFinite(opened)) centerOnTime(opened / 1000);
   };
 
   const toggles = ([
@@ -468,14 +476,24 @@ export function ChartPage() {
           </div>
           <div className="chart-position-meta">
             <span data-chart-position-levels>{positionLevelsLine(position)}</span>
+            <span data-chart-position-risk>{positionRiskRewardLine(position)}</span>
             {positionEntryTimeLabel(position.opened_ts) ? (
-              <span>Opened {positionEntryTimeLabel(position.opened_ts)}</span>
+              <span data-chart-position-age>
+                Opened {positionEntryTimeLabel(position.opened_ts)}
+                {positionAgeLabel(position.opened_ts, Date.now())
+                  ? ` · ${positionAgeLabel(position.opened_ts, Date.now())}`
+                  : ""}
+              </span>
             ) : null}
             {!entryVisible ? (
               <button type="button" className="chip" data-chart-entry-jump onClick={showEntry}>
                 Show entry
               </button>
-            ) : null}
+            ) : (
+              <button type="button" className="chip" data-chart-entry-center onClick={centerEntry}>
+                Center entry
+              </button>
+            )}
           </div>
         </div>
       ) : null}

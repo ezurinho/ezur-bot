@@ -478,6 +478,46 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
     ("vrp_bucket", "Variance risk premium", lambda f: _sign_bucket(f.get("vrp"))),
     ("tlt_bucket", "TLT vs SMA50", lambda f: _text(f.get("tlt_trend"))),
     ("autocorr_bucket", "Return autocorrelation", lambda f: _sign_bucket(f.get("autocorr"))),
+    (
+        "hurst_bucket",
+        "Hurst exponent",
+        lambda f: _bucket(f.get("hurst"), (0.45, 0.55), ("low", "mid", "high")),
+    ),
+    (
+        "entropy_bucket",
+        "Return entropy",
+        lambda f: _bucket(f.get("entropy"), (0.8, 0.95), ("low", "mid", "high")),
+    ),
+    (
+        "gk_bucket",
+        "Garman-Klass volatility",
+        lambda f: _bucket(f.get("gk_vol"), (1.0, 2.5), ("low", "mid", "high")),
+    ),
+    ("rvi_bucket", "Relative Vigor Index", lambda f: _sign_bucket(f.get("rvi"))),
+    (
+        "cog_bucket",
+        "Center of Gravity",
+        lambda f: _bucket(f.get("cog"), (-5.6, -5.4), ("low", "mid", "high")),
+    ),
+    (
+        "stochrsi_bucket",
+        "Stochastic RSI",
+        lambda f: _bucket(f.get("stochrsi_k"), (20.0, 80.0), ("low", "mid", "high")),
+    ),
+    (
+        "zscore_bucket",
+        "Z-score",
+        lambda f: _bucket(f.get("zscore"), (-1.0, 1.0), ("low", "mid", "high")),
+    ),
+    ("hyg_bucket", "HYG vs SMA50", lambda f: _text(f.get("hyg_trend"))),
+    ("slv_bucket", "SLV vs SMA50", lambda f: _text(f.get("slv_trend"))),
+    ("smh_bucket", "SMH vs SMA50", lambda f: _text(f.get("smh_trend"))),
+    ("usdjpy_bucket", "USDJPY vs SMA50", lambda f: _text(f.get("usdjpy_trend"))),
+    (
+        "vxn_bucket",
+        "VXN/VIX",
+        lambda f: _bucket(f.get("vxn_ratio"), (0.9, 1.0), ("low", "mid", "high")),
+    ),
 )
 
 SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (

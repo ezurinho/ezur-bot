@@ -55,8 +55,8 @@ export function SimplePositionChart({ position, primary, now, onOpenChart }: Pro
     const styles = getComputedStyle(document.documentElement);
     const read = (name: string, fallback: string) =>
       styles.getPropertyValue(name).trim() || fallback;
-    const upColor = `${read("--good", "#3ddc97")}55`;
-    const downColor = `${read("--bad", "#ff5a6a")}55`;
+    const upColor = read("--chart-volume-up", `${read("--good", "#3ddc97")}55`);
+    const downColor = read("--chart-volume-down", `${read("--bad", "#ff5a6a")}55`);
     const loop = createHistoryLoop({
       load: () => api.chart(TIMEFRAME, LIMIT, symbol),
       onLoading: () => undefined,

@@ -703,14 +703,14 @@ def test_seed_memory_from_the_0_3_9_report(store) -> None:
 def test_gate_bars_are_the_0_6_0_gate_baseline() -> None:
     bars = gate.GATE_BARS
     base = gate.GATE_BASELINE
-    assert bars["cagr7_min"] == pytest.approx(40.75)
-    assert bars["closed_dd_max"] == pytest.approx(15.90)
-    assert bars["marked_dd_max"] == pytest.approx(19.94)
+    assert bars["cagr7_min"] == pytest.approx(42.21)
+    assert bars["closed_dd_max"] == pytest.approx(14.86)
+    assert bars["marked_dd_max"] == pytest.approx(18.95)
     assert bars["min_trades"] == 300
-    assert bars["robust_net_min"] == pytest.approx(191811.24)
-    assert bars["fresh_net_min"] == pytest.approx(75428.63)
-    assert bars["fresh_closed_dd_max"] == pytest.approx(15.90)
-    assert bars["fresh_marked_dd_max"] == pytest.approx(23.08)
+    assert bars["robust_net_min"] == pytest.approx(209119.74)
+    assert bars["fresh_net_min"] == pytest.approx(84404.17)
+    assert bars["fresh_closed_dd_max"] == pytest.approx(14.86)
+    assert bars["fresh_marked_dd_max"] == pytest.approx(21.69)
     assert bars["engine_match_pct"] == pytest.approx(5.0)
     assert bars["mc_runs"] == 2000 and bars["mc_seed"] == 1
     assert bars["mc_chance_ruin_max"] == pytest.approx(0.05)
@@ -720,20 +720,21 @@ def test_gate_bars_are_the_0_6_0_gate_baseline() -> None:
     assert bars["wf_min_positive_folds"] == 4 and bars["wf_min_pf"] == pytest.approx(1.3)
     assert bars["dsr_min"] == pytest.approx(0.95)
     assert bars["bonferroni_alpha"] == pytest.approx(0.05)
-    assert base["trades"] == 742 and base["net"] == pytest.approx(248601.21)
-    assert base["cagr7"] == pytest.approx(40.75)
-    assert base["closed_dd"] == pytest.approx(15.90) and base["marked_dd"] == pytest.approx(19.94)
-    assert base["net_without_best"] == pytest.approx(191811.24)
-    assert base["fresh_trades"] == 437 and base["fresh_net"] == pytest.approx(75428.63)
-    assert base["fresh_closed_dd"] == pytest.approx(15.90) and base["fresh_marked_dd"] == pytest.approx(23.08)
-    assert base["daily_sharpe"] == pytest.approx(0.135009)
-    assert gate.PRIOR_TRIALS == 186
-    assert gate.BASELINE_DAILY_SHARPE == pytest.approx(0.135009, abs=1e-6)
+    assert base["trades"] == 706 and base["net"] == pytest.approx(269082.91)
+    assert base["cagr7"] == pytest.approx(42.21)
+    assert base["closed_dd"] == pytest.approx(14.86) and base["marked_dd"] == pytest.approx(18.95)
+    assert base["net_without_best"] == pytest.approx(209119.74)
+    assert base["fresh_trades"] == 425 and base["fresh_net"] == pytest.approx(84404.17)
+    assert base["fresh_closed_dd"] == pytest.approx(14.86) and base["fresh_marked_dd"] == pytest.approx(21.69)
+    assert base["daily_sharpe"] == pytest.approx(0.144497)
+    assert gate.PRIOR_TRIALS == 198
+    assert gate.BASELINE_DAILY_SHARPE == pytest.approx(0.144497, abs=1e-6)
     assert gate.BASE_PARAMS["channel"] == 30
     assert gate.BASE_PARAMS["trail_atr_k"] == 4.0
     assert gate.BASE_PARAMS["stop_atr"] == 3.0
     assert gate.BASE_PARAMS["excluded_entry_weekdays"] == [6]
     assert gate.BASE_PARAMS["chandelier_mode"] == "confirm"
+    assert gate.BASE_PARAMS["kst_mode"] == "confirm"
     assert gate.BASE_PARAMS["vol_percentile_max"] == pytest.approx(90.0)
     assert gate.ACTIVE == ("BTC", "ETH", "SOL", "XRP", "AVAX", "ETC", "FIL", "NEAR")
     assert len(gate.BASE_SYMBOLS) == 28 and len(gate.SYMBOLS) == 40

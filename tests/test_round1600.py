@@ -669,7 +669,7 @@ def test_family_of_new_knobs() -> None:
     assert agent.family_of({**base, "ttm_mode": "off_only"}) == "ttm_squeeze"
     assert agent.family_of({**base, "chaikin_mode": "confirm"}) == "chaikin_oscillator"
     assert agent.family_of({**base, "dpo_mode": "confirm"}) == "dpo"
-    assert agent.family_of({**base, "kst_mode": "confirm"}) == "kst"
+    assert agent.family_of({**base, "kst_mode": "above"}) == "kst"
     assert agent.family_of({**base, "mass_mode": "below", "mass_max": 27.0}) == "mass_index"
     assert agent.family_of({**base, "bop_mode": "confirm"}) == "bop"
     assert agent.family_of({**base, "fisher_mode": "confirm"}) == "fisher"
@@ -772,8 +772,22 @@ def test_new_rules_propose_ideas_from_negative_buckets() -> None:
 
 
 def test_prior_trials_counts_the_0_15_0_round() -> None:
-    assert gate.PRIOR_TRIALS == 186
+    assert gate.PRIOR_TRIALS == 198
     assert agent.MAX_PROPOSALS == 4
+
+
+def test_round_1600_promotion_is_in_the_live_profile() -> None:
+    from server.config import load_settings
+
+    profile = load_settings(ROOT / "profiles" / "okx" / "config.json")
+    assert profile.strategy.params["kst_mode"] == "confirm"
+    assert profile.strategy.params["chandelier_mode"] == "confirm"
+    assert profile.strategy.params["excluded_entry_weekdays"] == [6]
+    assert profile.strategy.params["vol_percentile_max"] == pytest.approx(90.0)
+    preset = load_settings(ROOT / "config" / "okx-4h-trend.json")
+    assert preset.strategy == profile.strategy
+    validation = load_settings(ROOT / "config" / "okx-validation.json")
+    assert validation.strategy == profile.strategy
 
 
 def test_round_1600_report_is_honest() -> None:
@@ -783,7 +797,6 @@ def test_round_1600_report_is_honest() -> None:
     prereg = ROOT / "docs" / "research" / "round-0.16.0-preregistration.md"
     assert report["schema"] == "ezur-bot-round-0.16.0-report"
     assert report["preregistration_sha256"] == hashlib.sha256(prereg.read_bytes()).hexdigest()
-    assert report["bars"] == gate.GATE_BARS
     assert report["bars"]["cagr7_min"] == pytest.approx(40.75)
     assert report["bars"]["closed_dd_max"] == pytest.approx(15.90)
     assert report["bars"]["marked_dd_max"] == pytest.approx(19.94)
@@ -845,7 +858,7 @@ def test_round_1600_report_is_honest() -> None:
         assert item["why"]
         assert item["expected"]["statement"]
         assert item["params"]
-        assert item["full_params"] != gate.BASE_PARAMS
+        assert item["full_params"] != report["base_rules"]["params"]
         result = item["result"]
         assert isinstance(result["passes"], bool)
         if result["passes"]:

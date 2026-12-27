@@ -4,6 +4,8 @@ import { EquityChart } from "../components/EquityChart";
 import { HoldTimeBands, type HoldBucket } from "../components/HoldTimeBands";
 import { HourWinRate } from "../components/HourWinRate";
 import { RecordHalves } from "../components/RecordHalves";
+import { YearBook } from "../components/YearBook";
+import { GainDistribution } from "../components/GainDistribution";
 import { RecoveryPanel } from "../components/RecoveryPanel";
 import { StreakPanel } from "../components/StreakPanel";
 import { MonteCarloPanel } from "../components/MonteCarloPanel";
@@ -70,12 +72,13 @@ export function bestSideText(view: BestSide | null): string | null {
   return `${sideLabel(view.side)} · profit factor ${factor} · ${view.trades} trades${net}`;
 }
 
-const TABS = ["summary", "performance", "review", "hold", "direction", "hour", "clock", "month"] as const;
+const TABS = ["summary", "performance", "year", "review", "hold", "direction", "hour", "clock", "month"] as const;
 type Tab = (typeof TABS)[number];
 
 const TAB_LABELS: Record<Tab, string> = {
   summary: "Summary",
   performance: "Performance",
+  year: "Year",
   review: "Review",
   hold: "Time in trade",
   direction: "Direction",
@@ -892,6 +895,11 @@ export function StatsPage() {
           </button>
         ))}
       </div>
+      <div className="button-row stats-actions" role="group" aria-label="Statistics export">
+        <button type="button" className="btn" data-stats-print onClick={() => window.print()}>
+          export PDF
+        </button>
+      </div>
       {typeof api.statsSummaryCsvUrl === "function" ? (
         <div className="button-row stats-actions" role="group" aria-label="Statistics export">
           <a
@@ -904,7 +912,7 @@ export function StatsPage() {
           </a>
         </div>
       ) : null}
-      {stats && (tab === "hour" || tab === "clock" || tab === "month" || tab === "performance") ? (
+      {stats && (tab === "hour" || tab === "clock" || tab === "month" || tab === "performance" || tab === "year") ? (
         <p className="muted small" data-hour-zone>
           {hourZoneNote(stats.timezone)}
         </p>
@@ -1002,6 +1010,16 @@ export function StatsPage() {
         </section>
       ) : null}
 
+      {tab === "performance" ? (
+        <GainDistribution
+          trades={trades}
+          loading={trades === null && !tradesError}
+          error={tradesError}
+        />
+      ) : null}
+      {tab === "year" ? (
+        <YearBook trades={trades} loading={trades === null && !tradesError} error={tradesError} />
+      ) : null}
       {tab === "performance" && stats ? <RDistribution closed={stats.closed} /> : null}
       {tab === "performance" && stats ? <Concentration closed={stats.closed} /> : null}
       {tab === "performance" ? (

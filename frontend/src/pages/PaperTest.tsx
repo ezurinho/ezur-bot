@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import { PaperEquityCurve, type EquitySeries } from "../components/PaperEquityCurve";
 import { useClock } from "../components/Sparkline";
+import { milestoneLine, paperMilestones } from "../paperMilestones";
 import {
   DEFAULT_PAPER_GOAL,
   paperGoalCloseExpectation,
@@ -315,6 +316,23 @@ export function PaperTestPage() {
         <p className="paper-test-summary" data-paper-test-summary>
           {summary}
         </p>
+        <p className="paper-test-milestone-line" data-paper-milestone-line>
+          {milestoneLine(goal)}
+        </p>
+        <ol className="paper-milestones" data-paper-milestones>
+          {paperMilestones(goal).map((item) => (
+            <li
+              key={item.key}
+              className={item.reached ? "paper-milestone reached" : "paper-milestone"}
+              data-paper-milestone={item.key}
+              data-reached={item.reached ? "yes" : "no"}
+            >
+              <span className="paper-milestone-dot" aria-hidden="true" />
+              <span className="paper-milestone-label">{item.label}</span>
+              <span className="paper-milestone-detail">{item.detail}</span>
+            </li>
+          ))}
+        </ol>
         {nextCheck ? (
           <p className="paper-test-next" data-paper-next-check>
             {nextCheck}

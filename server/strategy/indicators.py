@@ -1027,3 +1027,188 @@ def realized_volatility_pct(bars: list[Bar], days: int = 30) -> float | None:
     if variance <= 0:
         return None
     return math.sqrt(variance) * math.sqrt(365.0) * 100.0
+
+
+def hurst_exponent(closes: list[float], bars: int = 100) -> float | None:
+    """Hurst exponent from rescaled range analysis over the last ``bars`` returns.
+
+    Above 0.5 means the series is persistent (moves tend to continue), below
+    0.5 means it is anti-persistent (moves tend to fade). None when there is
+    not enough history or the range is flat.
+    """
+    if bars < 32 or len(closes) < bars + 1:
+        return None
+    window = closes[-(bars + 1) :]
+    returns: list[float] = []
+    for index in range(1, len(window)):
+        if window[index - 1] <= 0 or window[index] <= 0:
+            return None
+        returns.append(math.log(window[index] / window[index - 1]))
+    lags = sorted({max(4, bars // 8), max(4, bars // 4), max(4, bars // 2)})
+    xs: list[float] = []
+    ys: list[float] = []
+    for lag in lags:
+        chunks = len(returns) // lag
+        if chunks < 1:
+            continue
+        ratios: list[float] = []
+        for chunk in range(chunks):
+            piece = returns[chunk * lag : (chunk + 1) * lag]
+            mean = sum(piece) / lag
+            cumulative = 0.0
+            low = 0.0
+            high = 0.0
+            for value in piece:
+                cumulative += value - mean
+                low = min(low, cumulative)
+                high = max(high, cumulative)
+            spread = high - low
+            variance = sum((value - mean) ** 2 for value in piece) / lag
+            if variance <= 0 or spread <= 0:
+                continue
+            ratios.append(spread / math.sqrt(variance))
+        if not ratios:
+            continue
+        xs.append(math.log(lag))
+        ys.append(math.log(sum(ratios) / len(ratios)))
+    if len(xs) < 2:
+        return None
+    mean_x = sum(xs) / len(xs)
+    mean_y = sum(ys) / len(ys)
+    denominator = sum((value - mean_x) ** 2 for value in xs)
+    if denominator <= 0:
+        return None
+    slope = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys, strict=True)) / denominator
+    return max(0.0, min(1.0, slope))
+
+
+def shannon_entropy(closes: list[float], bars: int = 50, bins: int = 8) -> float | None:
+    """Normalized Shannon entropy (0..1) of the last ``bars`` log returns.
+
+    Low values mean the returns sit in a few bins (ordered move); high values
+    mean they spread across every bin (random noise).
+    """
+    if bars < 8 or bins < 2 or len(closes) < bars + 1:
+        return None
+    window = closes[-(bars + 1) :]
+    returns: list[float] = []
+    for index in range(1, len(window)):
+        if window[index - 1] <= 0 or window[index] <= 0:
+            return None
+        returns.append(math.log(window[index] / window[index - 1]))
+    low = min(returns)
+    high = max(returns)
+    if high <= low:
+        return None
+    counts = [0] * bins
+    width = (high - low) / bins
+    for value in returns:
+        slot = int((value - low) / width)
+        if slot >= bins:
+            slot = bins - 1
+        counts[slot] += 1
+    total = len(returns)
+    entropy = 0.0
+    for count in counts:
+        if count:
+            share = count / total
+            entropy -= share * math.log(share)
+    return entropy / math.log(bins)
+
+
+def garman_klass_volatility(bars: list[Bar], period: int = 20) -> float | None:
+    """Garman-Klass volatility in percent per bar over the last ``period`` bars."""
+    if period < 2 or len(bars) < period:
+        return None
+    factor = 2.0 * math.log(2.0) - 1.0
+    values: list[float] = []
+    for bar in bars[-period:]:
+        high = float(bar.h)
+        low = float(bar.l)
+        open_ = float(bar.o)
+        close = float(bar.c)
+        if high <= 0 or low <= 0 or open_ <= 0 or close <= 0 or high < low:
+            return None
+        range_log = math.log(high / low)
+        close_log = math.log(close / open_)
+        value = 0.5 * range_log * range_log - factor * close_log * close_log
+        values.append(max(0.0, value))
+    mean = sum(values) / len(values)
+    return math.sqrt(mean) * 100.0
+
+
+def relative_vigor_index(bars: list[Bar], period: int = 10) -> tuple[float, float] | None:
+    """Relative Vigor Index and its 4-bar weighted signal line."""
+    if period < 2 or len(bars) < period + 3:
+        return None
+    values: list[float] = []
+    for end in range(len(bars) - 4, len(bars)):
+        window = bars[end - period + 1 : end + 1]
+        numerator = sum(float(bar.c) - float(bar.o) for bar in window) / period
+        denominator = sum(float(bar.h) - float(bar.l) for bar in window) / period
+        if denominator <= 0:
+            return None
+        values.append(numerator / denominator)
+    signal = (values[0] + 2.0 * values[1] + 2.0 * values[2] + values[3]) / 6.0
+    return values[3], signal
+
+
+def center_of_gravity(closes: list[float], bars: int = 10) -> tuple[float, float] | None:
+    """Ehlers Center of Gravity oscillator and its 4-bar SMA signal line."""
+    if bars < 2 or len(closes) < bars + 3:
+        return None
+    values: list[float] = []
+    for end in range(len(closes) - 4, len(closes)):
+        window = closes[end - bars + 1 : end + 1]
+        total = sum(window)
+        if total <= 0:
+            return None
+        weighted = sum((index + 1) * window[bars - 1 - index] for index in range(bars))
+        values.append(-weighted / total)
+    signal = sum(values) / 4.0
+    return values[3], signal
+
+
+def stochastic_rsi(closes: list[float], bars: int = 14, smooth: int = 3) -> tuple[float, float] | None:
+    """Stochastic RSI %K and %D (0..100)."""
+    if bars < 2 or smooth < 1 or len(closes) < bars * 3 + smooth * 2 - 1:
+        return None
+    span = bars + smooth * 2
+    window = closes[-(span + 2 * bars - 1) :]
+    series = rsi_series(window, bars)
+    stoch: list[float] = []
+    for end in range(len(window) - span, len(window)):
+        piece = series[end - bars + 1 : end + 1]
+        if any(value is None for value in piece):
+            return None
+        low = min(piece)  # type: ignore[type-var]
+        high = max(piece)  # type: ignore[type-var]
+        current = series[end]
+        if current is None:
+            return None
+        if high <= low:
+            stoch.append(50.0)
+        else:
+            stoch.append((current - low) / (high - low) * 100.0)
+    if len(stoch) < smooth * 2:
+        return None
+    k_values: list[float] = []
+    for end in range(smooth - 1, len(stoch)):
+        k_values.append(sum(stoch[end - smooth + 1 : end + 1]) / smooth)
+    if len(k_values) < smooth:
+        return None
+    k = k_values[-1]
+    d = sum(k_values[-smooth:]) / smooth
+    return k, d
+
+
+def zscore(closes: list[float], bars: int = 50) -> float | None:
+    """Z-score of the last close against its ``bars`` SMA and standard deviation."""
+    if bars < 2 or len(closes) < bars:
+        return None
+    window = closes[-bars:]
+    mean = sum(window) / bars
+    variance = sum((value - mean) ** 2 for value in window) / bars
+    if variance <= 0:
+        return None
+    return (window[-1] - mean) / math.sqrt(variance)

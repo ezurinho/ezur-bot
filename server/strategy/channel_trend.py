@@ -56,6 +56,7 @@ from .indicators import (
     balance_of_power,
     bollinger_percent_b,
     cci,
+    center_of_gravity,
     chaikin_money_flow,
     chaikin_oscillator,
     chandelier_direction,
@@ -66,7 +67,9 @@ from .indicators import (
     efficiency_ratio,
     elder_force_index,
     fisher_transform,
+    garman_klass_volatility,
     high_distance_pct,
+    hurst_exponent,
     highest,
     ichimoku_cloud_state,
     keltner_percent,
@@ -84,11 +87,14 @@ from .indicators import (
     rate_of_change,
     realized_skewness,
     realized_volatility_pct,
+    relative_vigor_index,
     return_autocorrelation,
     rsi,
     rsi_divergence,
+    shannon_entropy,
     sma,
     stochastic_kd,
+    stochastic_rsi,
     supertrend_direction,
     trix,
     ttm_squeeze,
@@ -97,6 +103,7 @@ from .indicators import (
     vortex,
     vwap_distance_pct,
     williams_r,
+    zscore,
 )
 from .regime import (
     VOL_WARMUP_DAYS,
@@ -1019,6 +1026,126 @@ class ChannelTrendParams(BaseModel):
     )
     autocorr_mode: Literal["off", "above", "below"] = Field(
         default="off", description="Return autocorrelation filter: above the threshold or below it"
+    )
+    hurst_bars: int = Field(default=100, ge=32, le=400, description="Hurst exponent bars")
+    hurst_min: float = Field(
+        default=0.5, ge=0.0, le=1.0, description="Hurst exponent threshold for the hurst_mode filter"
+    )
+    hurst_max: float = Field(
+        default=0.5, ge=0.0, le=1.0, description="Hurst exponent cap for the hurst_mode filter"
+    )
+    hurst_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Hurst exponent filter: above the threshold, below the cap, confirm a persistent tape, or off",
+    )
+    entropy_bars: int = Field(default=50, ge=8, le=400, description="Return entropy bars")
+    entropy_min: float = Field(
+        default=0.0, ge=0.0, le=1.0, description="Return entropy floor for the entropy_mode filter"
+    )
+    entropy_max: float = Field(
+        default=0.9, ge=0.0, le=1.0, description="Return entropy cap for the entropy_mode filter"
+    )
+    entropy_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Return entropy filter: above the floor, below the cap, confirm an ordered tape, or off",
+    )
+    gk_bars: int = Field(default=20, ge=2, le=200, description="Garman-Klass volatility bars")
+    gk_min: float = Field(
+        default=0.0, ge=0.0, le=100.0, description="Garman-Klass volatility floor in percent for the gk_mode filter"
+    )
+    gk_max: float = Field(
+        default=100.0, ge=0.0, le=100.0, description="Garman-Klass volatility cap in percent for the gk_mode filter"
+    )
+    gk_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Garman-Klass volatility filter: above the floor or below the cap"
+    )
+    rvi_bars: int = Field(default=10, ge=2, le=100, description="Relative Vigor Index bars")
+    rvi_min: float = Field(
+        default=0.0, ge=-1.0, le=1.0, description="Relative Vigor Index threshold for the rvi_mode filter"
+    )
+    rvi_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Relative Vigor Index filter: above the threshold, below it, confirm the trade side, or off",
+    )
+    cog_bars: int = Field(default=10, ge=2, le=100, description="Center of Gravity bars")
+    cog_min: float = Field(
+        default=-5.0, ge=-100.0, le=0.0, description="Center of Gravity floor for the cog_mode filter"
+    )
+    cog_max: float = Field(
+        default=-5.0, ge=-100.0, le=0.0, description="Center of Gravity cap for the cog_mode filter"
+    )
+    cog_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Center of Gravity filter: above the floor, below the cap, confirm the trade side, or off",
+    )
+    stochrsi_bars: int = Field(default=14, ge=2, le=100, description="Stochastic RSI bars")
+    stochrsi_min: float = Field(
+        default=20.0, ge=0.0, le=100.0, description="Stochastic RSI floor for the stochrsi_mode filter"
+    )
+    stochrsi_max: float = Field(
+        default=80.0, ge=0.0, le=100.0, description="Stochastic RSI cap for the stochrsi_mode filter"
+    )
+    stochrsi_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Stochastic RSI filter: above the floor, below the cap, confirm the trade side, or off",
+    )
+    zscore_bars: int = Field(default=50, ge=2, le=400, description="Z-score bars")
+    zscore_min: float = Field(
+        default=0.0, ge=-10.0, le=10.0, description="Z-score floor for the zscore_mode filter"
+    )
+    zscore_max: float = Field(
+        default=0.0, ge=-10.0, le=10.0, description="Z-score cap for the zscore_mode filter"
+    )
+    zscore_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Z-score filter: above the floor, below the cap, confirm the trade side, or off",
+    )
+    hyg_days: int = Field(default=50, ge=5, le=400, description="SMA days of the high yield credit ETF")
+    hyg_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="HYG against its SMA filter")
+    slv_days: int = Field(default=50, ge=5, le=400, description="SMA days of the silver ETF")
+    slv_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="SLV against its SMA filter")
+    smh_days: int = Field(default=50, ge=5, le=400, description="SMA days of the semiconductor ETF")
+    smh_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="SMH against its SMA filter")
+    usdjpy_days: int = Field(default=50, ge=5, le=400, description="SMA days of the dollar-yen pair")
+    usdjpy_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="USDJPY against its SMA filter")
+    vxn_min: float = Field(
+        default=1.0, ge=0.5, le=2.0, description="VXN/VIX ratio threshold for the vxn_mode filter"
+    )
+    vxn_mode: Literal["off", "above", "below"] = Field(
+        default="off",
+        description="VXN/VIX ratio filter: skip when the tech implied volatility ratio is above or below the threshold",
     )
 
     @field_validator("excluded_weekdays", "excluded_entry_weekdays", "entry_weekdays")
@@ -2191,6 +2318,149 @@ class ChannelTrendStrategy(BaseStrategy):
                 elif p.autocorr_mode == "below" and value > p.autocorr_min:
                     blocked = f"Return autocorrelation {value:.2f} above {p.autocorr_min:g}"
                     side = None
+        if side is not None and p.hurst_mode != "off":
+            value = hurst_exponent(closes, p.hurst_bars)
+            if value is not None:
+                if p.hurst_mode == "above" and value < p.hurst_min:
+                    blocked = f"Hurst exponent {value:.2f} below {p.hurst_min:g}"
+                    side = None
+                elif p.hurst_mode == "below" and value > p.hurst_max:
+                    blocked = f"Hurst exponent {value:.2f} above {p.hurst_max:g}"
+                    side = None
+                elif p.hurst_mode == "confirm" and value < p.hurst_min:
+                    blocked = f"Hurst exponent {value:.2f} below {p.hurst_min:g} (not persistent)"
+                    side = None
+        if side is not None and p.entropy_mode != "off":
+            value = shannon_entropy(closes, p.entropy_bars, 8)
+            if value is not None:
+                if p.entropy_mode == "above" and value < p.entropy_min:
+                    blocked = f"Return entropy {value:.2f} below {p.entropy_min:g}"
+                    side = None
+                elif p.entropy_mode == "below" and value > p.entropy_max:
+                    blocked = f"Return entropy {value:.2f} above {p.entropy_max:g}"
+                    side = None
+                elif p.entropy_mode == "confirm" and value > p.entropy_max:
+                    blocked = f"Return entropy {value:.2f} above {p.entropy_max:g} (noisy tape)"
+                    side = None
+        if side is not None and p.gk_mode != "off":
+            value = garman_klass_volatility(bars, p.gk_bars)
+            if value is not None:
+                if p.gk_mode == "above" and value < p.gk_min:
+                    blocked = f"Garman-Klass volatility {value:.2f}% below {p.gk_min:g}%"
+                    side = None
+                elif p.gk_mode == "below" and value > p.gk_max:
+                    blocked = f"Garman-Klass volatility {value:.2f}% above {p.gk_max:g}%"
+                    side = None
+        if side is not None and p.rvi_mode != "off":
+            values = relative_vigor_index(bars, p.rvi_bars)
+            if values is not None:
+                rvi_line, signal_line = values
+                if p.rvi_mode == "above" and rvi_line < p.rvi_min:
+                    blocked = f"Relative Vigor Index {rvi_line:.3f} below {p.rvi_min:g}"
+                    side = None
+                elif p.rvi_mode == "below" and rvi_line > p.rvi_min:
+                    blocked = f"Relative Vigor Index {rvi_line:.3f} above {p.rvi_min:g}"
+                    side = None
+                elif p.rvi_mode == "confirm":
+                    if side == "long" and rvi_line <= signal_line:
+                        blocked = f"Relative Vigor Index {rvi_line:.3f} below its signal {signal_line:.3f} against the long"
+                        side = None
+                    elif side == "short" and rvi_line >= signal_line:
+                        blocked = f"Relative Vigor Index {rvi_line:.3f} above its signal {signal_line:.3f} against the short"
+                        side = None
+        if side is not None and p.cog_mode != "off":
+            values = center_of_gravity(closes, p.cog_bars)
+            if values is not None:
+                cog_line, signal_line = values
+                if p.cog_mode == "above" and cog_line < p.cog_min:
+                    blocked = f"Center of Gravity {cog_line:.2f} below {p.cog_min:g}"
+                    side = None
+                elif p.cog_mode == "below" and cog_line > p.cog_max:
+                    blocked = f"Center of Gravity {cog_line:.2f} above {p.cog_max:g}"
+                    side = None
+                elif p.cog_mode == "confirm":
+                    if side == "long" and cog_line <= signal_line:
+                        blocked = f"Center of Gravity {cog_line:.2f} below its signal {signal_line:.2f} against the long"
+                        side = None
+                    elif side == "short" and cog_line >= signal_line:
+                        blocked = f"Center of Gravity {cog_line:.2f} above its signal {signal_line:.2f} against the short"
+                        side = None
+        if side is not None and p.stochrsi_mode != "off":
+            values = stochastic_rsi(closes, p.stochrsi_bars, 3)
+            if values is not None:
+                k_line, d_line = values
+                if p.stochrsi_mode == "above" and k_line < p.stochrsi_min:
+                    blocked = f"Stochastic RSI {k_line:.1f} below {p.stochrsi_min:g}"
+                    side = None
+                elif p.stochrsi_mode == "below" and k_line > p.stochrsi_max:
+                    blocked = f"Stochastic RSI {k_line:.1f} above {p.stochrsi_max:g}"
+                    side = None
+                elif p.stochrsi_mode == "confirm":
+                    if side == "long" and k_line <= d_line:
+                        blocked = f"Stochastic RSI {k_line:.1f} below its signal {d_line:.1f} against the long"
+                        side = None
+                    elif side == "short" and k_line >= d_line:
+                        blocked = f"Stochastic RSI {k_line:.1f} above its signal {d_line:.1f} against the short"
+                        side = None
+        if side is not None and p.zscore_mode != "off":
+            value = zscore(closes, p.zscore_bars)
+            if value is not None:
+                if p.zscore_mode == "above" and value < p.zscore_min:
+                    blocked = f"Z-score {value:.2f} below {p.zscore_min:g}"
+                    side = None
+                elif p.zscore_mode == "below" and value > p.zscore_max:
+                    blocked = f"Z-score {value:.2f} above {p.zscore_max:g}"
+                    side = None
+                elif p.zscore_mode == "confirm":
+                    if side == "long" and value <= 0:
+                        blocked = f"Z-score {value:.2f} below 0 against the long"
+                        side = None
+                    elif side == "short" and value >= 0:
+                        blocked = f"Z-score {value:.2f} above 0 against the short"
+                        side = None
+        if side is not None and p.hyg_mode != "off":
+            regime = dxy_regime(macro.get("HYG"), last.t, p.hyg_days)
+            if regime is not None:
+                scope, want = p.hyg_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"HYG {regime} its SMA({p.hyg_days})"
+                    side = None
+        if side is not None and p.slv_mode != "off":
+            regime = dxy_regime(macro.get("SLV"), last.t, p.slv_days)
+            if regime is not None:
+                scope, want = p.slv_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"SLV {regime} its SMA({p.slv_days})"
+                    side = None
+        if side is not None and p.smh_mode != "off":
+            regime = dxy_regime(macro.get("SMH"), last.t, p.smh_days)
+            if regime is not None:
+                scope, want = p.smh_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"SMH {regime} its SMA({p.smh_days})"
+                    side = None
+        if side is not None and p.usdjpy_mode != "off":
+            regime = dxy_regime(macro.get("USDJPY"), last.t, p.usdjpy_days)
+            if regime is not None:
+                scope, want = p.usdjpy_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"USDJPY {regime} its SMA({p.usdjpy_days})"
+                    side = None
+        if side is not None and p.vxn_mode != "off":
+            vix = value_at(macro.get("VIX"), last.t)
+            vxn = value_at(macro.get("VXN"), last.t)
+            if vix is not None and vxn is not None and vix > 0:
+                ratio = vxn / vix
+                if p.vxn_mode == "above" and ratio <= p.vxn_min:
+                    blocked = f"VXN/VIX ratio {ratio:.2f} below {p.vxn_min:g}"
+                    side = None
+                elif p.vxn_mode == "below" and ratio >= p.vxn_min:
+                    blocked = f"VXN/VIX ratio {ratio:.2f} above {p.vxn_min:g}"
+                    side = None
 
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
@@ -2382,6 +2652,13 @@ def _extra_bars(p: ChannelTrendParams) -> int:
     pvt = p.pvt_bars + 2 if p.pvt_mode != "off" else 0
     skew = p.realized_skew_bars + 2 if p.realized_skew_mode != "off" else 0
     vrp = p.vrp_days * 6 + 2 if p.vrp_mode != "off" else 0
+    hurst = p.hurst_bars + 2 if p.hurst_mode != "off" else 0
+    entropy = p.entropy_bars + 2 if p.entropy_mode != "off" else 0
+    gk = p.gk_bars + 1 if p.gk_mode != "off" else 0
+    rvi = p.rvi_bars + 4 if p.rvi_mode != "off" else 0
+    cog = p.cog_bars + 4 if p.cog_mode != "off" else 0
+    stochrsi = p.stochrsi_bars * 3 + 6 if p.stochrsi_mode != "off" else 0
+    zscore_bars = p.zscore_bars + 1 if p.zscore_mode != "off" else 0
     autocorr = p.autocorr_bars + 3 if p.autocorr_mode != "off" else 0
     return max(
         squeeze,
@@ -2432,6 +2709,13 @@ def _extra_bars(p: ChannelTrendParams) -> int:
         skew,
         vrp,
         autocorr,
+        hurst,
+        entropy,
+        gk,
+        rvi,
+        cog,
+        stochrsi,
+        zscore_bars,
     )
 
 
@@ -2692,6 +2976,30 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"TLT {p.tlt_mode.replace('_', ' ')} SMA({p.tlt_days})")
     if p.autocorr_mode != "off":
         parts.append(f"Return autocorrelation {p.autocorr_mode} {p.autocorr_min:g} ({p.autocorr_bars})")
+    if p.hurst_mode != "off":
+        parts.append(f"Hurst exponent {p.hurst_mode} {p.hurst_min:g}-{p.hurst_max:g} ({p.hurst_bars})")
+    if p.entropy_mode != "off":
+        parts.append(f"Return entropy {p.entropy_mode} {p.entropy_min:g}-{p.entropy_max:g} ({p.entropy_bars})")
+    if p.gk_mode != "off":
+        parts.append(f"Garman-Klass volatility {p.gk_mode} {p.gk_min:g}-{p.gk_max:g}% ({p.gk_bars})")
+    if p.rvi_mode != "off":
+        parts.append(f"Relative Vigor Index {p.rvi_mode} {p.rvi_min:g} ({p.rvi_bars})")
+    if p.cog_mode != "off":
+        parts.append(f"Center of Gravity {p.cog_mode} {p.cog_min:g}-{p.cog_max:g} ({p.cog_bars})")
+    if p.stochrsi_mode != "off":
+        parts.append(f"Stochastic RSI {p.stochrsi_mode} {p.stochrsi_min:g}-{p.stochrsi_max:g} ({p.stochrsi_bars})")
+    if p.zscore_mode != "off":
+        parts.append(f"Z-score {p.zscore_mode} {p.zscore_min:g}-{p.zscore_max:g} ({p.zscore_bars})")
+    if p.hyg_mode != "off":
+        parts.append(f"HYG {p.hyg_mode.replace('_', ' ')} SMA({p.hyg_days})")
+    if p.slv_mode != "off":
+        parts.append(f"SLV {p.slv_mode.replace('_', ' ')} SMA({p.slv_days})")
+    if p.smh_mode != "off":
+        parts.append(f"SMH {p.smh_mode.replace('_', ' ')} SMA({p.smh_days})")
+    if p.usdjpy_mode != "off":
+        parts.append(f"USDJPY {p.usdjpy_mode.replace('_', ' ')} SMA({p.usdjpy_days})")
+    if p.vxn_mode != "off":
+        parts.append(f"VXN/VIX {p.vxn_mode} {p.vxn_min:g}")
     return " + " + " + ".join(parts) if parts else ""
 
 

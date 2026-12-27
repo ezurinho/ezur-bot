@@ -45,6 +45,7 @@ DATAS = [
     (str(ROOT / "docs" / "research" / "round-0.14.0-report.json"), "docs/research"),
     (str(ROOT / "docs" / "research" / "round-0.15.0-report.json"), "docs/research"),
     (str(ROOT / "docs" / "research" / "round-0.16.0-report.json"), "docs/research"),
+    (str(ROOT / "docs" / "research" / "round-0.17.0-report.json"), "docs/research"),
     # Macro and flow series for the strategy filters (SPX, DXY, stablecoins,
     # ETF flows, BTC open interest, VIX, 10-year yield, gold, BTC basis, taker
     # flow, top trader ratio, DVOL, yield curve, credit, copper/gold, WTI oil,
@@ -77,6 +78,11 @@ DATAS = [
     (str(ROOT / "data" / "macro" / "VIX9D_1d.csv"), "data/macro"),
     (str(ROOT / "data" / "macro" / "VVIX_1d.csv"), "data/macro"),
     (str(ROOT / "data" / "macro" / "TLT_1d.csv"), "data/macro"),
+    (str(ROOT / "data" / "macro" / "HYG_1d.csv"), "data/macro"),
+    (str(ROOT / "data" / "macro" / "SLV_1d.csv"), "data/macro"),
+    (str(ROOT / "data" / "macro" / "SMH_1d.csv"), "data/macro"),
+    (str(ROOT / "data" / "macro" / "USDJPY_1d.csv"), "data/macro"),
+    (str(ROOT / "data" / "macro" / "VXN_1d.csv"), "data/macro"),
     (str(ROOT / "config" / "gates.json"), "config"),
     (str(ROOT / "data" / "BTC_1m.csv"), "data"),
     # The annual backtest reads the swap 4h history bundled with the app: BTC

@@ -1,0 +1,10 @@
+{
+  "bytes": 42732,
+  "fetched_utc": "2026-12-27T00:17:35+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-hyg.v1",
+  "sha256": "7ef4bfc3e0fb06ad00c758c74b6b0ccd566fc7685d2ad52dfdac8fda712fea9b",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/HYG"
+}

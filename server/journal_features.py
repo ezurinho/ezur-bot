@@ -55,6 +55,7 @@ from .strategy.indicators import (
     balance_of_power,
     bollinger_percent_b,
     cci,
+    center_of_gravity,
     chaikin_money_flow,
     chaikin_oscillator,
     chandelier_direction,
@@ -65,7 +66,9 @@ from .strategy.indicators import (
     efficiency_ratio,
     elder_force_index,
     fisher_transform,
+    garman_klass_volatility,
     high_distance_pct,
+    hurst_exponent,
     highest,
     ichimoku_cloud_state,
     keltner_percent,
@@ -83,11 +86,14 @@ from .strategy.indicators import (
     rate_of_change,
     realized_skewness,
     realized_volatility_pct,
+    relative_vigor_index,
     return_autocorrelation,
     rsi,
     rsi_divergence,
+    shannon_entropy,
     sma,
     stochastic_kd,
+    stochastic_rsi,
     supertrend_direction,
     trix,
     ttm_squeeze,
@@ -96,6 +102,7 @@ from .strategy.indicators import (
     vortex,
     vwap_distance_pct,
     williams_r,
+    zscore,
 )
 from .strategy.regime import ethbtc_regime, market_breadth_pct
 
@@ -321,6 +328,16 @@ def indicator_snapshot(
         "pvt": None,
         "realized_skew": None,
         "autocorr": None,
+        "hurst": None,
+        "entropy": None,
+        "gk_vol": None,
+        "rvi": None,
+        "rvi_signal": None,
+        "cog": None,
+        "cog_signal": None,
+        "stochrsi_k": None,
+        "stochrsi_d": None,
+        "zscore": None,
     }
     if not window:
         return empty
@@ -418,6 +435,13 @@ def indicator_snapshot(
     pvt_value = price_volume_trend(window, 20)
     skew_value = realized_skewness(window, 20)
     autocorr_value = return_autocorrelation(window, 20)
+    hurst_value = hurst_exponent(closes, 100)
+    entropy_value = shannon_entropy(closes, 50, 8)
+    gk_value = garman_klass_volatility(window, 20)
+    rvi_values = relative_vigor_index(window, 10)
+    cog_values = center_of_gravity(closes, 10)
+    stochrsi_values = stochastic_rsi(closes, 14, 3)
+    zscore_value = zscore(closes, 50)
     return {
         "atr_pct": _round(atr_pct, 3),
         "adx": _round(adx_value, 2),
@@ -475,6 +499,16 @@ def indicator_snapshot(
         "pvt": _round(pvt_value, 2),
         "realized_skew": _round(skew_value, 3),
         "autocorr": _round(autocorr_value, 3),
+        "hurst": _round(hurst_value, 3),
+        "entropy": _round(entropy_value, 3),
+        "gk_vol": _round(gk_value, 3),
+        "rvi": _round(rvi_values[0], 3) if rvi_values else None,
+        "rvi_signal": _round(rvi_values[1], 3) if rvi_values else None,
+        "cog": _round(cog_values[0], 2) if cog_values else None,
+        "cog_signal": _round(cog_values[1], 2) if cog_values else None,
+        "stochrsi_k": _round(stochrsi_values[0], 1) if stochrsi_values else None,
+        "stochrsi_d": _round(stochrsi_values[1], 1) if stochrsi_values else None,
+        "zscore": _round(zscore_value, 2),
     }
 
 
@@ -715,6 +749,12 @@ def closed_features(
     realized_vol = realized_volatility_pct(_slice(bars, opened), 30) if opened is not None else None
     vrp = dvol - realized_vol if dvol is not None and realized_vol is not None else None
     tlt_trend = dxy_regime(macro_map.get("TLT"), opened, 50) if opened is not None else None
+    hyg_trend = dxy_regime(macro_map.get("HYG"), opened, 50) if opened is not None else None
+    slv_trend = dxy_regime(macro_map.get("SLV"), opened, 50) if opened is not None else None
+    smh_trend = dxy_regime(macro_map.get("SMH"), opened, 50) if opened is not None else None
+    usdjpy_trend = dxy_regime(macro_map.get("USDJPY"), opened, 50) if opened is not None else None
+    vxn = value_at(macro_map.get("VXN"), opened) if opened is not None else None
+    vxn_ratio = vxn / vix if vix is not None and vxn is not None and vix > 0 else None
     return {
         "schema": FEATURE_SCHEMA,
         "kind": "closed",
@@ -781,6 +821,11 @@ def closed_features(
         "vvix_trend": vvix_trend,
         "vrp": _round(_finite(vrp), 2),
         "tlt_trend": tlt_trend,
+        "hyg_trend": hyg_trend,
+        "slv_trend": slv_trend,
+        "smh_trend": smh_trend,
+        "usdjpy_trend": usdjpy_trend,
+        "vxn_ratio": _round(_finite(vxn_ratio), 3),
         **regime,
         **breadth,
         "tags": [str(tag) for tag in (tags or [])],
@@ -819,6 +864,30 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_tlt"
     if "return autocorrelation" in text:
         return "strategy_filter_autocorr"
+    if "hurst" in text:
+        return "strategy_filter_hurst"
+    if "entropy" in text:
+        return "strategy_filter_entropy"
+    if "garman" in text:
+        return "strategy_filter_gk"
+    if "relative vigor" in text:
+        return "strategy_filter_rvi"
+    if "center of gravity" in text:
+        return "strategy_filter_cog"
+    if "stochastic rsi" in text:
+        return "strategy_filter_stochrsi"
+    if "z-score" in text:
+        return "strategy_filter_zscore"
+    if "hyg " in text:
+        return "strategy_filter_hyg"
+    if "slv " in text:
+        return "strategy_filter_slv"
+    if "smh " in text:
+        return "strategy_filter_smh"
+    if "usdjpy " in text:
+        return "strategy_filter_usdjpy"
+    if "vxn/vix" in text:
+        return "strategy_filter_vxn"
     if "adx" in text:
         return "strategy_filter_adx"
     if "divergence" in text:

@@ -1,0 +1,10 @@
+{
+  "bytes": 44225,
+  "fetched_utc": "2026-12-27T00:17:35+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-smh.v1",
+  "sha256": "3c9cd32c3a9ac30df0d06f331cb343d7bc4523e529e734f95e9996366c7b947b",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/SMH"
+}

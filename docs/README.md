@@ -2,6 +2,7 @@
 
 - [ADR-0.2-MANIFIESTO.md](ADR-0.2-MANIFIESTO.md) - Historical dataset manifest (ADR 0.2)
 - [API.md](API.md) - API
+- [INDICATORS.md](INDICATORS.md) - Strategy knobs: every parameter the strategy accepts, grouped by family
 - [ARCHIVO-H1.md](ARCHIVO-H1.md) - H1 file — BTC spot 1 h trend
 - [ARCHIVO-H10.md](ARCHIVO-H10.md) - File H10 — cross-sectional carry on the long stretch
 - [ARCHIVO-H2.md](ARCHIVO-H2.md) - H2 file — BTC funding carry (delta-neutral)
@@ -217,6 +218,10 @@
 - [round-0.16.0-report.json](research/round-0.16.0-report.json) - Round 0.16.0 report: raw numbers for the agent proposals, the new family probes, the gate baseline and the decision
 - [round-0.16.0-strategy.md](research/round-0.16.0-strategy.md) - Round 0.16.0 strategy note: the native research agent on the 0.6.0 baseline with new families
 - [round-0.16.0.md](research/round-0.16.0.md) - Round 0.16.0: new families (TTM squeeze, Chaikin oscillator, Detrended price oscillator, Know Sure Thing, Mass index, Balance of Power, Fisher transform, Price Volume Trend, realized skewness, variance risk premium, TLT, return autocorrelation), position toggle and Full chart link, Night Tape polish
+- [round-0.17.0-preregistration.md](research/round-0.17.0-preregistration.md) - Round 0.17.0 pre-registration: the native research agent on the 0.6.0 baseline with new families (Hurst exponent, return entropy, Garman-Klass volatility, Relative Vigor Index, Center of Gravity, Stochastic RSI, z-score, HYG, SLV, SMH, USDJPY, VXN/VIX)
+- [round-0.17.0-report.json](research/round-0.17.0-report.json) - Round 0.17.0 report: raw numbers for the agent proposals, the new family probes, the gate baseline and the decision
+- [round-0.17.0-strategy.md](research/round-0.17.0-strategy.md) - Round 0.17.0 strategy note: the native research agent on the 0.6.0 baseline with new families
+- [round-0.17.0.md](research/round-0.17.0.md) - Round 0.17.0: new families (Hurst exponent, return entropy, Garman-Klass volatility, Relative Vigor Index, Center of Gravity, Stochastic RSI, z-score, HYG, SLV, SMH, USDJPY, VXN/VIX), chart position polish and colors
 - [round-0.3.8-preregistration.md](research/round-0.3.8-preregistration.md) - Round 0.3.8 pre-registration: day-of-week entry filters, near-miss refinements and return ideas
 - [round-0.3.8-report.json](research/round-0.3.8-report.json) - Round 0.3.8 report: raw numbers for every day filter, refinement and combination variant
 - [round-0.3.8-strategy.md](research/round-0.3.8-strategy.md) - Round 0.3.8 strategy research: day-of-week entry filters, near-miss refinements and return ideas

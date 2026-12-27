@@ -1,0 +1,10 @@
+{
+  "bytes": 42735,
+  "fetched_utc": "2026-12-27T00:17:35+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-slv.v1",
+  "sha256": "1adb9e05288d5869f80bf3a0ef8623fafc01f086435e75b818e6cabc89e8f9be",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/SLV"
+}
