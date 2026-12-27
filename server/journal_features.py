@@ -1012,7 +1012,7 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_t3"
     if "linear regression" in text:
         return "strategy_filter_linreg"
-    if "bar range" in text:
+    if text.startswith("bar range"):
         return "strategy_filter_range"
     if "xlf " in text:
         return "strategy_filter_xlf"
