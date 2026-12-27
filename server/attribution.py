@@ -576,7 +576,19 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
     ("lqd_bucket", "LQD vs SMA50", lambda f: _text(f.get("lqd_trend"))),
     ("gvz_bucket", "GVZ vs SMA50", lambda f: _text(f.get("gvz_trend"))),
     ("ewj_bucket", "EWJ vs SMA50", lambda f: _text(f.get("ewj_trend"))),
-    ("xlp_bucket", "USDCAD vs SMA50", lambda f: _text(f.get("xlp_trend"))),
+    ("xlp_bucket", "XLP vs SMA50", lambda f: _text(f.get("xlp_trend"))),
+    ("hma_bucket", "HMA slope", lambda f: _sign_bucket(f.get("hma_slope"))),
+    ("alma_bucket", "ALMA slope", lambda f: _sign_bucket(f.get("alma_slope"))),
+    ("cmo_bucket", "Chande Momentum Oscillator", lambda f: _bucket(f.get("cmo"), (-50.0, 50.0), ("low", "mid", "high"))),
+    ("yz_bucket", "Yang-Zhang vol ratio", lambda f: _bucket(f.get("yz_ratio"), (0.9, 1.1), ("low", "mid", "high"))),
+    ("variance_ratio_bucket", "Variance ratio", lambda f: _bucket(f.get("variance_ratio"), (0.8, 1.2), ("low", "mid", "high"))),
+    ("mcginley_bucket", "McGinley slope", lambda f: _sign_bucket(f.get("mcginley_slope"))),
+    ("cyclicals_bucket", "Cyclicals vs defensives", lambda f: _text(f.get("cyclicals_trend"))),
+    ("energy_health_bucket", "Energy vs health", lambda f: _text(f.get("energy_health_trend"))),
+    ("breakeven_bucket", "Inflation breakeven", lambda f: _text(f.get("breakeven_trend"))),
+    ("gdx_bucket", "GDX vs SMA50", lambda f: _text(f.get("gdx_trend"))),
+    ("ewg_bucket", "EWG vs SMA50", lambda f: _text(f.get("ewg_trend"))),
+    ("turn_of_month_bucket", "Turn of month", lambda f: "in" if f.get("turn_of_month") == 1 else ("out" if f.get("turn_of_month") == 0 else "unknown")),
 )
 
 SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (

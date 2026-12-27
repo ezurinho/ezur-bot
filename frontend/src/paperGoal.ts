@@ -917,3 +917,89 @@ export function paperGoalSummaryText(
   lines.push("Paper money only. Not a promise.");
   return lines.join("\n");
 }
+
+/** The paper test pace from the 7-year backtest: about 2.5 closed trades a week. */
+export const PAPER_TEST_BACKTEST_TRADES_PER_WEEK = 2.5;
+
+/**
+ * Days left to reach the trade target: the server's eta_days when there is a
+ * pace, else the pace so far, else the 7-year backtest pace (2.5 trades a
+ * week). 0 once the test is full.
+ */
+export function paperGoalEtaDays(goal: PaperGoalInfo, _nowMs?: number): number {
+  const target = Math.max(1, Math.round(goal.target_trades));
+  const trades = Math.max(0, goal.trades);
+  const toGo = Math.max(0, target - trades);
+  if (toGo <= 0 || goal.reached || goal.status === "passed") return 0;
+  if (typeof goal.eta_days === "number" && Number.isFinite(goal.eta_days) && goal.eta_days >= 0) {
+    return Math.round(goal.eta_days);
+  }
+  if (trades > 0) {
+    const pace =
+      typeof goal.trades_per_day === "number" &&
+      Number.isFinite(goal.trades_per_day) &&
+      goal.trades_per_day > 0
+        ? goal.trades_per_day
+        : null;
+    if (pace !== null) return Math.ceil(toGo / pace);
+  }
+  return Math.ceil((toGo / PAPER_TEST_BACKTEST_TRADES_PER_WEEK) * 7);
+}
+
+/** One line: how many days the paper test still needs, and at which pace. */
+export function paperGoalEtaLine(goal: PaperGoalInfo, nowMs?: number): string {
+  const days = paperGoalEtaDays(goal, nowMs);
+  if (days <= 0) return "All trades closed.";
+  const word = days === 1 ? "day" : "days";
+  const atThisPace =
+    goal.trades > 0 &&
+    ((typeof goal.eta_days === "number" && Number.isFinite(goal.eta_days)) ||
+      (typeof goal.trades_per_day === "number" &&
+        Number.isFinite(goal.trades_per_day) &&
+        goal.trades_per_day > 0));
+  if (atThisPace) return `About ${days} ${word} to go at this pace.`;
+  return `About ${days} ${word} to go at the backtest pace (about 2.5 trades a week).`;
+}
+
+export interface PaperGoalPfVsTarget {
+  /** Profit factor as shown, or null while there is no losing trade. */
+  pf: number | null;
+  target: number;
+  /** Signed distance from the target; null without a profit factor. */
+  diff: number | null;
+  tone: "good" | "bad" | "none";
+  text: string;
+}
+
+/** Profit factor against the 1.335 target: the number the test must beat. */
+export function paperGoalPfVsTarget(goal: PaperGoalInfo): PaperGoalPfVsTarget {
+  const target = Number.isFinite(goal.target_pf) && goal.target_pf > 0 ? goal.target_pf : 1.335;
+  const raw = goal.profit_factor;
+  if (raw === null || raw === undefined || !Number.isFinite(raw)) {
+    return {
+      pf: null,
+      target,
+      diff: null,
+      tone: "none",
+      text: goal.has_wins
+        ? `PF — vs ${target} target: no losing trade yet.`
+        : `PF — vs ${target} target: no closed trade yet.`,
+    };
+  }
+  const pf = Math.round(raw * 100) / 100;
+  const diff = Math.round((pf - target) * 100) / 100;
+  const tone = pf > target ? "good" : "bad";
+  const side =
+    diff > 0
+      ? `${diff.toFixed(2)} above`
+      : diff < 0
+        ? `${Math.abs(diff).toFixed(2)} under`
+        : "level with";
+  return {
+    pf,
+    target,
+    diff,
+    tone,
+    text: `PF ${pf.toFixed(2)} vs ${target} target: ${side}.`,
+  };
+}

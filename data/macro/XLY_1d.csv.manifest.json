@@ -1,0 +1,10 @@
+{
+  "bytes": 43285,
+  "fetched_utc": "2026-12-27T20:36:42+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-xly.v1",
+  "sha256": "e069ebe2eb0688184c1d4279a8bbcaab82c27615a400ce7c54cd12538db42461",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/XLY"
+}

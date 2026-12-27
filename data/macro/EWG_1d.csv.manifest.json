@@ -1,0 +1,10 @@
+{
+  "bytes": 42732,
+  "fetched_utc": "2026-12-27T20:36:44+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-ewg.v1",
+  "sha256": "6166545096bb5ec5e2ceecfa87aa5a43b4428b3b6acb837c6962beced632d8b9",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/EWG"
+}

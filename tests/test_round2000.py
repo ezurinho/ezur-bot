@@ -231,7 +231,7 @@ def test_filter_codes_and_catalog() -> None:
     assert agent.family_of({**base, "linreg_mode": "above"}) == "linreg"
     assert agent.family_of({**base, "range_mode": "below"}) == "range"
     assert agent.family_of({**base, "xlk_mode": "all_above"}) == "xlk"
-    assert gate.PRIOR_TRIALS == 234
+    assert gate.PRIOR_TRIALS == 246
 
 
 def test_new_rules_need_evidence() -> None:

@@ -18313,3 +18313,101 @@ details > summary {
   color: var(--muted);
   font-family: var(--font-mono);
 }
+
+/* Round 0.21.0 — drawdown view, what-if simulator, paper goal PF vs target */
+.home-paper-goal-pf-vs {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.drawdown-kpis,
+.whatif-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.drawdown-kpi,
+.whatif-kpi {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--panel-2);
+  display: grid;
+  gap: 2px;
+}
+.drawdown-kpi dt,
+.whatif-kpi dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.drawdown-kpi dd,
+.whatif-kpi dd {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.drawdown-kpi small,
+.whatif-kpi small {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.drawdown-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  margin-top: 8px;
+}
+.drawdown-table caption {
+  text-align: left;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  padding-bottom: 6px;
+}
+.drawdown-table th,
+.drawdown-table td {
+  text-align: right;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.drawdown-table th:first-child,
+.drawdown-table td:first-child,
+.drawdown-table th:nth-child(2),
+.drawdown-table td:nth-child(2) {
+  text-align: left;
+}
+.drawdown-note,
+.whatif-note,
+.whatif-curve-note {
+  margin-top: 10px;
+}
+.whatif-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 12px 0;
+}
+.whatif-control {
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+.whatif-control input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.whatif-curve svg {
+  width: 100%;
+  height: 120px;
+  display: block;
+}
+.whatif-zero {
+  stroke: var(--muted);
+  stroke-width: 1;
+  opacity: 0.6;
+}
