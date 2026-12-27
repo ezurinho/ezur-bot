@@ -186,7 +186,7 @@ describe("the position header on the chart", () => {
 
 describe("the chart palette tokens", () => {
   it("defines the chart colors for every theme", () => {
-    const css = readFileSync(resolve(__dirname, "../styles.css"), "utf-8");
+    const css = readFileSync(resolve(process.cwd(), "src", "styles.css"), "utf-8");
     for (const theme of THEMES) {
       const head = theme.id === "rgb" ? ':root[data-theme="rgb"] {' : `[data-theme="${theme.id}"] {`;
       const start = css.indexOf(head);
