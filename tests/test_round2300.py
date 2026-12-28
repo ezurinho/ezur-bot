@@ -16,7 +16,7 @@ from server.strategy.indicators import (
     moon_phase,
     moon_window,
     nvi_slope,
-    opening_range,
+    first_bar_range,
     pivot_levels,
     pvi_slope,
 )
@@ -99,16 +99,16 @@ def test_pivot_levels_read_the_previous_day() -> None:
     assert pivot_levels(bars[:1]) is None
 
 
-def test_opening_range_reads_the_first_bar_of_the_day() -> None:
+def test_first_bar_range_reads_the_first_bar_of_the_day() -> None:
     bars = _trend()
-    opening = opening_range(bars)
+    opening = first_bar_range(bars)
     assert opening is not None
     high, low = opening
     assert high > low
     last_day = bars[-1].t.date()
     first = next(bar for bar in bars if bar.t.date() == last_day)
     assert high == first.h and low == first.l
-    assert opening_range([]) is None
+    assert first_bar_range([]) is None
 
 
 def test_nvi_and_pvi_read_the_volume() -> None:

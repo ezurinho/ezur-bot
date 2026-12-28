@@ -105,7 +105,7 @@ from .indicators import (
     mfi,
     nvi_slope,
     obv_trend,
-    opening_range,
+    first_bar_range,
     parabolic_sar,
     parkinson_volatility,
     pivot_levels,
@@ -3577,7 +3577,7 @@ class ChannelTrendStrategy(BaseStrategy):
                     blocked = f"Close {float(last.c):.2f} above the pivot {name} {level:.2f}"
                     side = None
         if side is not None and p.orb_mode != "off":
-            opening = opening_range(bars)
+            opening = first_bar_range(bars)
             if opening is not None:
                 high, low = opening
                 if p.orb_mode == "above" and float(last.c) < high:

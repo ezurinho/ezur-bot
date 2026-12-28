@@ -1974,7 +1974,7 @@ def pivot_levels(bars: list[Bar]) -> tuple[float, float, float] | None:
     return pivot, 2.0 * pivot - low, 2.0 * pivot - high
 
 
-def opening_range(bars: list[Bar]) -> tuple[float, float] | None:
+def first_bar_range(bars: list[Bar]) -> tuple[float, float] | None:
     """High and low of the first bar of the last UTC day."""
     if not bars:
         return None

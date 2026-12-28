@@ -104,7 +104,7 @@ from .strategy.indicators import (
     mfi,
     nvi_slope,
     obv_trend,
-    opening_range,
+    first_bar_range,
     parabolic_sar,
     parkinson_volatility,
     pivot_levels,
@@ -570,7 +570,7 @@ def indicator_snapshot(
             pivot_state = "below_s1"
         else:
             pivot_state = "below_p"
-    opening = opening_range(window)
+    opening = first_bar_range(window)
     orb_state = None
     if opening is not None:
         close = float(window[-1].c)
