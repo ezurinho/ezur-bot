@@ -526,7 +526,7 @@ class Store:
 
     def equity_marks(self, limit: int = 1000) -> list[dict[str, Any]]:
         rows = self.conn.execute(
-            "SELECT ts, equity FROM equity_marks ORDER BY id DESC LIMIT ?", (limit,)
+            "SELECT ts, equity FROM equity_marks ORDER BY ts DESC LIMIT ?", (limit,)
         ).fetchall()
         return [dict(row) for row in reversed(rows)]
 
