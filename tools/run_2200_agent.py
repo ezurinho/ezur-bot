@@ -124,7 +124,7 @@ MACRO_FILES = (
 )
 
 MAX_PROPOSALS = 4
-MAX_WORKERS = 2
+MAX_WORKERS = 1
 NEW_FAMILY_PROBES: list[dict] = [
     {
         "family": "ha",
