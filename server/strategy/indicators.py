@@ -2060,3 +2060,167 @@ def moon_window(when: datetime, phase: str = "new", days: int = 2) -> bool:
     distance = abs(value - target)
     distance = min(distance, 1.0 - distance)
     return distance * SYNODIC_MONTH <= days
+
+
+def _frama_value(window: list[Bar]) -> float | None:
+    """FRAMA value over one window of an even number of bars."""
+    n = len(window)
+    if n < 4 or n % 2:
+        return None
+    half = n // 2
+
+    def span(part: list[Bar]) -> float:
+        return max(float(bar.h) for bar in part) - min(float(bar.l) for bar in part)
+
+    n1 = span(window[:half]) / half
+    n2 = span(window[half:]) / half
+    n3 = span(window) / n
+    if n1 + n2 <= 0 or n3 <= 0:
+        return None
+    dimension = (math.log(n1 + n2) - math.log(n3)) / math.log(2.0)
+    alpha = math.exp(-4.6 * (dimension - 1.0))
+    alpha = min(max(alpha, 0.01), 1.0)
+    value = float(window[0].c)
+    for bar in window[1:]:
+        value = alpha * float(bar.c) + (1.0 - alpha) * value
+    return value
+
+
+def frama_slope(bars: list[Bar], period: int = 16) -> float | None:
+    """Fractal Adaptive Moving Average slope over the last bar, in percent."""
+    if period < 4 or period % 2:
+        period = 16
+    if len(bars) < period + 1:
+        return None
+    now = _frama_value(bars[-period:])
+    prev = _frama_value(bars[-(period + 1) : -1])
+    if now is None or prev is None or prev <= 0:
+        return None
+    return (now / prev - 1.0) * 100.0
+
+
+def ppo_histogram(bars: list[Bar], fast: int = 12, slow: int = 26, signal: int = 9) -> float | None:
+    """Percentage Price Oscillator histogram: PPO minus its signal line."""
+    if fast < 1 or slow <= fast or signal < 1:
+        return None
+    closes = [float(bar.c) for bar in bars]
+    if len(closes) < slow + signal:
+        return None
+    fast_series = ema_series(closes, fast)
+    slow_series = ema_series(closes, slow)
+    ppo: list[float] = []
+    for index in range(len(closes)):
+        f = fast_series[index]
+        s = slow_series[index]
+        if f is None or s is None or s == 0:
+            continue
+        ppo.append((f - s) / s * 100.0)
+    if len(ppo) < signal:
+        return None
+    line = ema(ppo, signal)
+    if line is None:
+        return None
+    return ppo[-1] - line
+
+
+def _ema_list(values: list[float], period: int) -> list[float]:
+    k = 2.0 / (period + 1.0)
+    out: list[float] = []
+    value: float | None = None
+    for item in values:
+        value = item if value is None else item * k + value * (1.0 - k)
+        out.append(value)
+    return out
+
+
+def smi(bars: list[Bar], period: int = 14, smooth: int = 3) -> float | None:
+    """Stochastic Momentum Index from -100 to 100."""
+    if period < 2 or smooth < 1 or len(bars) < period + smooth * 2:
+        return None
+    closes = [float(bar.c) for bar in bars]
+    highs = [float(bar.h) for bar in bars]
+    lows = [float(bar.l) for bar in bars]
+    distances: list[float] = []
+    ranges: list[float] = []
+    for index in range(period - 1, len(bars)):
+        hh = max(highs[index - period + 1 : index + 1])
+        ll = min(lows[index - period + 1 : index + 1])
+        middle = (hh + ll) / 2.0
+        distances.append(closes[index] - middle)
+        ranges.append(hh - ll)
+    if not distances:
+        return None
+    d = _ema_list(_ema_list(distances, smooth), smooth)
+    r = _ema_list(_ema_list(ranges, smooth), smooth)
+    if r[-1] <= 0:
+        return None
+    value = 100.0 * d[-1] / (0.5 * r[-1])
+    return min(max(value, -100.0), 100.0)
+
+
+def pfe(bars: list[Bar], period: int = 10) -> float | None:
+    """Polarized Fractal Efficiency from -100 to 100."""
+    if period < 2 or len(bars) < period + 1:
+        return None
+    closes = [float(bar.c) for bar in bars[-(period + 1) :]]
+    net = closes[-1] - closes[0]
+    path = 0.0
+    for index in range(1, len(closes)):
+        path += math.hypot(closes[index] - closes[index - 1], 1.0)
+    if path <= 0:
+        return None
+    straight = math.hypot(net, float(period))
+    value = 100.0 * straight / path
+    return value if net >= 0 else -value
+
+
+def renko_trend(bars: list[Bar], brick_atr: float = 1.0, atr_period: int = 14) -> int | None:
+    """Renko brick direction: 1 up, -1 down, 0 no brick yet."""
+    if brick_atr <= 0 or len(bars) < atr_period + 2:
+        return None
+    size = atr(bars, atr_period)
+    if size is None or size <= 0:
+        return None
+    brick = size * brick_atr
+    closes = [float(bar.c) for bar in bars[-(atr_period + 2) :]]
+    up = closes[0] + brick
+    down = closes[0] - brick
+    direction = 0
+    for close in closes[1:]:
+        while close >= up:
+            direction = 1
+            up += brick
+            down = up - brick
+        while close <= down:
+            direction = -1
+            down -= brick
+            up = down + brick
+    return direction
+
+
+def forecast_oscillator(bars: list[Bar], period: int = 14) -> float | None:
+    """Chande Forecast Oscillator: linear regression forecast against the close, in percent."""
+    if period < 2 or len(bars) < period:
+        return None
+    closes = [float(bar.c) for bar in bars[-period:]]
+    n = len(closes)
+    mean_x = (n - 1) / 2.0
+    mean_y = sum(closes) / n
+    denom = sum((index - mean_x) ** 2 for index in range(n))
+    if denom <= 0 or closes[-1] == 0:
+        return None
+    slope = sum((index - mean_x) * (closes[index] - mean_y) for index in range(n)) / denom
+    intercept = mean_y - slope * mean_x
+    forecast = intercept + slope * n
+    return (forecast - closes[-1]) / closes[-1] * 100.0
+
+
+def opex_week(when: datetime) -> bool:
+    """True on the Monday to Friday week of the third Friday of the month."""
+    stamp = when if when.tzinfo else when.replace(tzinfo=timezone.utc)
+    day = stamp.astimezone(timezone.utc).date()
+    first = day.replace(day=1)
+    offset = (4 - first.weekday()) % 7
+    third_friday = first.replace(day=1 + offset + 14)
+    monday = third_friday.fromordinal(third_friday.toordinal() - 4)
+    return monday <= day <= third_friday

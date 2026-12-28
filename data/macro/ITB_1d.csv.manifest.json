@@ -1,0 +1,10 @@
+{
+  "bytes": 43155,
+  "fetched_utc": "2026-12-28T19:51:22+00:00",
+  "first_date": "2016-12-28",
+  "last_date": "2026-12-28",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-itb.v1",
+  "sha256": "d07de9581028ac381fe4d1fd356aa31a8776f6bd743c68bfe89ccccdf4b0db90",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/ITB"
+}

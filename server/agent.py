@@ -469,6 +469,30 @@ def family_of(params: dict[str, Any]) -> str:
         return "ibit"
     if "vnq_mode" in changed or "vnq_days" in changed:
         return "vnq"
+    if "frama_mode" in changed or "frama_bars" in changed:
+        return "frama"
+    if "ppo_mode" in changed or "ppo_fast" in changed or "ppo_slow" in changed or "ppo_signal" in changed:
+        return "ppo"
+    if "smi_mode" in changed or "smi_bars" in changed or "smi_smooth" in changed or "smi_min" in changed:
+        return "smi"
+    if "pfe_mode" in changed or "pfe_bars" in changed or "pfe_min" in changed:
+        return "pfe"
+    if "renko_mode" in changed or "renko_atr" in changed:
+        return "renko"
+    if "cfo_mode" in changed or "cfo_bars" in changed or "cfo_min" in changed:
+        return "cfo"
+    if "opex_mode" in changed:
+        return "opex"
+    if "soxx_mode" in changed or "soxx_days" in changed:
+        return "soxx"
+    if "itb_mode" in changed or "itb_days" in changed:
+        return "itb"
+    if "xrt_mode" in changed or "xrt_days" in changed:
+        return "xrt"
+    if "ewz_mode" in changed or "ewz_days" in changed:
+        return "ewz"
+    if "mara_mode" in changed or "mara_days" in changed:
+        return "mara"
     if "rsi_min" in changed and "rsi_max" in changed:
         return "rsi_band"
     if "rsi_max" in changed:
@@ -6668,6 +6692,260 @@ def rule_vnq(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str
     return out
 
 
+def rule_frama(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bad = _bucket(attribution, "frama_bucket", "below")
+    if _negative(bad):
+        assert bad is not None
+        out.append(
+            _candidate(
+                "frama",
+                "Only trade when the FRAMA slope is above 0",
+                "Skip entries when the 16-bar Fractal Adaptive Moving Average slope is negative.",
+                {"frama_mode": "above", "frama_bars": 16},
+                f"Trades when the FRAMA slope was below 0 lost money: {_line(bad)}.",
+                f"Trading only while the FRAMA slope is above 0 raises {BARS_TEXT}.",
+                _score(bad, 4.0),
+            )
+        )
+    return out
+
+
+def rule_ppo(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bad = _bucket(attribution, "ppo_bucket", "below")
+    if _negative(bad):
+        assert bad is not None
+        out.append(
+            _candidate(
+                "ppo",
+                "Only trade when the PPO histogram is above 0",
+                "Skip entries when the Percentage Price Oscillator histogram is negative.",
+                {"ppo_mode": "above", "ppo_fast": 12, "ppo_slow": 26, "ppo_signal": 9},
+                f"Trades when the PPO histogram was below 0 lost money: {_line(bad)}.",
+                f"Trading only while the PPO histogram is above 0 raises {BARS_TEXT}.",
+                _score(bad, 4.0),
+            )
+        )
+    return out
+
+
+def rule_smi(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bad = _bucket(attribution, "smi_bucket", "below")
+    if _negative(bad):
+        assert bad is not None
+        out.append(
+            _candidate(
+                "smi",
+                "Only trade when the SMI is above -40",
+                "Skip entries when the Stochastic Momentum Index is below -40.",
+                {"smi_mode": "above", "smi_bars": 14, "smi_smooth": 3, "smi_min": -40.0},
+                f"Trades when the SMI was below -40 lost money: {_line(bad)}.",
+                f"Trading only while the SMI is above -40 raises {BARS_TEXT}.",
+                _score(bad, 4.0),
+            )
+        )
+    return out
+
+
+def rule_pfe(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bad = _bucket(attribution, "pfe_bucket", "below")
+    if _negative(bad):
+        assert bad is not None
+        out.append(
+            _candidate(
+                "pfe",
+                "Only trade when the PFE is above 0",
+                "Skip entries when the Polarized Fractal Efficiency is negative.",
+                {"pfe_mode": "above", "pfe_bars": 10, "pfe_min": 0.0},
+                f"Trades when the PFE was below 0 lost money: {_line(bad)}.",
+                f"Trading only while the PFE is above 0 raises {BARS_TEXT}.",
+                _score(bad, 4.0),
+            )
+        )
+    return out
+
+
+def rule_renko(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bad = _bucket(attribution, "renko_bucket", "down")
+    if _negative(bad):
+        assert bad is not None
+        out.append(
+            _candidate(
+                "renko",
+                "Only trade when the Renko brick is up",
+                "Skip entries when the last Renko brick is down.",
+                {"renko_mode": "up", "renko_atr": 1.0},
+                f"Trades when the Renko brick was down lost money: {_line(bad)}.",
+                f"Trading only while the Renko brick is up raises {BARS_TEXT}.",
+                _score(bad, 4.0),
+            )
+        )
+    return out
+
+
+def rule_cfo(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bad = _bucket(attribution, "cfo_bucket", "below")
+    if _negative(bad):
+        assert bad is not None
+        out.append(
+            _candidate(
+                "cfo",
+                "Only trade when the Chande forecast oscillator is above 0",
+                "Skip entries when the 14-bar Chande Forecast Oscillator is negative.",
+                {"cfo_mode": "above", "cfo_bars": 14, "cfo_min": 0.0},
+                f"Trades when the CFO was below 0 lost money: {_line(bad)}.",
+                f"Trading only while the CFO is above 0 raises {BARS_TEXT}.",
+                _score(bad, 4.0),
+            )
+        )
+    return out
+
+
+def rule_opex(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    opex = _bucket(attribution, "opex_bucket", "opex")
+    if _negative(opex):
+        assert opex is not None
+        out.append(
+            _candidate(
+                "opex",
+                "Skip the options expiration week",
+                "Skip entries in the Monday to Friday week of the third Friday of the month.",
+                {"opex_mode": "skip"},
+                f"Trades in the options expiration week lost money: {_line(opex)}.",
+                f"Skipping the options expiration week raises {BARS_TEXT}.",
+                _score(opex, 4.0),
+            )
+        )
+    normal = _bucket(attribution, "opex_bucket", "normal")
+    if _negative(normal):
+        assert normal is not None
+        out.append(
+            _candidate(
+                "opex",
+                "Only trade in the options expiration week",
+                "Skip entries outside the Monday to Friday week of the third Friday of the month.",
+                {"opex_mode": "only"},
+                f"Trades outside the options expiration week lost money: {_line(normal)}.",
+                f"Trading only in the options expiration week raises {BARS_TEXT}.",
+                _score(normal, 4.0),
+            )
+        )
+    return out
+
+
+def _macro_rule(
+    attribution: dict[str, Any],
+    family: str,
+    bucket: str,
+    label: str,
+    above_name: str,
+    above_rule: str,
+    below_name: str,
+    below_rule: str,
+) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, bucket, "below")
+    above = _bucket(attribution, bucket, "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                family,
+                above_name,
+                above_rule,
+                {f"{family}_mode": "all_above", f"{family}_days": 50},
+                f"Trades when the {label} was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while the {label} is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                family,
+                below_name,
+                below_rule,
+                {f"{family}_mode": "all_below", f"{family}_days": 50},
+                f"Trades when the {label} was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while the {label} is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_soxx(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    return _macro_rule(
+        attribution,
+        "soxx",
+        "soxx_bucket",
+        "SOXX/SPX ratio",
+        "Only trade when semiconductors lead (SOXX/SPX above its SMA(50))",
+        "Skip entries when the SOXX/SPX ratio is below its SMA(50).",
+        "Only trade when semiconductors lag (SOXX/SPX below its SMA(50))",
+        "Skip entries when the SOXX/SPX ratio is above its SMA(50).",
+    )
+
+
+def rule_itb(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    return _macro_rule(
+        attribution,
+        "itb",
+        "itb_bucket",
+        "ITB/SPX ratio",
+        "Only trade when home construction leads (ITB/SPX above its SMA(50))",
+        "Skip entries when the ITB/SPX ratio is below its SMA(50).",
+        "Only trade when home construction lags (ITB/SPX below its SMA(50))",
+        "Skip entries when the ITB/SPX ratio is above its SMA(50).",
+    )
+
+
+def rule_xrt(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    return _macro_rule(
+        attribution,
+        "xrt",
+        "xrt_bucket",
+        "XRT/SPX ratio",
+        "Only trade when retail leads (XRT/SPX above its SMA(50))",
+        "Skip entries when the XRT/SPX ratio is below its SMA(50).",
+        "Only trade when retail lags (XRT/SPX below its SMA(50))",
+        "Skip entries when the XRT/SPX ratio is above its SMA(50).",
+    )
+
+
+def rule_ewz(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    return _macro_rule(
+        attribution,
+        "ewz",
+        "ewz_bucket",
+        "EWZ/SPX ratio",
+        "Only trade when Brazil leads (EWZ/SPX above its SMA(50))",
+        "Skip entries when the EWZ/SPX ratio is below its SMA(50).",
+        "Only trade when Brazil lags (EWZ/SPX below its SMA(50))",
+        "Skip entries when the EWZ/SPX ratio is above its SMA(50).",
+    )
+
+
+def rule_mara(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    return _macro_rule(
+        attribution,
+        "mara",
+        "mara_bucket",
+        "MARA",
+        "Only trade when the crypto miner MARA is above its SMA(50)",
+        "Skip entries when MARA is below its SMA(50).",
+        "Only trade when the crypto miner MARA is below its SMA(50)",
+        "Skip entries when MARA is above its SMA(50).",
+    )
+
+
 RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], ...] = (
     rule_weekday,
     rule_month,
@@ -6855,6 +7133,18 @@ RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], .
     rule_xlb,
     rule_ibit,
     rule_vnq,
+    rule_frama,
+    rule_ppo,
+    rule_smi,
+    rule_pfe,
+    rule_renko,
+    rule_cfo,
+    rule_opex,
+    rule_soxx,
+    rule_itb,
+    rule_xrt,
+    rule_ewz,
+    rule_mara,
 )
 
 

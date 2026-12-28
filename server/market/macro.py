@@ -89,6 +89,11 @@ MACRO_NAMES = (
     "XLB",
     "IBIT",
     "VNQ",
+    "SOXX",
+    "ITB",
+    "XRT",
+    "EWZ",
+    "MARA",
 )
 MACRO_FILES = {
     "SPX": "SPX_1d.csv",
@@ -156,6 +161,11 @@ MACRO_FILES = {
     "XLB": "XLB_1d.csv",
     "IBIT": "IBIT_1d.csv",
     "VNQ": "VNQ_1d.csv",
+    "SOXX": "SOXX_1d.csv",
+    "ITB": "ITB_1d.csv",
+    "XRT": "XRT_1d.csv",
+    "EWZ": "EWZ_1d.csv",
+    "MARA": "MARA_1d.csv",
 }
 VALUE_COLUMNS = {
     "SPX": "close",
@@ -223,6 +233,11 @@ VALUE_COLUMNS = {
     "XLB": "close",
     "IBIT": "close",
     "VNQ": "close",
+    "SOXX": "close",
+    "ITB": "close",
+    "XRT": "close",
+    "EWZ": "close",
+    "MARA": "close",
 }
 _CACHE: dict[str, tuple[tuple[int, int], list[tuple[datetime, float]]]] = {}
 

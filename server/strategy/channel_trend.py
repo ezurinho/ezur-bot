@@ -105,15 +105,21 @@ from .indicators import (
     mfi,
     nvi_slope,
     obv_trend,
+    opex_week,
     first_bar_range,
+    forecast_oscillator,
+    frama_slope,
     parabolic_sar,
     parkinson_volatility,
+    pfe,
+    ppo_histogram,
     pivot_levels,
     presidential_cycle_year,
     pvi_slope,
     price_volume_trend,
     range_contraction,
     rate_of_change,
+    renko_trend,
     realized_skewness,
     realized_volatility_pct,
     relative_vigor_index,
@@ -123,6 +129,7 @@ from .indicators import (
     rsi_divergence,
     shannon_entropy,
     sma,
+    smi,
     stochastic_kd,
     stochastic_rsi,
     supertrend_direction,
@@ -1577,6 +1584,59 @@ class ChannelTrendParams(BaseModel):
     vnq_mode: Literal[
         "off", "all_above", "all_below", "longs_above", "longs_below", "shorts_above", "shorts_below"
     ] = Field(default="off", description="Real estate (VNQ/SPX) against its SMA filter")
+    frama_bars: int = Field(default=16, ge=4, le=200, description="FRAMA bars")
+    frama_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Fractal Adaptive Moving Average slope filter: above or below 0"
+    )
+    ppo_fast: int = Field(default=12, ge=2, le=100, description="PPO fast EMA bars")
+    ppo_slow: int = Field(default=26, ge=3, le=200, description="PPO slow EMA bars")
+    ppo_signal: int = Field(default=9, ge=1, le=100, description="PPO signal EMA bars")
+    ppo_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Percentage Price Oscillator histogram filter: above or below 0"
+    )
+    smi_bars: int = Field(default=14, ge=2, le=100, description="Stochastic Momentum Index bars")
+    smi_smooth: int = Field(default=3, ge=1, le=20, description="Stochastic Momentum Index smoothing")
+    smi_min: float = Field(default=0.0, ge=-100.0, le=100.0, description="SMI threshold for the smi_mode filter")
+    smi_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Stochastic Momentum Index filter: above or below the threshold"
+    )
+    pfe_bars: int = Field(default=10, ge=2, le=100, description="Polarized Fractal Efficiency bars")
+    pfe_min: float = Field(default=0.0, ge=-100.0, le=100.0, description="PFE threshold for the pfe_mode filter")
+    pfe_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Polarized Fractal Efficiency filter: above or below the threshold"
+    )
+    renko_atr: float = Field(default=1.0, ge=0.1, le=10.0, description="Renko brick size in ATR")
+    renko_mode: Literal["off", "up", "down"] = Field(
+        default="off", description="Renko brick filter: only trade when the last brick is up or down"
+    )
+    cfo_bars: int = Field(default=14, ge=2, le=100, description="Chande Forecast Oscillator bars")
+    cfo_min: float = Field(default=0.0, ge=-100.0, le=100.0, description="CFO threshold for the cfo_mode filter")
+    cfo_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Chande Forecast Oscillator filter: above or below the threshold"
+    )
+    opex_mode: Literal["off", "only", "skip"] = Field(
+        default="off", description="Options expiration week filter: only trade it, skip it, or off"
+    )
+    soxx_days: int = Field(default=50, ge=5, le=400, description="SMA days of the SOXX/SPX ratio")
+    soxx_mode: Literal[
+        "off", "all_above", "all_below", "longs_above", "longs_below", "shorts_above", "shorts_below"
+    ] = Field(default="off", description="Semiconductors (SOXX/SPX) against its SMA filter")
+    itb_days: int = Field(default=50, ge=5, le=400, description="SMA days of the ITB/SPX ratio")
+    itb_mode: Literal[
+        "off", "all_above", "all_below", "longs_above", "longs_below", "shorts_above", "shorts_below"
+    ] = Field(default="off", description="Home construction (ITB/SPX) against its SMA filter")
+    xrt_days: int = Field(default=50, ge=5, le=400, description="SMA days of the XRT/SPX ratio")
+    xrt_mode: Literal[
+        "off", "all_above", "all_below", "longs_above", "longs_below", "shorts_above", "shorts_below"
+    ] = Field(default="off", description="Retail (XRT/SPX) against its SMA filter")
+    ewz_days: int = Field(default=50, ge=5, le=400, description="SMA days of the EWZ/SPX ratio")
+    ewz_mode: Literal[
+        "off", "all_above", "all_below", "longs_above", "longs_below", "shorts_above", "shorts_below"
+    ] = Field(default="off", description="Brazil (EWZ/SPX) against its SMA filter")
+    mara_days: int = Field(default=50, ge=5, le=400, description="SMA days of the MARA series")
+    mara_mode: Literal[
+        "off", "all_above", "all_below", "longs_above", "longs_below", "shorts_above", "shorts_below"
+    ] = Field(default="off", description="Crypto miner (MARA) against its SMA filter")
     hurst_bars: int = Field(default=100, ge=32, le=400, description="Hurst exponent bars")
     hurst_min: float = Field(
         default=0.5, ge=0.0, le=1.0, description="Hurst exponent threshold for the hurst_mode filter"
@@ -3672,6 +3732,108 @@ class ChannelTrendStrategy(BaseStrategy):
                 if in_scope and regime != want:
                     blocked = f"VNQ/SPX {regime} its SMA({p.vnq_days})"
                     side = None
+        if side is not None and p.frama_mode != "off":
+            value = frama_slope(bars, p.frama_bars)
+            if value is not None:
+                if p.frama_mode == "above" and value < 0:
+                    blocked = f"FRAMA slope {value:.3f}% below 0"
+                    side = None
+                elif p.frama_mode == "below" and value > 0:
+                    blocked = f"FRAMA slope {value:.3f}% above 0"
+                    side = None
+        if side is not None and p.ppo_mode != "off":
+            value = ppo_histogram(bars, p.ppo_fast, p.ppo_slow, p.ppo_signal)
+            if value is not None:
+                if p.ppo_mode == "above" and value < 0:
+                    blocked = f"PPO histogram {value:.3f} below 0"
+                    side = None
+                elif p.ppo_mode == "below" and value > 0:
+                    blocked = f"PPO histogram {value:.3f} above 0"
+                    side = None
+        if side is not None and p.smi_mode != "off":
+            value = smi(bars, p.smi_bars, p.smi_smooth)
+            if value is not None:
+                if p.smi_mode == "above" and value < p.smi_min:
+                    blocked = f"SMI {value:.1f} below {p.smi_min:g}"
+                    side = None
+                elif p.smi_mode == "below" and value > p.smi_min:
+                    blocked = f"SMI {value:.1f} above {p.smi_min:g}"
+                    side = None
+        if side is not None and p.pfe_mode != "off":
+            value = pfe(bars, p.pfe_bars)
+            if value is not None:
+                if p.pfe_mode == "above" and value < p.pfe_min:
+                    blocked = f"PFE {value:.1f} below {p.pfe_min:g}"
+                    side = None
+                elif p.pfe_mode == "below" and value > p.pfe_min:
+                    blocked = f"PFE {value:.1f} above {p.pfe_min:g}"
+                    side = None
+        if side is not None and p.renko_mode != "off":
+            value = renko_trend(bars, p.renko_atr)
+            if value is not None:
+                if p.renko_mode == "up" and value != 1:
+                    blocked = "Renko brick is not up"
+                    side = None
+                elif p.renko_mode == "down" and value != -1:
+                    blocked = "Renko brick is not down"
+                    side = None
+        if side is not None and p.cfo_mode != "off":
+            value = forecast_oscillator(bars, p.cfo_bars)
+            if value is not None:
+                if p.cfo_mode == "above" and value < p.cfo_min:
+                    blocked = f"CFO {value:.3f}% below {p.cfo_min:g}%"
+                    side = None
+                elif p.cfo_mode == "below" and value > p.cfo_min:
+                    blocked = f"CFO {value:.3f}% above {p.cfo_min:g}%"
+                    side = None
+        if side is not None and p.opex_mode != "off":
+            inside = opex_week(last.t)
+            if p.opex_mode == "only" and not inside:
+                blocked = "outside the options expiration week"
+                side = None
+            elif p.opex_mode == "skip" and inside:
+                blocked = "options expiration week skipped"
+                side = None
+        if side is not None and p.soxx_mode != "off":
+            regime = dxy_regime(ratio_series(macro.get("SOXX"), macro.get("SPX")), last.t, p.soxx_days)
+            if regime is not None:
+                scope, want = p.soxx_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"SOXX/SPX {regime} its SMA({p.soxx_days})"
+                    side = None
+        if side is not None and p.itb_mode != "off":
+            regime = dxy_regime(ratio_series(macro.get("ITB"), macro.get("SPX")), last.t, p.itb_days)
+            if regime is not None:
+                scope, want = p.itb_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"ITB/SPX {regime} its SMA({p.itb_days})"
+                    side = None
+        if side is not None and p.xrt_mode != "off":
+            regime = dxy_regime(ratio_series(macro.get("XRT"), macro.get("SPX")), last.t, p.xrt_days)
+            if regime is not None:
+                scope, want = p.xrt_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"XRT/SPX {regime} its SMA({p.xrt_days})"
+                    side = None
+        if side is not None and p.ewz_mode != "off":
+            regime = dxy_regime(ratio_series(macro.get("EWZ"), macro.get("SPX")), last.t, p.ewz_days)
+            if regime is not None:
+                scope, want = p.ewz_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"EWZ/SPX {regime} its SMA({p.ewz_days})"
+                    side = None
+        if side is not None and p.mara_mode != "off":
+            regime = dxy_regime(macro.get("MARA"), last.t, p.mara_days)
+            if regime is not None:
+                scope, want = p.mara_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"MARA {regime} its SMA({p.mara_days})"
+                    side = None
 
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
@@ -3904,6 +4066,12 @@ def _extra_bars(p: ChannelTrendParams) -> int:
     pvi = p.pvi_bars + 3 if p.pvi_mode != "off" else 0
     avwap = 200 if p.avwap_mode != "off" else 0
     darvas = p.darvas_bars + 2 if p.darvas_mode != "off" else 0
+    frama = p.frama_bars + 2 if p.frama_mode != "off" else 0
+    ppo = p.ppo_slow + p.ppo_signal + 2 if p.ppo_mode != "off" else 0
+    smi_bars = p.smi_bars + p.smi_smooth * 2 + 2 if p.smi_mode != "off" else 0
+    pfe_bars = p.pfe_bars + 2 if p.pfe_mode != "off" else 0
+    renko = 20 if p.renko_mode != "off" else 0
+    cfo = p.cfo_bars + 2 if p.cfo_mode != "off" else 0
     kama = p.kama_bars * 3 + p.kama_slow + 4 if p.kama_mode != "off" else 0
     zscore_bars = p.zscore_bars + 1 if p.zscore_mode != "off" else 0
     autocorr = p.autocorr_bars + 3 if p.autocorr_mode != "off" else 0
@@ -3916,6 +4084,12 @@ def _extra_bars(p: ChannelTrendParams) -> int:
         pvi,
         avwap,
         darvas,
+        frama,
+        ppo,
+        smi_bars,
+        pfe_bars,
+        renko,
+        cfo,
         ha,
         cks,
         zlema,
@@ -4427,6 +4601,30 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"IBIT {p.ibit_mode.replace('_', ' ')} SMA({p.ibit_days})")
     if p.vnq_mode != "off":
         parts.append(f"VNQ/SPX {p.vnq_mode.replace('_', ' ')} SMA({p.vnq_days})")
+    if p.frama_mode != "off":
+        parts.append(f"FRAMA slope {p.frama_mode} 0 ({p.frama_bars})")
+    if p.ppo_mode != "off":
+        parts.append(f"PPO hist {p.ppo_mode} 0 ({p.ppo_fast}/{p.ppo_slow}/{p.ppo_signal})")
+    if p.smi_mode != "off":
+        parts.append(f"SMI {p.smi_mode} {p.smi_min:g} ({p.smi_bars}/{p.smi_smooth})")
+    if p.pfe_mode != "off":
+        parts.append(f"PFE {p.pfe_mode} {p.pfe_min:g} ({p.pfe_bars})")
+    if p.renko_mode != "off":
+        parts.append(f"Renko {p.renko_mode} ({p.renko_atr:g} ATR)")
+    if p.cfo_mode != "off":
+        parts.append(f"CFO {p.cfo_mode} {p.cfo_min:g}% ({p.cfo_bars})")
+    if p.opex_mode != "off":
+        parts.append(f"OpEx week {p.opex_mode}")
+    if p.soxx_mode != "off":
+        parts.append(f"SOXX/SPX {p.soxx_mode.replace('_', ' ')} SMA({p.soxx_days})")
+    if p.itb_mode != "off":
+        parts.append(f"ITB/SPX {p.itb_mode.replace('_', ' ')} SMA({p.itb_days})")
+    if p.xrt_mode != "off":
+        parts.append(f"XRT/SPX {p.xrt_mode.replace('_', ' ')} SMA({p.xrt_days})")
+    if p.ewz_mode != "off":
+        parts.append(f"EWZ/SPX {p.ewz_mode.replace('_', ' ')} SMA({p.ewz_days})")
+    if p.mara_mode != "off":
+        parts.append(f"MARA {p.mara_mode.replace('_', ' ')} SMA({p.mara_days})")
     return " + " + " + ".join(parts) if parts else ""
 
 

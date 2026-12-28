@@ -104,15 +104,21 @@ from .strategy.indicators import (
     mfi,
     nvi_slope,
     obv_trend,
+    opex_week,
     first_bar_range,
+    forecast_oscillator,
+    frama_slope,
     parabolic_sar,
     parkinson_volatility,
+    pfe,
+    ppo_histogram,
     pivot_levels,
     presidential_cycle_year,
     pvi_slope,
     price_volume_trend,
     range_contraction,
     rate_of_change,
+    renko_trend,
     realized_skewness,
     realized_volatility_pct,
     relative_vigor_index,
@@ -122,6 +128,7 @@ from .strategy.indicators import (
     schaff_trend_cycle,
     shannon_entropy,
     sma,
+    smi,
     stochastic_kd,
     stochastic_rsi,
     supertrend_direction,
@@ -415,6 +422,12 @@ def indicator_snapshot(
         "pvi_slope": None,
         "avwap_dist": None,
         "darvas_state": None,
+        "frama_slope": None,
+        "ppo_hist": None,
+        "smi": None,
+        "pfe": None,
+        "renko_state": None,
+        "cfo": None,
     }
     if not window:
         return empty
@@ -594,6 +607,13 @@ def indicator_snapshot(
             darvas_state = "below_low"
         else:
             darvas_state = "inside"
+    frama_value = frama_slope(window, 16)
+    ppo_value = ppo_histogram(window, 12, 26, 9)
+    smi_value = smi(window, 14, 3)
+    pfe_value = pfe(window, 10)
+    renko_value = renko_trend(window, 1.0)
+    renko_state = None if renko_value is None else ("up" if renko_value == 1 else "down" if renko_value == -1 else "none")
+    cfo_value = forecast_oscillator(window, 14)
     return {
         "atr_pct": _round(atr_pct, 3),
         "adx": _round(adx_value, 2),
@@ -699,6 +719,12 @@ def indicator_snapshot(
         "pvi_slope": _round(pvi_value, 3),
         "avwap_dist": _round(avwap_dist, 2),
         "darvas_state": darvas_state,
+        "frama_slope": _round(frama_value, 4),
+        "ppo_hist": _round(ppo_value, 4),
+        "smi": _round(smi_value, 2),
+        "pfe": _round(pfe_value, 2),
+        "renko_state": renko_state,
+        "cfo": _round(cfo_value, 4),
     }
 
 
@@ -1031,6 +1057,28 @@ def closed_features(
         else None
     )
     moon_phase_value = round(moon_phase(opened), 3) if opened is not None else None
+    soxx_trend = (
+        dxy_regime(ratio_series(macro_map.get("SOXX"), macro_map.get("SPX")), opened, 50)
+        if opened is not None
+        else None
+    )
+    itb_trend = (
+        dxy_regime(ratio_series(macro_map.get("ITB"), macro_map.get("SPX")), opened, 50)
+        if opened is not None
+        else None
+    )
+    xrt_trend = (
+        dxy_regime(ratio_series(macro_map.get("XRT"), macro_map.get("SPX")), opened, 50)
+        if opened is not None
+        else None
+    )
+    ewz_trend = (
+        dxy_regime(ratio_series(macro_map.get("EWZ"), macro_map.get("SPX")), opened, 50)
+        if opened is not None
+        else None
+    )
+    mara_trend = dxy_regime(macro_map.get("MARA"), opened, 50) if opened is not None else None
+    opex_week_value = opex_week(opened) if opened is not None else None
     turn_of_month = _turn_of_month(opened)
     return {
         "schema": FEATURE_SCHEMA,
@@ -1139,6 +1187,12 @@ def closed_features(
         "ibit_trend": ibit_trend,
         "vnq_trend": vnq_trend,
         "moon_phase": moon_phase_value,
+        "soxx_trend": soxx_trend,
+        "itb_trend": itb_trend,
+        "xrt_trend": xrt_trend,
+        "ewz_trend": ewz_trend,
+        "mara_trend": mara_trend,
+        "opex_week": opex_week_value,
         **regime,
         **breadth,
         "tags": [str(tag) for tag in (tags or [])],
@@ -1287,6 +1341,30 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_ibit"
     if "vnq/spx " in text:
         return "strategy_filter_vnq"
+    if "frama " in text:
+        return "strategy_filter_frama"
+    if "ppo " in text:
+        return "strategy_filter_ppo"
+    if "smi " in text:
+        return "strategy_filter_smi"
+    if "pfe " in text:
+        return "strategy_filter_pfe"
+    if "renko " in text:
+        return "strategy_filter_renko"
+    if "cfo " in text:
+        return "strategy_filter_cfo"
+    if "options expiration" in text:
+        return "strategy_filter_opex"
+    if "soxx/spx " in text:
+        return "strategy_filter_soxx"
+    if "itb/spx " in text:
+        return "strategy_filter_itb"
+    if "xrt/spx " in text:
+        return "strategy_filter_xrt"
+    if "ewz/spx " in text:
+        return "strategy_filter_ewz"
+    if "mara " in text:
+        return "strategy_filter_mara"
     if "xlf " in text:
         return "strategy_filter_xlf"
     if "xlk " in text:

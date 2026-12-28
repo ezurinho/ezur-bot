@@ -320,7 +320,7 @@ def test_filter_codes_and_catalog() -> None:
     assert agent.family_of({**base, "xbi_mode": "all_above"}) == "xbi"
     assert agent.family_of({**base, "kre_mode": "all_above"}) == "kre"
     assert agent.family_of({**base, "presidential_mode": "skip"}) == "presidential"
-    assert gate.PRIOR_TRIALS == 270
+    assert gate.PRIOR_TRIALS == 282
 
 
 def test_new_rules_need_evidence() -> None:

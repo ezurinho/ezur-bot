@@ -306,7 +306,7 @@ def test_filter_codes_and_catalog() -> None:
     assert agent.family_of({**base, "gdx_mode": "all_above"}) == "gdx"
     assert agent.family_of({**base, "ewg_mode": "all_above"}) == "ewg"
     assert agent.family_of({**base, "turn_of_month_mode": "only"}) == "turn_of_month"
-    assert gate.PRIOR_TRIALS == 270
+    assert gate.PRIOR_TRIALS == 282
 
 
 def test_new_rules_need_evidence() -> None:
