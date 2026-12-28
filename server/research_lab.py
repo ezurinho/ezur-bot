@@ -261,3 +261,89 @@ def latest_research() -> dict[str, Any]:
     if not isinstance(report, dict):
         return {"available": False}
     return summarize(report, path.name)
+
+
+def history_paths() -> list[Path]:
+    """Every research report with proposals, oldest round first."""
+    seen: dict[str, Path] = {}
+    for base in (bundle_dir(), app_dir()):
+        folder = base / "docs" / "research"
+        if not folder.is_dir():
+            continue
+        for path in folder.glob("round-*-report.json"):
+            if REPORT_PATTERN.match(path.name) and path.name not in seen:
+                seen[path.name] = path
+    return sorted(seen.values(), key=_version)
+
+
+def _stage_cagr(result: dict[str, Any]) -> float:
+    for key in ("base_28", "active_8", "pool_40"):
+        stage = result.get(key)
+        if isinstance(stage, dict) and stage.get("cagr7") is not None:
+            return round(float(stage.get("cagr7") or 0.0), 2)
+    return 0.0
+
+
+def _history_round(report: dict[str, Any], source: str) -> dict[str, Any]:
+    proposals = report.get("proposals") if isinstance(report.get("proposals"), list) else []
+    families: list[dict[str, Any]] = []
+    for item in proposals:
+        if not isinstance(item, dict):
+            continue
+        result = item.get("result") if isinstance(item.get("result"), dict) else {}
+        families.append(
+            {
+                "family": str(item.get("family") or ""),
+                "name": str(item.get("name") or ""),
+                "source": str(item.get("source") or "agent"),
+                "passes": bool(result.get("passes")),
+                "cagr7": _stage_cagr(result),
+                "why": str(result.get("why") or ""),
+            }
+        )
+    best = max(families, key=lambda item: item["cagr7"]) if families else None
+    decision = report.get("decision") if isinstance(report.get("decision"), dict) else {}
+    baseline = report.get("baseline") if isinstance(report.get("baseline"), dict) else {}
+    memory = report.get("memory") if isinstance(report.get("memory"), dict) else {}
+    return {
+        "round": source.removeprefix("round-").removesuffix("-report.json"),
+        "generated_utc": report.get("generated_utc"),
+        "tested": len(families),
+        "passed": sum(1 for item in families if item["passes"]),
+        "ship": bool(decision.get("ship")),
+        "decision": str(decision.get("name") or "baseline"),
+        "reason": str(decision.get("reason") or ""),
+        "baseline_cagr7": round(float(baseline.get("cagr7", 0.0) or 0.0), 2),
+        "best": best,
+        "families": families,
+        "prior_trials": int(memory.get("prior_trials", 0) or 0),
+        "seeded": int(memory.get("seeded", 0) or 0),
+    }
+
+
+def research_history() -> dict[str, Any]:
+    """Every research round with proposals, oldest first, and the best family of each."""
+    rounds: list[dict[str, Any]] = []
+    for path in history_paths():
+        try:
+            report = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(report, dict):
+            continue
+        item = _history_round(report, path.name)
+        if item["families"]:
+            rounds.append(item)
+    if not rounds:
+        return {"available": False}
+    best_round = max(rounds, key=lambda item: (item["best"] or {}).get("cagr7", 0.0))
+    return {
+        "available": True,
+        "rounds": rounds,
+        "count": len(rounds),
+        "tested": sum(item["tested"] for item in rounds),
+        "passed": sum(item["passed"] for item in rounds),
+        "best_round": best_round["round"],
+        "best_family": best_round["best"],
+        "note": NOTE,
+    }

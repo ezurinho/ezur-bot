@@ -1,0 +1,10 @@
+{
+  "bytes": 43512,
+  "fetched_utc": "2026-12-27T22:02:24+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-xbi.v1",
+  "sha256": "0ccb147a50af889888efd4b541668e60ab248c171aaa9bf69292bd4c348dd17a",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/XBI"
+}

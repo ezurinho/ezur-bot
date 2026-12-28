@@ -1,0 +1,10 @@
+{
+  "bytes": 42732,
+  "fetched_utc": "2026-12-27T22:02:23+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-vug.v1",
+  "sha256": "52efb15095e84db3af7817363230bc753905baa5285cf07a7d63253dfffddb5a",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/VUG"
+}

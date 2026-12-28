@@ -49,6 +49,7 @@ from .market.macro import (
     xs_momentum_percentile,
 )
 from .strategy.indicators import (
+    ad_line_slope,
     adx,
     adxr,
     alma_slope,
@@ -66,6 +67,7 @@ from .strategy.indicators import (
     elder_ray,
     chaikin_money_flow,
     chaikin_oscillator,
+    chande_kroll_stop,
     chandelier_direction,
     close_streak,
     cmo,
@@ -79,6 +81,7 @@ from .strategy.indicators import (
     fisher_transform,
     garman_klass_volatility,
     high_distance_pct,
+    heikin_ashi_trend,
     hma_slope,
     hurst_exponent,
     highest,
@@ -88,6 +91,7 @@ from .strategy.indicators import (
     klinger_volume_oscillator,
     linear_regression_r2,
     kst,
+    laguerre_rsi,
     low_distance_pct,
     lowest,
     mcginley_slope,
@@ -98,6 +102,7 @@ from .strategy.indicators import (
     obv_trend,
     parabolic_sar,
     parkinson_volatility,
+    presidential_cycle_year,
     price_volume_trend,
     range_contraction,
     rate_of_change,
@@ -123,10 +128,12 @@ from .strategy.indicators import (
     ultimate_oscillator,
     vertical_horizontal_filter,
     volume_rank,
+    volume_oscillator,
     vortex,
     vwap_distance_pct,
     williams_r,
     yang_zhang_ratio,
+    zlema_slope,
     zscore,
 )
 from .strategy.regime import ethbtc_regime, market_breadth_pct
@@ -389,6 +396,12 @@ def indicator_snapshot(
         "yz_ratio": None,
         "variance_ratio": None,
         "mcginley_slope": None,
+        "ha_trend": None,
+        "cks_state": None,
+        "zlema_slope": None,
+        "laguerre_rsi": None,
+        "vol_osc": None,
+        "ad_slope": None,
     }
     if not window:
         return empty
@@ -517,6 +530,21 @@ def indicator_snapshot(
     yz_value = yang_zhang_ratio(window, 10, 50)
     vr_value = variance_ratio(window, 100, 5)
     mcginley_value = mcginley_slope(window, 14)
+    ha_value = heikin_ashi_trend(window)
+    cks_value = chande_kroll_stop(window, 10, 10, 1.0)
+    cks_state = None
+    if cks_value is not None:
+        close = float(window[-1].c)
+        if close >= cks_value[0]:
+            cks_state = "above_long"
+        elif close <= cks_value[1]:
+            cks_state = "below_short"
+        else:
+            cks_state = "inside"
+    zlema_value = zlema_slope(window, 20)
+    laguerre_value = laguerre_rsi(window, 0.5)
+    vol_osc_value = volume_oscillator(window, 5, 20)
+    ad_value = ad_line_slope(window, 20)
     return {
         "atr_pct": _round(atr_pct, 3),
         "adx": _round(adx_value, 2),
@@ -610,6 +638,12 @@ def indicator_snapshot(
         "yz_ratio": _round(yz_value, 3),
         "variance_ratio": _round(vr_value, 3),
         "mcginley_slope": _round(mcginley_value, 4),
+        "ha_trend": ha_value,
+        "cks_state": cks_state,
+        "zlema_slope": _round(zlema_value, 4),
+        "laguerre_rsi": _round(laguerre_value, 3),
+        "vol_osc": _round(vol_osc_value, 2),
+        "ad_slope": _round(ad_value, 2),
     }
 
 
@@ -902,6 +936,24 @@ def closed_features(
     )
     gdx_trend = dxy_regime(macro_map.get("GDX"), opened, 50) if opened is not None else None
     ewg_trend = dxy_regime(macro_map.get("EWG"), opened, 50) if opened is not None else None
+    value_growth_trend = (
+        dxy_regime(ratio_series(macro_map.get("VTV"), macro_map.get("VUG")), opened, 50)
+        if opened is not None
+        else None
+    )
+    nasdaq_trend = (
+        dxy_regime(ratio_series(macro_map.get("QQQ"), macro_map.get("SPX")), opened, 50)
+        if opened is not None
+        else None
+    )
+    credit_ratio_trend = (
+        dxy_regime(ratio_series(macro_map.get("HYG"), macro_map.get("LQD")), opened, 50)
+        if opened is not None
+        else None
+    )
+    xbi_trend = dxy_regime(macro_map.get("XBI"), opened, 50) if opened is not None else None
+    kre_trend = dxy_regime(macro_map.get("KRE"), opened, 50) if opened is not None else None
+    presidential_year = presidential_cycle_year(opened) if opened is not None else None
     turn_of_month = _turn_of_month(opened)
     return {
         "schema": FEATURE_SCHEMA,
@@ -998,6 +1050,12 @@ def closed_features(
         "gdx_trend": gdx_trend,
         "ewg_trend": ewg_trend,
         "turn_of_month": turn_of_month,
+        "value_growth_trend": value_growth_trend,
+        "nasdaq_trend": nasdaq_trend,
+        "credit_ratio_trend": credit_ratio_trend,
+        "xbi_trend": xbi_trend,
+        "kre_trend": kre_trend,
+        "presidential_year": presidential_year,
         **regime,
         **breadth,
         "tags": [str(tag) for tag in (tags or [])],
@@ -1098,6 +1156,30 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_ewg"
     if "turn of month" in text:
         return "strategy_filter_turn_of_month"
+    if "heikin-ashi" in text:
+        return "strategy_filter_ha"
+    if "chande kroll" in text:
+        return "strategy_filter_cks"
+    if "zlema" in text:
+        return "strategy_filter_zlema"
+    if "laguerre" in text:
+        return "strategy_filter_laguerre"
+    if "volume oscillator" in text:
+        return "strategy_filter_vol_osc"
+    if "a/d line" in text:
+        return "strategy_filter_ad"
+    if "value/growth" in text:
+        return "strategy_filter_value_growth"
+    if "nasdaq/spx" in text:
+        return "strategy_filter_nasdaq"
+    if "credit risk ratio" in text:
+        return "strategy_filter_credit_ratio"
+    if "xbi " in text:
+        return "strategy_filter_xbi"
+    if "kre " in text:
+        return "strategy_filter_kre"
+    if "presidential " in text:
+        return "strategy_filter_presidential"
     if "xlf " in text:
         return "strategy_filter_xlf"
     if "xlk " in text:

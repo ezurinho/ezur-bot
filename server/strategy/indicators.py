@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from collections import deque
-from datetime import timezone
+from datetime import datetime, timezone
 
 from ..models import Bar
 
@@ -1823,3 +1823,117 @@ def mcginley_slope(bars: list[Bar], period: int = 14) -> float | None:
     if previous <= 0:
         return None
     return (value / previous - 1.0) * 100.0
+
+
+def heikin_ashi_trend(bars: list[Bar]) -> str | None:
+    """Colour of the last Heikin-Ashi candle: 'up' or 'down'."""
+    if len(bars) < 2:
+        return None
+    ha_open = (float(bars[0].o) + float(bars[0].c)) / 2.0
+    ha_close = (float(bars[0].o) + float(bars[0].h) + float(bars[0].l) + float(bars[0].c)) / 4.0
+    for bar in bars[1:]:
+        o, h, low, c = float(bar.o), float(bar.h), float(bar.l), float(bar.c)
+        ha_open = (ha_open + ha_close) / 2.0
+        ha_close = (o + h + low + c) / 4.0
+    if ha_close > ha_open:
+        return "up"
+    if ha_close < ha_open:
+        return "down"
+    return None
+
+
+def chande_kroll_stop(
+    bars: list[Bar], period: int = 10, atr_period: int = 10, mult: float = 1.0
+) -> tuple[float, float] | None:
+    """Chande Kroll stop: (long stop, short stop) at the last bar."""
+    if period < 1 or atr_period < 1 or mult <= 0:
+        return None
+    if len(bars) < atr_period + 3 * period + 1:
+        return None
+    atr_values = atr_series(bars, atr_period)
+    first_upper: list[float] = []
+    first_lower: list[float] = []
+    for index in range(len(bars) - 2 * period, len(bars)):
+        upper: float | None = None
+        lower: float | None = None
+        for j in range(index - period + 1, index + 1):
+            atr_value = atr_values[j]
+            if atr_value is None:
+                return None
+            high_value = float(bars[j].h) - mult * atr_value
+            low_value = float(bars[j].l) + mult * atr_value
+            upper = high_value if upper is None else max(upper, high_value)
+            lower = low_value if lower is None else min(lower, low_value)
+        if upper is None or lower is None:
+            return None
+        first_upper.append(upper)
+        first_lower.append(lower)
+    return max(first_upper[-period:]), min(first_lower[-period:])
+
+
+def zlema_slope(bars: list[Bar], period: int = 20) -> float | None:
+    """Zero-lag EMA slope over the last bar, in percent."""
+    if period < 2 or len(bars) < period + 2:
+        return None
+    lag = (period - 1) // 2
+    closes = [float(bar.c) for bar in bars[-(period + lag + 1) :]]
+    adjusted = [2.0 * closes[index] - closes[index - lag] for index in range(lag, len(closes))]
+    series = _ema_series(adjusted, period)
+    if len(series) < 2 or series[-1] is None or series[-2] is None or series[-2] <= 0:
+        return None
+    return (series[-1] / series[-2] - 1.0) * 100.0
+
+
+def laguerre_rsi(bars: list[Bar], gamma: float = 0.5) -> float | None:
+    """Ehlers Laguerre RSI from 0 to 1 at the last bar."""
+    if len(bars) < 30 or gamma <= 0 or gamma >= 1:
+        return None
+    closes = [float(bar.c) for bar in bars[-120:]]
+    l0 = l1 = l2 = l3 = closes[0]
+    value = 0.0
+    for price in closes[1:]:
+        prev0, prev1, prev2, prev3 = l0, l1, l2, l3
+        l0 = (1.0 - gamma) * price + gamma * prev0
+        l1 = -gamma * l0 + prev0 + gamma * prev1
+        l2 = -gamma * l1 + prev1 + gamma * prev2
+        l3 = -gamma * l2 + prev2 + gamma * prev3
+        cu = max(l0 - l1, 0.0) + max(l1 - l2, 0.0) + max(l2 - l3, 0.0)
+        cd = max(l1 - l0, 0.0) + max(l2 - l1, 0.0) + max(l3 - l2, 0.0)
+        value = cu / (cu + cd) if cu + cd > 0 else 0.0
+    return value
+
+
+def volume_oscillator(bars: list[Bar], short: int = 5, long: int = 20) -> float | None:
+    """Volume oscillator: short EMA against long EMA of volume, in percent."""
+    if short < 1 or long < 2 or short >= long or len(bars) < long + 1:
+        return None
+    volumes = [float(bar.v) for bar in bars[-(long + 1) :]]
+    fast = _ema_series(volumes, short)
+    slow = _ema_series(volumes, long)
+    if fast[-1] is None or slow[-1] is None or slow[-1] <= 0:
+        return None
+    return (fast[-1] - slow[-1]) / slow[-1] * 100.0
+
+
+def ad_line_slope(bars: list[Bar], period: int = 20) -> float | None:
+    """Accumulation/Distribution line change over the last bars, in percent of the volume."""
+    if period < 2 or len(bars) < period + 1:
+        return None
+    window = bars[-(period + 1) :]
+    line = 0.0
+    values: list[float] = []
+    for bar in window:
+        high, low, close, volume = float(bar.h), float(bar.l), float(bar.c), float(bar.v)
+        span = high - low
+        multiplier = ((close - low) - (high - close)) / span if span > 0 else 0.0
+        line += multiplier * volume
+        values.append(line)
+    volume_sum = sum(float(bar.v) for bar in window[1:])
+    if volume_sum <= 0:
+        return None
+    return (values[-1] - values[0]) / volume_sum * 100.0
+
+
+def presidential_cycle_year(when: datetime) -> int:
+    """Year of the four-year US presidential term: 1 is the year after the election."""
+    return ((when.year - 2025) % 4) + 1

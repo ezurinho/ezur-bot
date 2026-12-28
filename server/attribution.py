@@ -589,6 +589,18 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
     ("gdx_bucket", "GDX vs SMA50", lambda f: _text(f.get("gdx_trend"))),
     ("ewg_bucket", "EWG vs SMA50", lambda f: _text(f.get("ewg_trend"))),
     ("turn_of_month_bucket", "Turn of month", lambda f: "in" if f.get("turn_of_month") == 1 else ("out" if f.get("turn_of_month") == 0 else "unknown")),
+    ("ha_bucket", "Heikin-Ashi candle", lambda f: _text(f.get("ha_trend"))),
+    ("cks_bucket", "Chande Kroll stop", lambda f: _text(f.get("cks_state"))),
+    ("zlema_bucket", "ZLEMA slope", lambda f: _sign_bucket(f.get("zlema_slope"))),
+    ("laguerre_bucket", "Laguerre RSI", lambda f: _bucket(f.get("laguerre_rsi"), (0.2, 0.8), ("low", "mid", "high"))),
+    ("vol_osc_bucket", "Volume oscillator", lambda f: _sign_bucket(f.get("vol_osc"))),
+    ("ad_bucket", "A/D line slope", lambda f: _sign_bucket(f.get("ad_slope"))),
+    ("value_growth_bucket", "Value vs growth", lambda f: _text(f.get("value_growth_trend"))),
+    ("nasdaq_bucket", "Nasdaq vs S&P 500", lambda f: _text(f.get("nasdaq_trend"))),
+    ("credit_ratio_bucket", "Credit risk ratio", lambda f: _text(f.get("credit_ratio_trend"))),
+    ("xbi_bucket", "XBI vs SMA50", lambda f: _text(f.get("xbi_trend"))),
+    ("kre_bucket", "KRE vs SMA50", lambda f: _text(f.get("kre_trend"))),
+    ("presidential_bucket", "Presidential year", lambda f: _text(f.get("presidential_year"))),
 )
 
 SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
