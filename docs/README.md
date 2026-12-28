@@ -242,6 +242,11 @@
 - [round-0.22.0-report.json](research/round-0.22.0-report.json) - Round 0.22.0 report: raw numbers for the agent proposals, the new family probes, the gate baseline and the decision
 - [round-0.22.0-strategy.md](research/round-0.22.0-strategy.md) - Round 0.22.0 strategy note: the native research agent on the 0.6.0 baseline with new families
 - [round-0.22.0.md](research/round-0.22.0.md) - Round 0.22.0: new families (Heikin-Ashi, Chande Kroll stop, ZLEMA, Laguerre RSI, volume oscillator, A/D line slope, VTV/VUG, QQQ/SPX, HYG/LQD, XBI, KRE, presidential cycle)
+- [round-0.23.0-preregistration.md](research/round-0.23.0-preregistration.md) - Round 0.23.0 pre-registration: the native research agent on the 0.6.0 baseline with new families
+- [round-0.23.0-report.json](research/round-0.23.0-report.json) - Round 0.23.0 report: raw numbers for the agent proposals, the new family probes, the gate baseline and the decision
+- [round-0.23.0-strategy.md](research/round-0.23.0-strategy.md) - Round 0.23.0 strategy note: the native research agent on the 0.6.0 baseline with new families
+- [round-0.23.0.md](research/round-0.23.0.md) - Round 0.23.0: new families (pivot points, opening range break, NVI, PVI, anchored VWAP, Darvas box, moon phase, XLC/XLI/XLB, IBIT, VNQ)
+- [round-0.23.0-futures.md](research/round-0.23.0-futures.md) - Round 0.23.0 futures note: the Nasdaq prop firm reel and the paper test pace
 - [round-0.21.0-preregistration.md](research/round-0.21.0-preregistration.md) - Round 0.21.0 pre-registration: the native research agent on the 0.6.0 baseline with new families
 - [round-0.19.0-research.md](research/round-0.19.0-research.md) - Round 0.19.0 research: what the public sources say and the gate plan
 - [round-0.20.0-research.md](research/round-0.20.0-research.md) - Round 0.20.0 research: what the public sources say and the gate plan
