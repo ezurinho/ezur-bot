@@ -238,6 +238,10 @@
 - [round-0.21.0-report.json](research/round-0.21.0-report.json) - Round 0.21.0 report: raw numbers for the agent proposals, the new family probes, the gate baseline and the decision
 - [round-0.21.0-strategy.md](research/round-0.21.0-strategy.md) - Round 0.21.0 strategy note: the native research agent on the 0.6.0 baseline with new families
 - [round-0.21.0.md](research/round-0.21.0.md) - Round 0.21.0: new families (Hull moving average, Arnaud Legoux moving average, Chande momentum, Yang-Zhang volatility ratio, variance ratio, McGinley dynamic, XLY/XLP, XLE/XLV, TIP/TLT, GDX, EWG, turn of the month)
+- [round-0.22.0-preregistration.md](research/round-0.22.0-preregistration.md) - Round 0.22.0 pre-registration: the native research agent on the 0.6.0 baseline with new families
+- [round-0.22.0-report.json](research/round-0.22.0-report.json) - Round 0.22.0 report: raw numbers for the agent proposals, the new family probes, the gate baseline and the decision
+- [round-0.22.0-strategy.md](research/round-0.22.0-strategy.md) - Round 0.22.0 strategy note: the native research agent on the 0.6.0 baseline with new families
+- [round-0.22.0.md](research/round-0.22.0.md) - Round 0.22.0: new families (Heikin-Ashi, Chande Kroll stop, ZLEMA, Laguerre RSI, volume oscillator, A/D line slope, VTV/VUG, QQQ/SPX, HYG/LQD, XBI, KRE, presidential cycle)
 - [round-0.21.0-preregistration.md](research/round-0.21.0-preregistration.md) - Round 0.21.0 pre-registration: the native research agent on the 0.6.0 baseline with new families
 - [round-0.19.0-research.md](research/round-0.19.0-research.md) - Round 0.19.0 research: what the public sources say and the gate plan
 - [round-0.20.0-research.md](research/round-0.20.0-research.md) - Round 0.20.0 research: what the public sources say and the gate plan

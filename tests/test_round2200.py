@@ -375,8 +375,10 @@ def test_round_2200_report_is_honest() -> None:
     assert report["memory"]["seeded"] >= 136
     for name in ("VTV_1d.csv", "VUG_1d.csv", "QQQ_1d.csv", "XBI_1d.csv", "KRE_1d.csv"):
         assert f"macro/{name}" in report["data_sha256"]
-    assert len(report["proposals"]) == 12
-    assert {item["source"] for item in report["proposals"]} == {"probe"}
+    assert len(report["proposals"]) == 13
+    assert {item["source"] for item in report["proposals"]} == {"agent", "probe"}
+    assert sum(1 for item in report["proposals"] if item["source"] == "agent") == 1
+    assert sum(1 for item in report["proposals"] if item["source"] == "probe") == 12
     for item in report["proposals"]:
         assert item["signature"] and item["why"] and item["expected"]["statement"]
         result = item["result"]
