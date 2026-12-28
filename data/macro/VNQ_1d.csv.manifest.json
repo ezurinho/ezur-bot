@@ -1,0 +1,10 @@
+{
+  "bytes": 42981,
+  "fetched_utc": "2026-12-28T01:05:34+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-vnq.v1",
+  "sha256": "5b21eacf3299364f23d16721f7523c39357bc58c31ee3f57f7fa80f42e1a23a4",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/VNQ"
+}

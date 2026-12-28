@@ -51,6 +51,7 @@ from ..market.macro import (
 from .indicators import (
     ad_line_slope,
     adx,
+    anchored_vwap,
     adxr,
     alma_slope,
     aroon_oscillator,
@@ -66,6 +67,7 @@ from .indicators import (
     chaikin_money_flow,
     chaikin_oscillator,
     chande_kroll_stop,
+    darvas_box,
     chandelier_direction,
     close_streak,
     cmo,
@@ -96,14 +98,19 @@ from .indicators import (
     low_distance_pct,
     lowest,
     mcginley_slope,
+    moon_window,
     macd_histogram,
     market_facilitation_index,
     mass_index,
     mfi,
+    nvi_slope,
     obv_trend,
+    opening_range,
     parabolic_sar,
     parkinson_volatility,
+    pivot_levels,
     presidential_cycle_year,
+    pvi_slope,
     price_volume_trend,
     range_contraction,
     rate_of_change,
@@ -1514,6 +1521,62 @@ class ChannelTrendParams(BaseModel):
     presidential_mode: Literal["off", "only", "skip"] = Field(
         default="off", description="Presidential cycle filter: only trade that year, skip it, or off"
     )
+    pivot_level: Literal["p", "r1", "s1"] = Field(default="p", description="Pivot level: p, r1 or s1")
+    pivot_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Pivot point filter: close above or below the level"
+    )
+    orb_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Opening range filter: close above the range high or below the range low"
+    )
+    nvi_bars: int = Field(default=20, ge=2, le=200, description="Negative Volume Index slope bars")
+    nvi_min: float = Field(
+        default=0.0, ge=-100.0, le=100.0, description="NVI slope threshold in percent for the nvi_mode filter"
+    )
+    nvi_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Negative Volume Index slope filter: above the threshold or below it"
+    )
+    pvi_bars: int = Field(default=20, ge=2, le=200, description="Positive Volume Index slope bars")
+    pvi_min: float = Field(
+        default=0.0, ge=-100.0, le=100.0, description="PVI slope threshold in percent for the pvi_mode filter"
+    )
+    pvi_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Positive Volume Index slope filter: above the threshold or below it"
+    )
+    avwap_min: float = Field(
+        default=0.0, ge=-100.0, le=100.0, description="Anchored VWAP distance threshold in percent for the avwap_mode filter"
+    )
+    avwap_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Monthly anchored VWAP filter: close above or below the anchored VWAP"
+    )
+    darvas_bars: int = Field(default=20, ge=2, le=200, description="Darvas box bars")
+    darvas_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Darvas box filter: close above the box high or below the box low"
+    )
+    moon_phase: Literal["new", "full"] = Field(default="new", description="Moon phase for the moon_mode filter")
+    moon_days: int = Field(default=2, ge=0, le=10, description="Days around the moon phase for the moon_mode filter")
+    moon_mode: Literal["off", "only", "skip"] = Field(
+        default="off", description="Moon phase filter: only trade the window, skip it, or off"
+    )
+    xlc_days: int = Field(default=50, ge=5, le=400, description="SMA days of the XLC/SPX ratio")
+    xlc_mode: Literal[
+        "off", "all_above", "all_below", "longs_above", "longs_below", "shorts_above", "shorts_below"
+    ] = Field(default="off", description="Communication services (XLC/SPX) against its SMA filter")
+    xli_days: int = Field(default=50, ge=5, le=400, description="SMA days of the XLI/SPX ratio")
+    xli_mode: Literal[
+        "off", "all_above", "all_below", "longs_above", "longs_below", "shorts_above", "shorts_below"
+    ] = Field(default="off", description="Industrials (XLI/SPX) against its SMA filter")
+    xlb_days: int = Field(default=50, ge=5, le=400, description="SMA days of the XLB/SPX ratio")
+    xlb_mode: Literal[
+        "off", "all_above", "all_below", "longs_above", "longs_below", "shorts_above", "shorts_below"
+    ] = Field(default="off", description="Materials (XLB/SPX) against its SMA filter")
+    ibit_days: int = Field(default=50, ge=5, le=400, description="SMA days of the IBIT series")
+    ibit_mode: Literal[
+        "off", "all_above", "all_below", "longs_above", "longs_below", "shorts_above", "shorts_below"
+    ] = Field(default="off", description="Spot Bitcoin ETF (IBIT) against its SMA filter")
+    vnq_days: int = Field(default=50, ge=5, le=400, description="SMA days of the VNQ/SPX ratio")
+    vnq_mode: Literal[
+        "off", "all_above", "all_below", "longs_above", "longs_below", "shorts_above", "shorts_below"
+    ] = Field(default="off", description="Real estate (VNQ/SPX) against its SMA filter")
     hurst_bars: int = Field(default=100, ge=32, le=400, description="Hurst exponent bars")
     hurst_min: float = Field(
         default=0.5, ge=0.0, le=1.0, description="Hurst exponent threshold for the hurst_mode filter"
@@ -3502,6 +3565,113 @@ class ChannelTrendStrategy(BaseStrategy):
             elif p.presidential_mode == "skip" and year == p.presidential_year:
                 blocked = f"presidential year {year} skipped"
                 side = None
+        if side is not None and p.pivot_mode != "off":
+            levels = pivot_levels(bars)
+            if levels is not None:
+                level = {"p": levels[0], "r1": levels[1], "s1": levels[2]}[p.pivot_level]
+                name = {"p": "pivot", "r1": "R1", "s1": "S1"}[p.pivot_level]
+                if p.pivot_mode == "above" and float(last.c) < level:
+                    blocked = f"Close {float(last.c):.2f} below the pivot {name} {level:.2f}"
+                    side = None
+                elif p.pivot_mode == "below" and float(last.c) > level:
+                    blocked = f"Close {float(last.c):.2f} above the pivot {name} {level:.2f}"
+                    side = None
+        if side is not None and p.orb_mode != "off":
+            opening = opening_range(bars)
+            if opening is not None:
+                high, low = opening
+                if p.orb_mode == "above" and float(last.c) < high:
+                    blocked = f"Close {float(last.c):.2f} below the opening range high {high:.2f}"
+                    side = None
+                elif p.orb_mode == "below" and float(last.c) > low:
+                    blocked = f"Close {float(last.c):.2f} above the opening range low {low:.2f}"
+                    side = None
+        if side is not None and p.nvi_mode != "off":
+            value = nvi_slope(bars, p.nvi_bars)
+            if value is not None:
+                if p.nvi_mode == "above" and value < p.nvi_min:
+                    blocked = f"NVI slope {value:.3f}% below {p.nvi_min:g}%"
+                    side = None
+                elif p.nvi_mode == "below" and value > p.nvi_min:
+                    blocked = f"NVI slope {value:.3f}% above {p.nvi_min:g}%"
+                    side = None
+        if side is not None and p.pvi_mode != "off":
+            value = pvi_slope(bars, p.pvi_bars)
+            if value is not None:
+                if p.pvi_mode == "above" and value < p.pvi_min:
+                    blocked = f"PVI slope {value:.3f}% below {p.pvi_min:g}%"
+                    side = None
+                elif p.pvi_mode == "below" and value > p.pvi_min:
+                    blocked = f"PVI slope {value:.3f}% above {p.pvi_min:g}%"
+                    side = None
+        if side is not None and p.avwap_mode != "off":
+            anchor = anchored_vwap(bars)
+            if anchor is not None and anchor > 0:
+                value = (float(last.c) / anchor - 1.0) * 100.0
+                if p.avwap_mode == "above" and value < p.avwap_min:
+                    blocked = f"Close {value:.2f}% below the monthly anchored VWAP"
+                    side = None
+                elif p.avwap_mode == "below" and value > p.avwap_min:
+                    blocked = f"Close {value:.2f}% above the monthly anchored VWAP"
+                    side = None
+        if side is not None and p.darvas_mode != "off":
+            box = darvas_box(bars, p.darvas_bars)
+            if box is not None:
+                high, low = box
+                if p.darvas_mode == "above" and float(last.c) < high:
+                    blocked = f"Close {float(last.c):.2f} below the Darvas box high {high:.2f}"
+                    side = None
+                elif p.darvas_mode == "below" and float(last.c) > low:
+                    blocked = f"Close {float(last.c):.2f} above the Darvas box low {low:.2f}"
+                    side = None
+        if side is not None and p.moon_mode != "off":
+            inside = moon_window(last.t, p.moon_phase, p.moon_days)
+            if p.moon_mode == "only" and not inside:
+                blocked = f"outside the {p.moon_phase} moon window"
+                side = None
+            elif p.moon_mode == "skip" and inside:
+                blocked = f"{p.moon_phase} moon window skipped"
+                side = None
+        if side is not None and p.xlc_mode != "off":
+            regime = dxy_regime(ratio_series(macro.get("XLC"), macro.get("SPX")), last.t, p.xlc_days)
+            if regime is not None:
+                scope, want = p.xlc_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"XLC/SPX {regime} its SMA({p.xlc_days})"
+                    side = None
+        if side is not None and p.xli_mode != "off":
+            regime = dxy_regime(ratio_series(macro.get("XLI"), macro.get("SPX")), last.t, p.xli_days)
+            if regime is not None:
+                scope, want = p.xli_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"XLI/SPX {regime} its SMA({p.xli_days})"
+                    side = None
+        if side is not None and p.xlb_mode != "off":
+            regime = dxy_regime(ratio_series(macro.get("XLB"), macro.get("SPX")), last.t, p.xlb_days)
+            if regime is not None:
+                scope, want = p.xlb_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"XLB/SPX {regime} its SMA({p.xlb_days})"
+                    side = None
+        if side is not None and p.ibit_mode != "off":
+            regime = dxy_regime(macro.get("IBIT"), last.t, p.ibit_days)
+            if regime is not None:
+                scope, want = p.ibit_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"IBIT {regime} its SMA({p.ibit_days})"
+                    side = None
+        if side is not None and p.vnq_mode != "off":
+            regime = dxy_regime(ratio_series(macro.get("VNQ"), macro.get("SPX")), last.t, p.vnq_days)
+            if regime is not None:
+                scope, want = p.vnq_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"VNQ/SPX {regime} its SMA({p.vnq_days})"
+                    side = None
 
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
@@ -3728,12 +3898,24 @@ def _extra_bars(p: ChannelTrendParams) -> int:
     laguerre = 121 if p.laguerre_mode != "off" else 0
     vol_osc = p.vol_osc_long + 2 if p.vol_osc_mode != "off" else 0
     ad = p.ad_bars + 2 if p.ad_mode != "off" else 0
+    pivot = 12 if p.pivot_mode != "off" else 0
+    orb = 6 if p.orb_mode != "off" else 0
+    nvi = p.nvi_bars + 3 if p.nvi_mode != "off" else 0
+    pvi = p.pvi_bars + 3 if p.pvi_mode != "off" else 0
+    avwap = 200 if p.avwap_mode != "off" else 0
+    darvas = p.darvas_bars + 2 if p.darvas_mode != "off" else 0
     kama = p.kama_bars * 3 + p.kama_slow + 4 if p.kama_mode != "off" else 0
     zscore_bars = p.zscore_bars + 1 if p.zscore_mode != "off" else 0
     autocorr = p.autocorr_bars + 3 if p.autocorr_mode != "off" else 0
     return max(
         squeeze,
         xs,
+        pivot,
+        orb,
+        nvi,
+        pvi,
+        avwap,
+        darvas,
         ha,
         cks,
         zlema,
@@ -4221,6 +4403,30 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"KRE {p.kre_mode.replace('_', ' ')} SMA({p.kre_days})")
     if p.presidential_mode != "off":
         parts.append(f"Presidential {p.presidential_mode} year {p.presidential_year}")
+    if p.pivot_mode != "off":
+        parts.append(f"Pivot {p.pivot_mode} {p.pivot_level.upper()}")
+    if p.orb_mode != "off":
+        parts.append(f"Opening range {p.orb_mode}")
+    if p.nvi_mode != "off":
+        parts.append(f"NVI slope {p.nvi_mode} {p.nvi_min:g}% ({p.nvi_bars})")
+    if p.pvi_mode != "off":
+        parts.append(f"PVI slope {p.pvi_mode} {p.pvi_min:g}% ({p.pvi_bars})")
+    if p.avwap_mode != "off":
+        parts.append(f"Anchored VWAP {p.avwap_mode} {p.avwap_min:g}%")
+    if p.darvas_mode != "off":
+        parts.append(f"Darvas box {p.darvas_mode} ({p.darvas_bars})")
+    if p.moon_mode != "off":
+        parts.append(f"Moon {p.moon_mode} {p.moon_phase} ({p.moon_days})")
+    if p.xlc_mode != "off":
+        parts.append(f"XLC/SPX {p.xlc_mode.replace('_', ' ')} SMA({p.xlc_days})")
+    if p.xli_mode != "off":
+        parts.append(f"XLI/SPX {p.xli_mode.replace('_', ' ')} SMA({p.xli_days})")
+    if p.xlb_mode != "off":
+        parts.append(f"XLB/SPX {p.xlb_mode.replace('_', ' ')} SMA({p.xlb_days})")
+    if p.ibit_mode != "off":
+        parts.append(f"IBIT {p.ibit_mode.replace('_', ' ')} SMA({p.ibit_days})")
+    if p.vnq_mode != "off":
+        parts.append(f"VNQ/SPX {p.vnq_mode.replace('_', ' ')} SMA({p.vnq_days})")
     return " + " + " + ".join(parts) if parts else ""
 
 

@@ -1,0 +1,10 @@
+{
+  "bytes": 36871,
+  "fetched_utc": "2026-12-28T01:05:33+00:00",
+  "first_date": "2018-06-19",
+  "last_date": "2026-12-24",
+  "rows": 2142,
+  "schema": "ezur-bot.macro-xlc.v1",
+  "sha256": "c8a17e513d7901affcda504410b9209fa02bd29bfe99d8916cbd6b1276ca8aa8",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/XLC"
+}

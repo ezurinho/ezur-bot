@@ -1,0 +1,10 @@
+{
+  "bytes": 12625,
+  "fetched_utc": "2026-12-28T01:05:34+00:00",
+  "first_date": "2024-01-11",
+  "last_date": "2026-12-24",
+  "rows": 742,
+  "schema": "ezur-bot.macro-ibit.v1",
+  "sha256": "380d3be3640fbaebf840c8957e9baa896493a5a221d15382331b116d527f38a1",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/IBIT"
+}

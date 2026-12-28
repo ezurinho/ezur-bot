@@ -50,6 +50,7 @@ from .market.macro import (
 )
 from .strategy.indicators import (
     ad_line_slope,
+    anchored_vwap,
     adx,
     adxr,
     alma_slope,
@@ -68,6 +69,7 @@ from .strategy.indicators import (
     chaikin_money_flow,
     chaikin_oscillator,
     chande_kroll_stop,
+    darvas_box,
     chandelier_direction,
     close_streak,
     cmo,
@@ -95,14 +97,19 @@ from .strategy.indicators import (
     low_distance_pct,
     lowest,
     mcginley_slope,
+    moon_phase,
     macd_histogram,
     market_facilitation_index,
     mass_index,
     mfi,
+    nvi_slope,
     obv_trend,
+    opening_range,
     parabolic_sar,
     parkinson_volatility,
+    pivot_levels,
     presidential_cycle_year,
+    pvi_slope,
     price_volume_trend,
     range_contraction,
     rate_of_change,
@@ -402,6 +409,12 @@ def indicator_snapshot(
         "laguerre_rsi": None,
         "vol_osc": None,
         "ad_slope": None,
+        "pivot_state": None,
+        "orb_state": None,
+        "nvi_slope": None,
+        "pvi_slope": None,
+        "avwap_dist": None,
+        "darvas_state": None,
     }
     if not window:
         return empty
@@ -545,6 +558,42 @@ def indicator_snapshot(
     laguerre_value = laguerre_rsi(window, 0.5)
     vol_osc_value = volume_oscillator(window, 5, 20)
     ad_value = ad_line_slope(window, 20)
+    levels = pivot_levels(window)
+    pivot_state = None
+    if levels is not None:
+        close = float(window[-1].c)
+        if close >= levels[1]:
+            pivot_state = "above_r1"
+        elif close >= levels[0]:
+            pivot_state = "above_p"
+        elif close <= levels[2]:
+            pivot_state = "below_s1"
+        else:
+            pivot_state = "below_p"
+    opening = opening_range(window)
+    orb_state = None
+    if opening is not None:
+        close = float(window[-1].c)
+        if close > opening[0]:
+            orb_state = "above_high"
+        elif close < opening[1]:
+            orb_state = "below_low"
+        else:
+            orb_state = "inside"
+    nvi_value = nvi_slope(window, 20)
+    pvi_value = pvi_slope(window, 20)
+    anchor = anchored_vwap(window)
+    avwap_dist = (float(window[-1].c) / anchor - 1.0) * 100.0 if anchor and anchor > 0 else None
+    box = darvas_box(window, 20)
+    darvas_state = None
+    if box is not None:
+        close = float(window[-1].c)
+        if close > box[0]:
+            darvas_state = "above_high"
+        elif close < box[1]:
+            darvas_state = "below_low"
+        else:
+            darvas_state = "inside"
     return {
         "atr_pct": _round(atr_pct, 3),
         "adx": _round(adx_value, 2),
@@ -644,6 +693,12 @@ def indicator_snapshot(
         "laguerre_rsi": _round(laguerre_value, 3),
         "vol_osc": _round(vol_osc_value, 2),
         "ad_slope": _round(ad_value, 2),
+        "pivot_state": pivot_state,
+        "orb_state": orb_state,
+        "nvi_slope": _round(nvi_value, 3),
+        "pvi_slope": _round(pvi_value, 3),
+        "avwap_dist": _round(avwap_dist, 2),
+        "darvas_state": darvas_state,
     }
 
 
@@ -954,6 +1009,28 @@ def closed_features(
     xbi_trend = dxy_regime(macro_map.get("XBI"), opened, 50) if opened is not None else None
     kre_trend = dxy_regime(macro_map.get("KRE"), opened, 50) if opened is not None else None
     presidential_year = presidential_cycle_year(opened) if opened is not None else None
+    xlc_trend = (
+        dxy_regime(ratio_series(macro_map.get("XLC"), macro_map.get("SPX")), opened, 50)
+        if opened is not None
+        else None
+    )
+    xli_trend = (
+        dxy_regime(ratio_series(macro_map.get("XLI"), macro_map.get("SPX")), opened, 50)
+        if opened is not None
+        else None
+    )
+    xlb_trend = (
+        dxy_regime(ratio_series(macro_map.get("XLB"), macro_map.get("SPX")), opened, 50)
+        if opened is not None
+        else None
+    )
+    ibit_trend = dxy_regime(macro_map.get("IBIT"), opened, 50) if opened is not None else None
+    vnq_trend = (
+        dxy_regime(ratio_series(macro_map.get("VNQ"), macro_map.get("SPX")), opened, 50)
+        if opened is not None
+        else None
+    )
+    moon_phase_value = round(moon_phase(opened), 3) if opened is not None else None
     turn_of_month = _turn_of_month(opened)
     return {
         "schema": FEATURE_SCHEMA,
@@ -1056,6 +1133,12 @@ def closed_features(
         "xbi_trend": xbi_trend,
         "kre_trend": kre_trend,
         "presidential_year": presidential_year,
+        "xlc_trend": xlc_trend,
+        "xli_trend": xli_trend,
+        "xlb_trend": xlb_trend,
+        "ibit_trend": ibit_trend,
+        "vnq_trend": vnq_trend,
+        "moon_phase": moon_phase_value,
         **regime,
         **breadth,
         "tags": [str(tag) for tag in (tags or [])],
@@ -1180,6 +1263,30 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_kre"
     if "presidential " in text:
         return "strategy_filter_presidential"
+    if "pivot " in text:
+        return "strategy_filter_pivot"
+    if "opening range" in text:
+        return "strategy_filter_orb"
+    if "nvi slope" in text:
+        return "strategy_filter_nvi"
+    if "pvi slope" in text:
+        return "strategy_filter_pvi"
+    if "anchored vwap" in text:
+        return "strategy_filter_avwap"
+    if "darvas box" in text:
+        return "strategy_filter_darvas"
+    if "moon window" in text:
+        return "strategy_filter_moon"
+    if "xlc/spx " in text:
+        return "strategy_filter_xlc"
+    if "xli/spx " in text:
+        return "strategy_filter_xli"
+    if "xlb/spx " in text:
+        return "strategy_filter_xlb"
+    if "ibit " in text:
+        return "strategy_filter_ibit"
+    if "vnq/spx " in text:
+        return "strategy_filter_vnq"
     if "xlf " in text:
         return "strategy_filter_xlf"
     if "xlk " in text:

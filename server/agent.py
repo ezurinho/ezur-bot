@@ -445,6 +445,30 @@ def family_of(params: dict[str, Any]) -> str:
         return "kre"
     if "presidential_mode" in changed or "presidential_year" in changed:
         return "presidential"
+    if "pivot_mode" in changed or "pivot_level" in changed:
+        return "pivot"
+    if "orb_mode" in changed:
+        return "orb"
+    if "nvi_mode" in changed or "nvi_bars" in changed or "nvi_min" in changed:
+        return "nvi"
+    if "pvi_mode" in changed or "pvi_bars" in changed or "pvi_min" in changed:
+        return "pvi"
+    if "avwap_mode" in changed or "avwap_min" in changed:
+        return "avwap"
+    if "darvas_mode" in changed or "darvas_bars" in changed:
+        return "darvas"
+    if "moon_mode" in changed or "moon_phase" in changed or "moon_days" in changed:
+        return "moon"
+    if "xlc_mode" in changed or "xlc_days" in changed:
+        return "xlc"
+    if "xli_mode" in changed or "xli_days" in changed:
+        return "xli"
+    if "xlb_mode" in changed or "xlb_days" in changed:
+        return "xlb"
+    if "ibit_mode" in changed or "ibit_days" in changed:
+        return "ibit"
+    if "vnq_mode" in changed or "vnq_days" in changed:
+        return "vnq"
     if "rsi_min" in changed and "rsi_max" in changed:
         return "rsi_band"
     if "rsi_max" in changed:
@@ -6331,6 +6355,319 @@ def rule_presidential(attribution: dict[str, Any], base: dict[str, Any]) -> list
     return out
 
 
+def rule_pivot(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "pivot_bucket", "below_p")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "pivot",
+                "Only trade when the close is above the daily pivot",
+                "Skip entries when the close is below the classic pivot point of the previous day.",
+                {"pivot_mode": "above", "pivot_level": "p"},
+                f"Trades when the close was below the pivot lost money: {_line(below)}.",
+                f"Trading only above the daily pivot raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    above = _bucket(attribution, "pivot_bucket", "above_r1")
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "pivot",
+                "Only trade when the close is below R1",
+                "Skip entries when the close is above the first resistance of the previous day.",
+                {"pivot_mode": "below", "pivot_level": "r1"},
+                f"Trades when the close was above R1 lost money: {_line(above)}.",
+                f"Trading only below R1 raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_orb(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bad = _bucket(attribution, "orb_bucket", "inside")
+    if _negative(bad):
+        assert bad is not None
+        out.append(
+            _candidate(
+                "orb",
+                "Only trade when the close is above the opening range high",
+                "Skip entries when the close is inside the first 4h bar range of the UTC day.",
+                {"orb_mode": "above"},
+                f"Trades inside the opening range lost money: {_line(bad)}.",
+                f"Trading only above the opening range high raises {BARS_TEXT}.",
+                _score(bad, 4.0),
+            )
+        )
+    return out
+
+
+def rule_nvi(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bad = _bucket(attribution, "nvi_bucket", "below")
+    if _negative(bad):
+        assert bad is not None
+        out.append(
+            _candidate(
+                "nvi",
+                "Only trade when the Negative Volume Index slope is above 0",
+                "Skip entries when the 20-bar NVI slope is negative.",
+                {"nvi_mode": "above", "nvi_bars": 20, "nvi_min": 0.0},
+                f"Trades when the NVI slope was below 0 lost money: {_line(bad)}.",
+                f"Trading only while the NVI slope is above 0 raises {BARS_TEXT}.",
+                _score(bad, 4.0),
+            )
+        )
+    return out
+
+
+def rule_pvi(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bad = _bucket(attribution, "pvi_bucket", "below")
+    if _negative(bad):
+        assert bad is not None
+        out.append(
+            _candidate(
+                "pvi",
+                "Only trade when the Positive Volume Index slope is above 0",
+                "Skip entries when the 20-bar PVI slope is negative.",
+                {"pvi_mode": "above", "pvi_bars": 20, "pvi_min": 0.0},
+                f"Trades when the PVI slope was below 0 lost money: {_line(bad)}.",
+                f"Trading only while the PVI slope is above 0 raises {BARS_TEXT}.",
+                _score(bad, 4.0),
+            )
+        )
+    return out
+
+
+def rule_avwap(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bad = _bucket(attribution, "avwap_bucket", "below")
+    if _negative(bad):
+        assert bad is not None
+        out.append(
+            _candidate(
+                "avwap",
+                "Only trade when the close is above the monthly anchored VWAP",
+                "Skip entries when the close is more than 0% below the VWAP anchored at the start of the month.",
+                {"avwap_mode": "above", "avwap_min": 0.0},
+                f"Trades below the monthly anchored VWAP lost money: {_line(bad)}.",
+                f"Trading only above the monthly anchored VWAP raises {BARS_TEXT}.",
+                _score(bad, 4.0),
+            )
+        )
+    return out
+
+
+def rule_darvas(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bad = _bucket(attribution, "darvas_bucket", "inside")
+    if _negative(bad):
+        assert bad is not None
+        out.append(
+            _candidate(
+                "darvas",
+                "Only trade when the close is above the Darvas box high",
+                "Skip entries when the close is inside the 20-bar Darvas box.",
+                {"darvas_mode": "above", "darvas_bars": 20},
+                f"Trades inside the Darvas box lost money: {_line(bad)}.",
+                f"Trading only above the Darvas box high raises {BARS_TEXT}.",
+                _score(bad, 4.0),
+            )
+        )
+    return out
+
+
+def rule_moon(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for phase in ("new", "full"):
+        bad = _bucket(attribution, "moon_bucket", phase)
+        if _negative(bad):
+            assert bad is not None
+            out.append(
+                _candidate(
+                    "moon",
+                    f"Skip the {phase} moon window",
+                    f"Skip entries within 2 days of the {phase} moon.",
+                    {"moon_mode": "skip", "moon_phase": phase, "moon_days": 2},
+                    f"Trades in the {phase} moon window lost money: {_line(bad)}.",
+                    f"Skipping the {phase} moon window raises {BARS_TEXT}.",
+                    _score(bad, 4.0),
+                )
+            )
+    return out
+
+
+def rule_xlc(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "xlc_bucket", "below")
+    above = _bucket(attribution, "xlc_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "xlc",
+                "Only trade when communication services lead (XLC/SPX above its SMA(50))",
+                "Skip entries when the XLC/SPX ratio is below its SMA(50).",
+                {"xlc_mode": "all_above", "xlc_days": 50},
+                f"Trades when the XLC/SPX ratio was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while the XLC/SPX ratio is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "xlc",
+                "Only trade when communication services lag (XLC/SPX below its SMA(50))",
+                "Skip entries when the XLC/SPX ratio is above its SMA(50).",
+                {"xlc_mode": "all_below", "xlc_days": 50},
+                f"Trades when the XLC/SPX ratio was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while the XLC/SPX ratio is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_xli(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "xli_bucket", "below")
+    above = _bucket(attribution, "xli_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "xli",
+                "Only trade when industrials lead (XLI/SPX above its SMA(50))",
+                "Skip entries when the XLI/SPX ratio is below its SMA(50).",
+                {"xli_mode": "all_above", "xli_days": 50},
+                f"Trades when the XLI/SPX ratio was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while the XLI/SPX ratio is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "xli",
+                "Only trade when industrials lag (XLI/SPX below its SMA(50))",
+                "Skip entries when the XLI/SPX ratio is above its SMA(50).",
+                {"xli_mode": "all_below", "xli_days": 50},
+                f"Trades when the XLI/SPX ratio was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while the XLI/SPX ratio is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_xlb(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "xlb_bucket", "below")
+    above = _bucket(attribution, "xlb_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "xlb",
+                "Only trade when materials lead (XLB/SPX above its SMA(50))",
+                "Skip entries when the XLB/SPX ratio is below its SMA(50).",
+                {"xlb_mode": "all_above", "xlb_days": 50},
+                f"Trades when the XLB/SPX ratio was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while the XLB/SPX ratio is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "xlb",
+                "Only trade when materials lag (XLB/SPX below its SMA(50))",
+                "Skip entries when the XLB/SPX ratio is above its SMA(50).",
+                {"xlb_mode": "all_below", "xlb_days": 50},
+                f"Trades when the XLB/SPX ratio was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while the XLB/SPX ratio is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_ibit(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "ibit_bucket", "below")
+    above = _bucket(attribution, "ibit_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "ibit",
+                "Only trade when IBIT is above its SMA(50)",
+                "Skip entries when the spot Bitcoin ETF is below its SMA(50).",
+                {"ibit_mode": "all_above", "ibit_days": 50},
+                f"Trades when IBIT was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while IBIT is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "ibit",
+                "Only trade when IBIT is below its SMA(50)",
+                "Skip entries when the spot Bitcoin ETF is above its SMA(50).",
+                {"ibit_mode": "all_below", "ibit_days": 50},
+                f"Trades when IBIT was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while IBIT is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_vnq(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "vnq_bucket", "below")
+    above = _bucket(attribution, "vnq_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "vnq",
+                "Only trade when real estate leads (VNQ/SPX above its SMA(50))",
+                "Skip entries when the VNQ/SPX ratio is below its SMA(50).",
+                {"vnq_mode": "all_above", "vnq_days": 50},
+                f"Trades when the VNQ/SPX ratio was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while the VNQ/SPX ratio is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "vnq",
+                "Only trade when real estate lags (VNQ/SPX below its SMA(50))",
+                "Skip entries when the VNQ/SPX ratio is above its SMA(50).",
+                {"vnq_mode": "all_below", "vnq_days": 50},
+                f"Trades when the VNQ/SPX ratio was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while the VNQ/SPX ratio is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
 RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], ...] = (
     rule_weekday,
     rule_month,
@@ -6506,6 +6843,18 @@ RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], .
     rule_xbi,
     rule_kre,
     rule_presidential,
+    rule_pivot,
+    rule_orb,
+    rule_nvi,
+    rule_pvi,
+    rule_avwap,
+    rule_darvas,
+    rule_moon,
+    rule_xlc,
+    rule_xli,
+    rule_xlb,
+    rule_ibit,
+    rule_vnq,
 )
 
 

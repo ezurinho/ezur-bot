@@ -18535,3 +18535,100 @@ details > summary {
 .research-history-note {
   margin-top: 10px;
 }
+
+/* Round 0.23.0: monthly modes and rolling stats */
+.monthly-modes,
+.rolling-windows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.monthly-modes .btn,
+.rolling-windows .btn {
+  padding: 4px 10px;
+  font-size: 0.78rem;
+}
+.rolling-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.rolling-kpi {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+.rolling-kpi strong {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.rolling-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  margin: 12px 0;
+}
+.rolling-chart h4 {
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.rolling-chart svg {
+  width: 100%;
+  height: 140px;
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+.rolling-line {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.rolling-ref {
+  stroke: var(--muted);
+  stroke-width: 1;
+  opacity: 0.7;
+  vector-effect: non-scaling-stroke;
+}
+.rolling-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  margin-top: 8px;
+}
+.rolling-table th,
+.rolling-table td {
+  padding: 4px 6px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rolling-table th:first-child,
+.rolling-table td:first-child,
+.rolling-table th:nth-child(2),
+.rolling-table td:nth-child(2) {
+  text-align: left;
+}
+.rolling-table thead th {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  font-weight: 600;
+}
+.rolling-table td.up {
+  color: var(--good);
+}
+.rolling-table td.down {
+  color: var(--bad);
+}

@@ -185,7 +185,7 @@ describe("monthly returns heatmap", () => {
     expect(monthlyLevel(null)).toBe(0);
     const view = monthlyReturns(ROWS, 1000);
     const feb = view.years[1].months[1];
-    expect(feb && monthlyCellText(feb)).toBe("February 2026: +11.1% · +$105.00 · 1 trade");
+    expect(feb && monthlyCellText(feb)).toBe("February 2026: +11.1% · +$105.00 · 1 trade · 100% wins");
     expect(monthlySummaryLine(view)).toBe(
       "3 months with trades · 2 up, 1 down · best Feb 2026 +11.1% · worst Dec 2025 -10.0%",
     );
@@ -201,7 +201,7 @@ describe("monthly returns heatmap", () => {
     expect(view.container.querySelector("[data-monthly-detail]")).toBeNull();
     fireEvent.click(view.container.querySelector("[data-monthly-cell='2026-2']") as HTMLElement);
     expect(view.container.querySelector("[data-monthly-detail]")?.textContent).toBe(
-      "February 2026: +11.1% · +$105.00 · 1 trade",
+      "February 2026: +11.1% · +$105.00 · 1 trade · 100% wins",
     );
   });
 
@@ -254,7 +254,7 @@ describe("Statistics tabs for monthly returns and research history", () => {
     expect(cell).not.toBeNull();
     fireEvent.click(cell);
     expect(document.querySelector("[data-monthly-detail]")?.textContent).toBe(
-      "January 2026: — · +$500.00 · 3 trades",
+      "January 2026: — · +$500.00 · 3 trades · 67% wins",
     );
   });
 

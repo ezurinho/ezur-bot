@@ -11,6 +11,7 @@ import { DrawdownPanel } from "../components/DrawdownPanel";
 import { WhatIfPanel } from "../components/WhatIfPanel";
 import { MonthlyHeatmap } from "../components/MonthlyHeatmap";
 import { ResearchHistoryPanel } from "../components/ResearchHistoryPanel";
+import { RollingPanel } from "../components/RollingPanel";
 import { RecoveryPanel } from "../components/RecoveryPanel";
 import { StreakPanel } from "../components/StreakPanel";
 import { MonteCarloPanel } from "../components/MonteCarloPanel";
@@ -77,7 +78,7 @@ export function bestSideText(view: BestSide | null): string | null {
   return `${sideLabel(view.side)} · profit factor ${factor} · ${view.trades} trades${net}`;
 }
 
-const TABS = ["summary", "performance", "drawdown", "whatif", "year", "review", "hold", "direction", "hour", "clock", "month", "monthly", "research"] as const;
+const TABS = ["summary", "performance", "drawdown", "whatif", "year", "review", "hold", "direction", "hour", "clock", "month", "monthly", "rolling", "research"] as const;
 type Tab = (typeof TABS)[number];
 
 const TAB_LABELS: Record<Tab, string> = {
@@ -93,6 +94,7 @@ const TAB_LABELS: Record<Tab, string> = {
   clock: "Clock",
   month: "Month",
   monthly: "Monthly",
+  rolling: "Rolling",
   research: "Research",
 };
 
@@ -1269,6 +1271,10 @@ export function StatsPage() {
           initialCapital={initialCapital}
           loading={trades === null && !tradesError}
         />
+      ) : null}
+
+      {tab === "rolling" ? (
+        <RollingPanel rows={trades} loading={trades === null && !tradesError} />
       ) : null}
 
       {tab === "research" ? <ResearchHistoryPanel /> : null}

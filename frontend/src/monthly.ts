@@ -11,6 +11,9 @@ export interface MonthlyCell {
   month: number;
   pnl: number;
   trades: number;
+  wins: number;
+  losses: number;
+  winRate: number | null;
   returnPct: number | null;
 }
 
@@ -20,11 +23,16 @@ export interface MonthlyYear {
   pnl: number;
   returnPct: number | null;
   trades: number;
+  wins: number;
+  losses: number;
+  winRate: number | null;
   best: MonthlyCell | null;
   worst: MonthlyCell | null;
   positive: number;
   negative: number;
 }
+
+export type MonthlyMode = "returns" | "winrate" | "trades";
 
 export interface MonthlyHeatmap {
   years: MonthlyYear[];
@@ -117,19 +125,21 @@ export function monthlyReturns(
       ? initialCapital
       : null;
   const byReturn = base !== null;
-  const months = new Map<string, { year: number; month: number; pnl: number; trades: number; startEquity: number | null }>();
+  const months = new Map<string, { year: number; month: number; pnl: number; trades: number; wins: number; losses: number; startEquity: number | null }>();
   const yearStart = new Map<number, number | null>();
   let equity: number | null = base;
   for (const trade of trades) {
     const key = `${trade.year}-${trade.month}`;
     let bucket = months.get(key);
     if (!bucket) {
-      bucket = { year: trade.year, month: trade.month, pnl: 0, trades: 0, startEquity: equity };
+      bucket = { year: trade.year, month: trade.month, pnl: 0, trades: 0, wins: 0, losses: 0, startEquity: equity };
       months.set(key, bucket);
     }
     if (!yearStart.has(trade.year)) yearStart.set(trade.year, equity);
     bucket.pnl += trade.pnl;
     bucket.trades += 1;
+    if (trade.pnl > 0) bucket.wins += 1;
+    else if (trade.pnl < 0) bucket.losses += 1;
     if (equity !== null) equity += trade.pnl;
   }
   if (months.size === 0) {
@@ -146,6 +156,9 @@ export function monthlyReturns(
       month: bucket.month,
       pnl: bucket.pnl,
       trades: bucket.trades,
+      wins: bucket.wins,
+      losses: bucket.losses,
+      winRate: bucket.trades > 0 ? (bucket.wins / bucket.trades) * 100 : null,
       returnPct,
     });
   }
@@ -156,12 +169,18 @@ export function monthlyReturns(
     for (const cell of yearCells) slots[cell.month - 1] = cell;
     const pnl = yearCells.reduce((sum, cell) => sum + cell.pnl, 0);
     const start = yearStart.get(year) ?? null;
+    const trades = yearCells.reduce((sum, cell) => sum + cell.trades, 0);
+    const wins = yearCells.reduce((sum, cell) => sum + cell.wins, 0);
+    const losses = yearCells.reduce((sum, cell) => sum + cell.losses, 0);
     return {
       year,
       months: slots,
       pnl,
       returnPct: start !== null && start > 0 ? (pnl / start) * 100 : null,
-      trades: yearCells.reduce((sum, cell) => sum + cell.trades, 0),
+      trades,
+      wins,
+      losses,
+      winRate: trades > 0 ? (wins / trades) * 100 : null,
       best: pickExtreme(yearCells, byReturn, true),
       worst: pickExtreme(yearCells, byReturn, false),
       positive: yearCells.filter((cell) => cell.pnl > 0).length,
@@ -215,11 +234,57 @@ export function monthlyLevel(returnPct: number | null | undefined): number {
   return 4;
 }
 
-/** "March 2026: +3.2% · +$1,234.00 · 12 trades". */
+/** "March 2026: +3.2% · +$1,234.00 · 12 trades · 58% wins". */
 export function monthlyCellText(cell: MonthlyCell): string {
   const name = MONTH_FULL[cell.month - 1] ?? String(cell.month);
   const trades = `${cell.trades} trade${cell.trades === 1 ? "" : "s"}`;
-  return `${name} ${cell.year}: ${monthlyPct(cell.returnPct)} · ${monthlyMoney(cell.pnl)} · ${trades}`;
+  const wins = cell.winRate === null ? "" : ` · ${cell.winRate.toFixed(0)}% wins`;
+  return `${name} ${cell.year}: ${monthlyPct(cell.returnPct)} · ${monthlyMoney(cell.pnl)} · ${trades}${wins}`;
+}
+
+/** The text of one cell for the chosen mode. */
+export function monthlyCellValue(cell: MonthlyCell, mode: MonthlyMode): string {
+  if (mode === "winrate") return cell.winRate === null ? "—" : `${cell.winRate.toFixed(0)}%`;
+  if (mode === "trades") return String(cell.trades);
+  return monthlyPct(cell.returnPct);
+}
+
+/** The text of the year column for the chosen mode. */
+export function monthlyYearValue(year: MonthlyYear, mode: MonthlyMode): string {
+  if (mode === "winrate") return year.winRate === null ? "—" : `${year.winRate.toFixed(0)}%`;
+  if (mode === "trades") return String(year.trades);
+  return monthlyPct(year.returnPct);
+}
+
+/** The colour tone of one cell for the chosen mode. */
+export function monthlyCellTone(cell: MonthlyCell, mode: MonthlyMode): "up" | "down" | "flat" {
+  if (mode === "winrate") {
+    if (cell.winRate === null) return "flat";
+    if (Math.abs(cell.winRate - 50) < 0.5) return "flat";
+    return cell.winRate > 50 ? "up" : "down";
+  }
+  if (mode === "trades") return "flat";
+  return monthlyTone(cell.returnPct, cell.pnl);
+}
+
+/** The colour depth of one cell for the chosen mode. */
+export function monthlyCellLevel(cell: MonthlyCell, mode: MonthlyMode): number {
+  if (mode === "winrate") {
+    if (cell.winRate === null) return 0;
+    const size = Math.abs(cell.winRate - 50);
+    if (size < 0.5) return 0;
+    if (size < 10) return 1;
+    if (size < 20) return 2;
+    if (size < 30) return 3;
+    return 4;
+  }
+  if (mode === "trades") {
+    if (cell.trades < 3) return 1;
+    if (cell.trades < 6) return 2;
+    if (cell.trades < 10) return 3;
+    return 4;
+  }
+  return monthlyLevel(cell.returnPct);
 }
 
 /** One line over the whole heatmap. */
