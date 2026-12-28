@@ -316,7 +316,7 @@ def _read_cache_file(path: Path, symbol: str) -> dict[datetime, Bar]:
                 except (KeyError, TypeError, ValueError):
                     continue
                 bars[bar.t] = bar
-    except OSError:
+    except (OSError, csv.Error, UnicodeDecodeError):
         return {}
     return bars
 

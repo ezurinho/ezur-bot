@@ -7,7 +7,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 
+import pytest
+
 from server.market.fresh import (
+    FreshFeedError,
     PublicCandleFeed,
     fetch_with_fallback,
     parse_binance,
@@ -88,6 +91,22 @@ def test_cache_is_shared_and_merges_new_candles(tmp_path: Path, monkeypatch):
     assert len(meta_files) == 1
     assert '"source": "kraken"' in meta_files[0].read_text(encoding="utf-8")
     assert len(list((tmp_path / "market").glob("*.tmp"))) == 0
+
+
+def test_corrupted_cache_file_is_ignored(tmp_path: Path):
+    (tmp_path / "BTC_4h.csv").write_bytes(bytes(200000))
+    with pytest.raises(FreshFeedError):
+        read_market_cache(["BTC"], "4h", directory=tmp_path)
+    result = refresh_market_cache(
+        ["BTC"], "4h", 3, directory=tmp_path,
+        fetcher=lambda symbol, interval, limit: ([_bar(index) for index in range(3)], "okx"),
+        now=NOW,
+    )
+    assert len(result["bars"]["BTC"]) == 3
+    assert result["source"] == "okx"
+    cached = read_market_cache(["BTC"], "4h", directory=tmp_path)
+    assert len(cached["bars"]["BTC"]) == 3
+    assert cached["bars"]["BTC"][-1].c == 100.0
 
 
 def test_refresh_aligns_symbols_and_names_the_source(tmp_path: Path):
