@@ -16,7 +16,7 @@ export interface HealthRow {
 function ageText(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return "—";
   if (seconds < 0) return "just now";
-  return `${ageLabel(Date.now() - seconds * 1000)} old`;
+  return ageLabel(seconds * 1000);
 }
 
 /** The rows of the system health card, from the alerts endpoint. */
