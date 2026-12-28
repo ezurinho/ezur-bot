@@ -74,6 +74,11 @@ MACRO_NAMES = (
     "GVZ",
     "EWJ",
     "XLP",
+    "XLY",
+    "XLV",
+    "TIP",
+    "GDX",
+    "EWG",
 )
 MACRO_FILES = {
     "SPX": "SPX_1d.csv",
@@ -126,6 +131,11 @@ MACRO_FILES = {
     "GVZ": "GVZ_1d.csv",
     "EWJ": "EWJ_1d.csv",
     "XLP": "XLP_1d.csv",
+    "XLY": "XLY_1d.csv",
+    "XLV": "XLV_1d.csv",
+    "TIP": "TIP_1d.csv",
+    "GDX": "GDX_1d.csv",
+    "EWG": "EWG_1d.csv",
 }
 VALUE_COLUMNS = {
     "SPX": "close",
@@ -178,6 +188,11 @@ VALUE_COLUMNS = {
     "GVZ": "close",
     "EWJ": "close",
     "XLP": "close",
+    "XLY": "close",
+    "XLV": "close",
+    "TIP": "close",
+    "GDX": "close",
+    "EWG": "close",
 }
 _CACHE: dict[str, tuple[tuple[int, int], list[tuple[datetime, float]]]] = {}
 
@@ -267,42 +282,53 @@ def _until(series: list[tuple[datetime, float]] | None, when: datetime) -> list[
     return series[:lo]
 
 
+def _cut(series: list[tuple[datetime, float]] | None, when: datetime) -> int:
+    """How many points of the series are known at `when` (no list copy)."""
+    if not series:
+        return 0
+    stamp = _utc(when)
+    return bisect_right(series, stamp, key=lambda item: item[0])
+
+
 def value_at(series: list[tuple[datetime, float]] | None, when: datetime) -> float | None:
     """The last value known at `when`, or None."""
-    window = _until(series, when)
-    return window[-1][1] if window else None
+    index = _cut(series, when)
+    return series[index - 1][1] if index > 0 and series else None
 
 
 def sma_at(series: list[tuple[datetime, float]] | None, when: datetime, days: int) -> float | None:
-    window = [value for _, value in _until(series, when)][-max(1, int(days)) :]
-    if len(window) < max(1, int(days)):
+    span = max(1, int(days))
+    index = _cut(series, when)
+    if index < span or not series:
         return None
-    return sum(window) / len(window)
+    return sum(value for _, value in series[index - span : index]) / span
 
 
 def change_pct_at(series: list[tuple[datetime, float]] | None, when: datetime, days: int) -> float | None:
-    window = _until(series, when)
     span = max(1, int(days))
-    if len(window) <= span:
+    index = _cut(series, when)
+    if index <= span or not series:
         return None
-    past = window[-1 - span][1]
+    past = series[index - 1 - span][1]
     if past == 0:
         return None
-    return (window[-1][1] / past - 1.0) * 100.0
+    return (series[index - 1][1] / past - 1.0) * 100.0
 
 
 def sum_at(series: list[tuple[datetime, float]] | None, when: datetime, days: int) -> float | None:
     span = max(1, int(days))
-    window = [value for _, value in _until(series, when)][-span:]
-    if len(window) < span:
+    index = _cut(series, when)
+    if index < span or not series:
         return None
-    return sum(window)
+    return sum(value for _, value in series[index - span : index])
 
 
 def percentile_at(series: list[tuple[datetime, float]] | None, when: datetime, days: int = 365) -> float | None:
-    window = [value for _, value in _until(series, when)][-max(30, int(days)) :]
-    if len(window) < 30:
+    span = max(30, int(days))
+    index = _cut(series, when)
+    if index < 30 or not series:
         return None
+    window = [value for _, value in series[max(0, index - span) : index]]
     current = window[-1]
     below = sum(1 for value in window if value <= current)
     return below / len(window) * 100.0
@@ -544,6 +570,33 @@ def dxy_regime(series: list[tuple[datetime, float]] | None, when: datetime, days
     if value is None or average is None:
         return None
     return "above" if value >= average else "below"
+
+
+_RATIO_CACHE: dict[tuple[int, int], tuple[list, list, list[tuple[datetime, float]]]] = {}
+
+
+def ratio_series(
+    first: list[tuple[datetime, float]] | None,
+    second: list[tuple[datetime, float]] | None,
+) -> list[tuple[datetime, float]]:
+    """The first series divided by the second, aligned by date."""
+    if not first or not second:
+        return []
+    key = (id(first), id(second))
+    cached = _RATIO_CACHE.get(key)
+    if cached is not None and cached[0] is first and cached[1] is second:
+        return cached[2]
+    lookup = {stamp: value for stamp, value in second}
+    out: list[tuple[datetime, float]] = []
+    for stamp, value in first:
+        other = lookup.get(stamp)
+        if other is None or other == 0:
+            continue
+        out.append((stamp, value / other))
+    if len(_RATIO_CACHE) >= 32:
+        _RATIO_CACHE.clear()
+    _RATIO_CACHE[key] = (first, second, out)
+    return out
 
 
 def flow_regime(series: list[tuple[datetime, float]] | None, when: datetime, days: int) -> str | None:

@@ -235,8 +235,13 @@
 - [round-0.20.0-report.json](research/round-0.20.0-report.json) - Round 0.20.0 report: raw numbers for the agent proposals, the new family probes, the gate baseline and the decision
 - [round-0.20.0-strategy.md](research/round-0.20.0-strategy.md) - Round 0.20.0 strategy note: the native research agent on the 0.6.0 baseline with new families
 - [round-0.20.0.md](research/round-0.20.0.md) - Round 0.20.0: new families (Coppock curve, Elder Impulse, ADX rating, T3 slope, linear regression R2, range contraction, XLF, XLK, LQD, GVZ, EWJ, XLP)
+- [round-0.21.0-report.json](research/round-0.21.0-report.json) - Round 0.21.0 report: raw numbers for the agent proposals, the new family probes, the gate baseline and the decision
+- [round-0.21.0-strategy.md](research/round-0.21.0-strategy.md) - Round 0.21.0 strategy note: the native research agent on the 0.6.0 baseline with new families
+- [round-0.21.0.md](research/round-0.21.0.md) - Round 0.21.0: new families (Hull moving average, Arnaud Legoux moving average, Chande momentum, Yang-Zhang volatility ratio, variance ratio, McGinley dynamic, XLY/XLP, XLE/XLV, TIP/TLT, GDX, EWG, turn of the month)
+- [round-0.21.0-preregistration.md](research/round-0.21.0-preregistration.md) - Round 0.21.0 pre-registration: the native research agent on the 0.6.0 baseline with new families
 - [round-0.19.0-research.md](research/round-0.19.0-research.md) - Round 0.19.0 research: what the public sources say and the gate plan
 - [round-0.20.0-research.md](research/round-0.20.0-research.md) - Round 0.20.0 research: what the public sources say and the gate plan
+- [round-0.21.0-research.md](research/round-0.21.0-research.md) - Round 0.21.0 research: what the public sources say and the gate plan
 - [round-0.3.8-preregistration.md](research/round-0.3.8-preregistration.md) - Round 0.3.8 pre-registration: day-of-week entry filters, near-miss refinements and return ideas
 - [round-0.3.8-report.json](research/round-0.3.8-report.json) - Round 0.3.8 report: raw numbers for every day filter, refinement and combination variant
 - [round-0.3.8-strategy.md](research/round-0.3.8-strategy.md) - Round 0.3.8 strategy research: day-of-week entry filters, near-miss refinements and return ideas

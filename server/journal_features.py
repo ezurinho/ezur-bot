@@ -30,7 +30,7 @@ Definitions, fixed before the data:
 from __future__ import annotations
 
 import math
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from .models import Bar
@@ -41,6 +41,7 @@ from .market.macro import (
     dispersion_pct,
     dxy_regime,
     percentile_at,
+    ratio_series,
     spx_correlation,
     squeeze_percentile_before,
     sum_at,
@@ -50,6 +51,7 @@ from .market.macro import (
 from .strategy.indicators import (
     adx,
     adxr,
+    alma_slope,
     aroon_oscillator,
     atr,
     awesome_oscillator,
@@ -66,6 +68,7 @@ from .strategy.indicators import (
     chaikin_oscillator,
     chandelier_direction,
     close_streak,
+    cmo,
     coppock_curve,
     dollar_volume_millions,
     dpo,
@@ -76,6 +79,7 @@ from .strategy.indicators import (
     fisher_transform,
     garman_klass_volatility,
     high_distance_pct,
+    hma_slope,
     hurst_exponent,
     highest,
     ichimoku_cloud_state,
@@ -86,6 +90,7 @@ from .strategy.indicators import (
     kst,
     low_distance_pct,
     lowest,
+    mcginley_slope,
     macd_histogram,
     market_facilitation_index,
     mass_index,
@@ -112,6 +117,7 @@ from .strategy.indicators import (
     trix,
     true_strength_index,
     twiggs_money_flow,
+    variance_ratio,
     ttm_squeeze,
     ulcer_index,
     ultimate_oscillator,
@@ -120,6 +126,7 @@ from .strategy.indicators import (
     vortex,
     vwap_distance_pct,
     williams_r,
+    yang_zhang_ratio,
     zscore,
 )
 from .strategy.regime import ethbtc_regime, market_breadth_pct
@@ -376,6 +383,12 @@ def indicator_snapshot(
         "t3_slope": None,
         "linreg_r2": None,
         "range_ratio": None,
+        "hma_slope": None,
+        "alma_slope": None,
+        "cmo": None,
+        "yz_ratio": None,
+        "variance_ratio": None,
+        "mcginley_slope": None,
     }
     if not window:
         return empty
@@ -498,6 +511,12 @@ def indicator_snapshot(
     t3_value = t3_slope(window, 5)
     linreg_value = linear_regression_r2(window, 20)
     range_value = range_contraction(window, 7)
+    hma_value = hma_slope(window, 20)
+    alma_value = alma_slope(window, 21)
+    cmo_value = cmo(window, 14)
+    yz_value = yang_zhang_ratio(window, 10, 50)
+    vr_value = variance_ratio(window, 100, 5)
+    mcginley_value = mcginley_slope(window, 14)
     return {
         "atr_pct": _round(atr_pct, 3),
         "adx": _round(adx_value, 2),
@@ -585,6 +604,12 @@ def indicator_snapshot(
         "t3_slope": _round(t3_value, 4),
         "linreg_r2": _round(linreg_value[0], 3) if linreg_value else None,
         "range_ratio": _round(range_value, 3),
+        "hma_slope": _round(hma_value, 4),
+        "alma_slope": _round(alma_value, 4),
+        "cmo": _round(cmo_value, 2),
+        "yz_ratio": _round(yz_value, 3),
+        "variance_ratio": _round(vr_value, 3),
+        "mcginley_slope": _round(mcginley_value, 4),
     }
 
 
@@ -742,6 +767,17 @@ def _signal_bar_before(bars: list[Bar] | None, when: datetime | None) -> datetim
     return found
 
 
+def _turn_of_month(when: datetime | None) -> int | None:
+    """1 when the day is the last of its month or one of the first three, else 0."""
+    if when is None:
+        return None
+    stamp = _utc(when)
+    if stamp is None:
+        return None
+    next_day = stamp + timedelta(days=1)
+    return 1 if next_day.month != stamp.month or stamp.day <= 3 else 0
+
+
 def closed_features(
     trade: Any,
     *,
@@ -849,6 +885,24 @@ def closed_features(
     gvz_trend = dxy_regime(macro_map.get("GVZ"), opened, 50) if opened is not None else None
     ewj_trend = dxy_regime(macro_map.get("EWJ"), opened, 50) if opened is not None else None
     xlp_trend = dxy_regime(macro_map.get("XLP"), opened, 50) if opened is not None else None
+    cyclicals_trend = (
+        dxy_regime(ratio_series(macro_map.get("XLY"), macro_map.get("XLP")), opened, 50)
+        if opened is not None
+        else None
+    )
+    energy_health_trend = (
+        dxy_regime(ratio_series(macro_map.get("XLE"), macro_map.get("XLV")), opened, 50)
+        if opened is not None
+        else None
+    )
+    breakeven_trend = (
+        dxy_regime(ratio_series(macro_map.get("TIP"), macro_map.get("TLT")), opened, 50)
+        if opened is not None
+        else None
+    )
+    gdx_trend = dxy_regime(macro_map.get("GDX"), opened, 50) if opened is not None else None
+    ewg_trend = dxy_regime(macro_map.get("EWG"), opened, 50) if opened is not None else None
+    turn_of_month = _turn_of_month(opened)
     return {
         "schema": FEATURE_SCHEMA,
         "kind": "closed",
@@ -938,6 +992,12 @@ def closed_features(
         "gvz_trend": gvz_trend,
         "ewj_trend": ewj_trend,
         "xlp_trend": xlp_trend,
+        "cyclicals_trend": cyclicals_trend,
+        "energy_health_trend": energy_health_trend,
+        "breakeven_trend": breakeven_trend,
+        "gdx_trend": gdx_trend,
+        "ewg_trend": ewg_trend,
+        "turn_of_month": turn_of_month,
         **regime,
         **breadth,
         "tags": [str(tag) for tag in (tags or [])],
@@ -1014,6 +1074,30 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_linreg"
     if text.startswith("bar range"):
         return "strategy_filter_range"
+    if "hma slope" in text:
+        return "strategy_filter_hma"
+    if "alma slope" in text:
+        return "strategy_filter_alma"
+    if "cmo " in text:
+        return "strategy_filter_cmo"
+    if "yang-zhang" in text:
+        return "strategy_filter_yz"
+    if "variance ratio" in text:
+        return "strategy_filter_variance_ratio"
+    if "mcginley" in text:
+        return "strategy_filter_mcginley"
+    if "cyclicals " in text:
+        return "strategy_filter_cyclicals"
+    if "energy/health" in text:
+        return "strategy_filter_energy_health"
+    if "breakeven " in text:
+        return "strategy_filter_breakeven"
+    if "gdx " in text:
+        return "strategy_filter_gdx"
+    if "ewg " in text:
+        return "strategy_filter_ewg"
+    if "turn of month" in text:
+        return "strategy_filter_turn_of_month"
     if "xlf " in text:
         return "strategy_filter_xlf"
     if "xlk " in text:

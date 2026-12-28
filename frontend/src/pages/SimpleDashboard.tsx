@@ -23,6 +23,7 @@ import {
   paperGoalDrawdownLine,
   paperGoalEdgeLine,
   paperGoalEdgeTLine,
+  paperGoalEtaLine,
   paperGoalExpectancyLine,
   paperGoalHint,
   paperGoalHoldLine,
@@ -33,6 +34,7 @@ import {
   paperGoalPaceLine,
   paperGoalPassChanceLine,
   paperGoalPfCurve,
+  paperGoalPfVsTarget,
   paperGoalPfCurveNote,
   paperGoalPfLabel,
   paperGoalProgress,
@@ -1047,6 +1049,8 @@ export function SimpleDashboard({
   const paperPace = paperGoalPaceLine(paperGoal, now.getTime());
   const paperPaceExpectation = paperGoalPaceExpectation(paperGoal);
   const paperSummary = paperGoalSummaryLine(paperGoal, now.getTime());
+  const paperPfVs = paperGoalPfVsTarget(paperGoal);
+  const paperEta = paperGoalEtaLine(paperGoal, now.getTime());
   const paperClose = paperGoalCloseExpectation(paperGoal, now.getTime());
   const paperEvents = Array.isArray(snapshot.paper_events) ? snapshot.paper_events.slice(0, 5) : [];
   const paperNextCheckLine = paperNextCheck(
@@ -1447,6 +1451,9 @@ export function SimpleDashboard({
             {paperClose}
           </p>
         ) : null}
+        <p className="home-paper-goal-wait" data-paper-goal-eta>
+          {paperEta}
+        </p>
         {onOpenPaperTest ? (
           <button
             type="button"
@@ -1492,6 +1499,13 @@ export function SimpleDashboard({
             </dd>
           </div>
         </dl>
+        <p
+          className={`home-paper-goal-pf-vs tone-${paperPfVs.tone === "good" ? "good" : paperPfVs.tone === "bad" ? "bad" : "muted"}`}
+          data-paper-goal-pf-vs
+          data-paper-goal-pf-tone={paperPfVs.tone}
+        >
+          {paperPfVs.text}
+        </p>
         <div className="home-paper-goal-edge" data-paper-goal-edge>
           <p data-paper-goal-edge-line>{paperEdge}</p>
           <p

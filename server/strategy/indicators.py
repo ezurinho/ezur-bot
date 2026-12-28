@@ -1669,3 +1669,157 @@ def range_contraction(bars: list[Bar], period: int = 7) -> float | None:
     if average <= 0:
         return None
     return ranges[-1] / average
+
+
+def _wma_series(values: list[float], period: int) -> list[float]:
+    """Weighted moving average value at each bar from the first full window."""
+    if period < 2 or len(values) < period:
+        return []
+    weights = list(range(1, period + 1))
+    total = sum(weights)
+    out: list[float] = []
+    for index in range(period - 1, len(values)):
+        window = values[index - period + 1 : index + 1]
+        out.append(sum(value * weight for value, weight in zip(window, weights, strict=False)) / total)
+    return out
+
+
+def hma_slope(bars: list[Bar], period: int = 20) -> float | None:
+    """Hull moving average slope over the last bar, in percent."""
+    if period < 4 or len(bars) < period + 2:
+        return None
+    half = max(1, period // 2)
+    root = max(1, int(round(period ** 0.5)))
+    if len(bars) < period + root:
+        return None
+    closes = [float(bar.c) for bar in bars[-(period + root) :]]
+    half_wma = _wma_series(closes, half)
+    full_wma = _wma_series(closes, period)
+    if not half_wma or not full_wma:
+        return None
+    offset = period - half
+    raw = [2.0 * half_wma[index + offset] - full_wma[index] for index in range(len(full_wma))]
+    hma = _wma_series(raw, root)
+    if len(hma) < 2 or hma[-2] <= 0:
+        return None
+    return (hma[-1] / hma[-2] - 1.0) * 100.0
+
+
+def alma_slope(bars: list[Bar], period: int = 21, offset: float = 0.85, sigma: float = 6.0) -> float | None:
+    """Arnaud Legoux moving average slope over the last bar, in percent."""
+    if period < 3 or len(bars) < period + 1 or sigma <= 0:
+        return None
+    closes = [float(bar.c) for bar in bars[-(period + 1) :]]
+    m = offset * (period - 1)
+    s = period / sigma
+    weights = [math.exp(-((index - m) ** 2) / (2.0 * s * s)) for index in range(period)]
+    total = sum(weights)
+    if total <= 0:
+        return None
+    last = sum(value * weight for value, weight in zip(closes[1:], weights, strict=False)) / total
+    prev = sum(value * weight for value, weight in zip(closes[:-1], weights, strict=False)) / total
+    if prev <= 0:
+        return None
+    return (last / prev - 1.0) * 100.0
+
+
+def cmo(bars: list[Bar], period: int = 14) -> float | None:
+    """Chande Momentum Oscillator (-100 to 100) at the last bar."""
+    if period < 2 or len(bars) < period + 1:
+        return None
+    closes = [float(bar.c) for bar in bars[-(period + 1) :]]
+    gains = 0.0
+    losses = 0.0
+    for index in range(1, len(closes)):
+        change = closes[index] - closes[index - 1]
+        if change > 0:
+            gains += change
+        elif change < 0:
+            losses -= change
+    total = gains + losses
+    if total <= 0:
+        return 0.0
+    return 100.0 * (gains - losses) / total
+
+
+def yang_zhang_volatility(bars: list[Bar], period: int = 10) -> float | None:
+    """Yang-Zhang volatility estimator over the last ``period`` bars (fraction, not percent)."""
+    if period < 2 or len(bars) < period + 1:
+        return None
+    window = bars[-(period + 1) :]
+    overnight: list[float] = []
+    intraday: list[float] = []
+    rs: list[float] = []
+    for index in range(1, len(window)):
+        prev_close = float(window[index - 1].c)
+        bar = window[index]
+        o, h, low, c = float(bar.o), float(bar.h), float(bar.l), float(bar.c)
+        if prev_close <= 0 or o <= 0 or h <= 0 or low <= 0 or c <= 0:
+            return None
+        overnight.append(math.log(o / prev_close))
+        intraday.append(math.log(c / o))
+        rs.append(math.log(h / c) * math.log(h / o) + math.log(low / c) * math.log(low / o))
+    n = period
+    mean_o = sum(overnight) / n
+    mean_c = sum(intraday) / n
+    var_o = sum((value - mean_o) ** 2 for value in overnight) / (n - 1)
+    var_c = sum((value - mean_c) ** 2 for value in intraday) / (n - 1)
+    var_rs = sum(rs) / n
+    k = 0.34 / (1.34 + (n + 1) / (n - 1))
+    variance = var_o + k * var_c + (1.0 - k) * var_rs
+    if variance <= 0:
+        return 0.0
+    return math.sqrt(variance)
+
+
+def yang_zhang_ratio(bars: list[Bar], short: int = 10, long: int = 50) -> float | None:
+    """Short Yang-Zhang volatility against the long one."""
+    if short < 2 or long < 2 or short >= long or len(bars) < long + 1:
+        return None
+    fast = yang_zhang_volatility(bars, short)
+    slow = yang_zhang_volatility(bars, long)
+    if fast is None or slow is None or slow <= 0:
+        return None
+    return fast / slow
+
+
+def variance_ratio(bars: list[Bar], bars_window: int = 100, step: int = 5) -> float | None:
+    """Lo-MacKinlay variance ratio: variance of ``step``-bar returns over step times the 1-bar variance."""
+    if step < 2 or bars_window < step * 4 or len(bars) < bars_window + 1:
+        return None
+    closes = [float(bar.c) for bar in bars[-(bars_window + 1) :]]
+    if any(value <= 0 for value in closes):
+        return None
+    logs = [math.log(value) for value in closes]
+    one = [logs[index] - logs[index - 1] for index in range(1, len(logs))]
+    multi = [logs[index] - logs[index - step] for index in range(step, len(logs))]
+    if len(one) < 2 or len(multi) < 2:
+        return None
+    mean_one = sum(one) / len(one)
+    var_one = sum((value - mean_one) ** 2 for value in one) / (len(one) - 1)
+    if var_one <= 0:
+        return None
+    mean_multi = sum(multi) / len(multi)
+    var_multi = sum((value - mean_multi) ** 2 for value in multi) / (len(multi) - 1)
+    return var_multi / (step * var_one)
+
+
+def mcginley_slope(bars: list[Bar], period: int = 14) -> float | None:
+    """McGinley Dynamic slope over the last bar, in percent."""
+    if period < 2 or len(bars) < period + 2:
+        return None
+    closes = [float(bar.c) for bar in bars[-(period + 1) :]]
+    value = closes[0]
+    previous = value
+    for price in closes[1:]:
+        if price <= 0 or value <= 0:
+            return None
+        ratio = price / value
+        denominator = period * (ratio ** 4)
+        if denominator == 0:
+            return None
+        previous = value
+        value = value + (price - value) / denominator
+    if previous <= 0:
+        return None
+    return (value / previous - 1.0) * 100.0

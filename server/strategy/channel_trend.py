@@ -42,6 +42,7 @@ from ..market.macro import (
     etf_regime,
     flow_regime,
     percentile_at,
+    ratio_series,
     spx_correlation,
     squeeze_percentile,
     value_at,
@@ -50,6 +51,7 @@ from ..market.macro import (
 from .indicators import (
     adx,
     adxr,
+    alma_slope,
     aroon_oscillator,
     atr,
     atr_series,
@@ -64,6 +66,7 @@ from .indicators import (
     chaikin_oscillator,
     chandelier_direction,
     close_streak,
+    cmo,
     coppock_curve,
     dollar_volume_millions,
     connors_rsi,
@@ -77,6 +80,7 @@ from .indicators import (
     fisher_transform,
     garman_klass_volatility,
     high_distance_pct,
+    hma_slope,
     hurst_exponent,
     highest,
     ichimoku_cloud_state,
@@ -87,6 +91,7 @@ from .indicators import (
     kst,
     low_distance_pct,
     lowest,
+    mcginley_slope,
     macd_histogram,
     market_facilitation_index,
     mass_index,
@@ -113,6 +118,7 @@ from .indicators import (
     true_strength_index,
     t3_slope,
     twiggs_money_flow,
+    variance_ratio,
     ttm_squeeze,
     ulcer_index,
     ultimate_oscillator,
@@ -121,6 +127,7 @@ from .indicators import (
     vortex,
     vwap_distance_pct,
     williams_r,
+    yang_zhang_ratio,
     zscore,
 )
 from .regime import (
@@ -1350,6 +1357,94 @@ class ChannelTrendParams(BaseModel):
         "shorts_above",
         "shorts_below",
     ] = Field(default="off", description="USDCAD against its SMA filter")
+    hma_bars: int = Field(default=20, ge=4, le=200, description="Hull moving average bars")
+    hma_min: float = Field(default=0.0, ge=-100.0, le=100.0, description="HMA slope threshold in percent for the hma_mode filter")
+    hma_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Hull moving average slope filter: above the threshold or below it"
+    )
+    alma_bars: int = Field(default=21, ge=3, le=200, description="Arnaud Legoux moving average bars")
+    alma_offset: float = Field(default=0.85, ge=0.0, le=1.0, description="ALMA offset")
+    alma_sigma: float = Field(default=6.0, ge=0.5, le=20.0, description="ALMA sigma")
+    alma_min: float = Field(default=0.0, ge=-100.0, le=100.0, description="ALMA slope threshold in percent for the alma_mode filter")
+    alma_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="ALMA slope filter: above the threshold or below it"
+    )
+    cmo_bars: int = Field(default=14, ge=2, le=100, description="Chande Momentum Oscillator bars")
+    cmo_min: float = Field(default=0.0, ge=-100.0, le=100.0, description="CMO threshold for the cmo_mode filter")
+    cmo_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Chande Momentum Oscillator filter: above the threshold or below it"
+    )
+    yz_short: int = Field(default=10, ge=2, le=100, description="Yang-Zhang short volatility bars")
+    yz_long: int = Field(default=50, ge=5, le=300, description="Yang-Zhang long volatility bars")
+    yz_ratio: float = Field(default=1.0, ge=0.0, le=10.0, description="Yang-Zhang short/long volatility threshold for the yz_mode filter")
+    yz_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Yang-Zhang volatility ratio filter: above the threshold or below it"
+    )
+    variance_ratio_bars: int = Field(default=100, ge=20, le=400, description="Variance ratio window bars")
+    variance_ratio_step: int = Field(default=5, ge=2, le=20, description="Variance ratio return step bars")
+    variance_ratio_min: float = Field(default=1.0, ge=0.0, le=10.0, description="Variance ratio threshold for the variance_ratio_mode filter")
+    variance_ratio_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="Variance ratio filter: above the threshold or below it"
+    )
+    mcginley_bars: int = Field(default=14, ge=2, le=100, description="McGinley Dynamic bars")
+    mcginley_min: float = Field(default=0.0, ge=-100.0, le=100.0, description="McGinley Dynamic slope threshold in percent for the mcginley_mode filter")
+    mcginley_mode: Literal["off", "above", "below"] = Field(
+        default="off", description="McGinley Dynamic slope filter: above the threshold or below it"
+    )
+    cyclicals_days: int = Field(default=50, ge=5, le=400, description="SMA days of the XLY/XLP ratio")
+    cyclicals_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="Cyclicals against defensives (XLY/XLP) against its SMA filter")
+    energy_health_days: int = Field(default=50, ge=5, le=400, description="SMA days of the XLE/XLV ratio")
+    energy_health_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="Energy against health (XLE/XLV) against its SMA filter")
+    breakeven_days: int = Field(default=50, ge=5, le=400, description="SMA days of the TIP/TLT ratio")
+    breakeven_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="Inflation breakeven (TIP/TLT) against its SMA filter")
+    gdx_days: int = Field(default=50, ge=5, le=400, description="SMA days of the GDX series")
+    gdx_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="Gold miners (GDX) against its SMA filter")
+    ewg_days: int = Field(default=50, ge=5, le=400, description="SMA days of the EWG series")
+    ewg_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="Germany (EWG) against its SMA filter")
+    turn_of_month_days: int = Field(default=3, ge=1, le=10, description="First days of the month in the turn-of-month window")
+    turn_of_month_mode: Literal["off", "only", "skip"] = Field(
+        default="off", description="Turn-of-month filter: only trade the window, skip it, or off"
+    )
     hurst_bars: int = Field(default=100, ge=32, le=400, description="Hurst exponent bars")
     hurst_min: float = Field(
         default=0.5, ge=0.0, le=1.0, description="Hurst exponent threshold for the hurst_mode filter"
@@ -1915,6 +2010,17 @@ class ChannelTrendStrategy(BaseStrategy):
             fill_day_of_month = (last.t + step).day
             if fill_day_of_month in p.excluded_entry_days:
                 blocked = f"day {fill_day_of_month} of the month entry excluded"
+                side = None
+        if side is not None and p.turn_of_month_mode != "off" and len(bars) >= 2:
+            step = last.t - bars[-2].t
+            fill_stamp = last.t + step
+            next_day = fill_stamp + step
+            in_window = fill_stamp.month != next_day.month or fill_stamp.day <= p.turn_of_month_days
+            if p.turn_of_month_mode == "only" and not in_window:
+                blocked = f"turn of month day {fill_stamp.day} outside the window"
+                side = None
+            elif p.turn_of_month_mode == "skip" and in_window:
+                blocked = f"turn of month day {fill_stamp.day} skipped"
                 side = None
         if side is not None and p.streak_max > 0:
             streak = close_streak(bars)
@@ -3129,6 +3235,100 @@ class ChannelTrendStrategy(BaseStrategy):
                 if in_scope and regime != want:
                     blocked = f"XLP {regime} its SMA({p.xlp_days})"
                     side = None
+        if side is not None and p.hma_mode != "off":
+            value = hma_slope(bars, p.hma_bars)
+            if value is not None:
+                if p.hma_mode == "above" and value < p.hma_min:
+                    blocked = f"HMA slope {value:.3f}% below {p.hma_min:g}%"
+                    side = None
+                elif p.hma_mode == "below" and value > p.hma_min:
+                    blocked = f"HMA slope {value:.3f}% above {p.hma_min:g}%"
+                    side = None
+        if side is not None and p.alma_mode != "off":
+            value = alma_slope(bars, p.alma_bars, p.alma_offset, p.alma_sigma)
+            if value is not None:
+                if p.alma_mode == "above" and value < p.alma_min:
+                    blocked = f"ALMA slope {value:.3f}% below {p.alma_min:g}%"
+                    side = None
+                elif p.alma_mode == "below" and value > p.alma_min:
+                    blocked = f"ALMA slope {value:.3f}% above {p.alma_min:g}%"
+                    side = None
+        if side is not None and p.cmo_mode != "off":
+            value = cmo(bars, p.cmo_bars)
+            if value is not None:
+                if p.cmo_mode == "above" and value < p.cmo_min:
+                    blocked = f"CMO {value:.1f} below {p.cmo_min:g}"
+                    side = None
+                elif p.cmo_mode == "below" and value > p.cmo_min:
+                    blocked = f"CMO {value:.1f} above {p.cmo_min:g}"
+                    side = None
+        if side is not None and p.yz_mode != "off":
+            value = yang_zhang_ratio(bars, p.yz_short, p.yz_long)
+            if value is not None:
+                if p.yz_mode == "above" and value < p.yz_ratio:
+                    blocked = f"Yang-Zhang vol ratio {value:.2f} below {p.yz_ratio:g}"
+                    side = None
+                elif p.yz_mode == "below" and value > p.yz_ratio:
+                    blocked = f"Yang-Zhang vol ratio {value:.2f} above {p.yz_ratio:g}"
+                    side = None
+        if side is not None and p.variance_ratio_mode != "off":
+            value = variance_ratio(bars, p.variance_ratio_bars, p.variance_ratio_step)
+            if value is not None:
+                if p.variance_ratio_mode == "above" and value < p.variance_ratio_min:
+                    blocked = f"Variance ratio {value:.2f} below {p.variance_ratio_min:g}"
+                    side = None
+                elif p.variance_ratio_mode == "below" and value > p.variance_ratio_min:
+                    blocked = f"Variance ratio {value:.2f} above {p.variance_ratio_min:g}"
+                    side = None
+        if side is not None and p.mcginley_mode != "off":
+            value = mcginley_slope(bars, p.mcginley_bars)
+            if value is not None:
+                if p.mcginley_mode == "above" and value < p.mcginley_min:
+                    blocked = f"McGinley slope {value:.3f}% below {p.mcginley_min:g}%"
+                    side = None
+                elif p.mcginley_mode == "below" and value > p.mcginley_min:
+                    blocked = f"McGinley slope {value:.3f}% above {p.mcginley_min:g}%"
+                    side = None
+        if side is not None and p.cyclicals_mode != "off":
+            regime = dxy_regime(ratio_series(macro.get("XLY"), macro.get("XLP")), last.t, p.cyclicals_days)
+            if regime is not None:
+                scope, want = p.cyclicals_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"Cyclicals {regime} its SMA({p.cyclicals_days})"
+                    side = None
+        if side is not None and p.energy_health_mode != "off":
+            regime = dxy_regime(ratio_series(macro.get("XLE"), macro.get("XLV")), last.t, p.energy_health_days)
+            if regime is not None:
+                scope, want = p.energy_health_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"Energy/health {regime} its SMA({p.energy_health_days})"
+                    side = None
+        if side is not None and p.breakeven_mode != "off":
+            regime = dxy_regime(ratio_series(macro.get("TIP"), macro.get("TLT")), last.t, p.breakeven_days)
+            if regime is not None:
+                scope, want = p.breakeven_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"Breakeven {regime} its SMA({p.breakeven_days})"
+                    side = None
+        if side is not None and p.gdx_mode != "off":
+            regime = dxy_regime(macro.get("GDX"), last.t, p.gdx_days)
+            if regime is not None:
+                scope, want = p.gdx_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"GDX {regime} its SMA({p.gdx_days})"
+                    side = None
+        if side is not None and p.ewg_mode != "off":
+            regime = dxy_regime(macro.get("EWG"), last.t, p.ewg_days)
+            if regime is not None:
+                scope, want = p.ewg_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"EWG {regime} its SMA({p.ewg_days})"
+                    side = None
 
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
@@ -3343,6 +3543,12 @@ def _extra_bars(p: ChannelTrendParams) -> int:
     t3 = p.t3_period * 6 + 2 if p.t3_mode != "off" else 0
     linreg = p.linreg_bars + 1 if p.linreg_mode != "off" else 0
     rng = p.range_bars + 1 if p.range_mode != "off" else 0
+    hma = p.hma_bars + 4 if p.hma_mode != "off" else 0
+    alma = p.alma_bars + 2 if p.alma_mode != "off" else 0
+    cmo_bars = p.cmo_bars + 2 if p.cmo_mode != "off" else 0
+    yz = p.yz_long + 2 if p.yz_mode != "off" else 0
+    variance_ratio_bars = p.variance_ratio_bars + 2 if p.variance_ratio_mode != "off" else 0
+    mcginley = p.mcginley_bars + 3 if p.mcginley_mode != "off" else 0
     kama = p.kama_bars * 3 + p.kama_slow + 4 if p.kama_mode != "off" else 0
     zscore_bars = p.zscore_bars + 1 if p.zscore_mode != "off" else 0
     autocorr = p.autocorr_bars + 3 if p.autocorr_mode != "off" else 0
@@ -3420,6 +3626,12 @@ def _extra_bars(p: ChannelTrendParams) -> int:
         t3,
         linreg,
         rng,
+        hma,
+        alma,
+        cmo_bars,
+        yz,
+        variance_ratio_bars,
+        mcginley,
     )
 
 
@@ -3776,6 +3988,30 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"EWJ {p.ewj_mode.replace('_', ' ')} SMA({p.ewj_days})")
     if p.xlp_mode != "off":
         parts.append(f"USDCAD {p.xlp_mode.replace('_', ' ')} SMA({p.xlp_days})")
+    if p.hma_mode != "off":
+        parts.append(f"HMA slope {p.hma_mode} {p.hma_min:g}% ({p.hma_bars})")
+    if p.alma_mode != "off":
+        parts.append(f"ALMA slope {p.alma_mode} {p.alma_min:g}% ({p.alma_bars})")
+    if p.cmo_mode != "off":
+        parts.append(f"CMO {p.cmo_mode} {p.cmo_min:g} ({p.cmo_bars})")
+    if p.yz_mode != "off":
+        parts.append(f"Yang-Zhang ratio {p.yz_mode} {p.yz_ratio:g} ({p.yz_short}/{p.yz_long})")
+    if p.variance_ratio_mode != "off":
+        parts.append(f"Variance ratio {p.variance_ratio_mode} {p.variance_ratio_min:g} ({p.variance_ratio_bars}/{p.variance_ratio_step})")
+    if p.mcginley_mode != "off":
+        parts.append(f"McGinley slope {p.mcginley_mode} {p.mcginley_min:g}% ({p.mcginley_bars})")
+    if p.cyclicals_mode != "off":
+        parts.append(f"Cyclicals {p.cyclicals_mode.replace('_', ' ')} SMA({p.cyclicals_days})")
+    if p.energy_health_mode != "off":
+        parts.append(f"Energy/health {p.energy_health_mode.replace('_', ' ')} SMA({p.energy_health_days})")
+    if p.breakeven_mode != "off":
+        parts.append(f"Breakeven {p.breakeven_mode.replace('_', ' ')} SMA({p.breakeven_days})")
+    if p.gdx_mode != "off":
+        parts.append(f"GDX {p.gdx_mode.replace('_', ' ')} SMA({p.gdx_days})")
+    if p.ewg_mode != "off":
+        parts.append(f"EWG {p.ewg_mode.replace('_', ' ')} SMA({p.ewg_days})")
+    if p.turn_of_month_mode != "off":
+        parts.append(f"Turn of month {p.turn_of_month_mode} ({p.turn_of_month_days})")
     return " + " + " + ".join(parts) if parts else ""
 
 
