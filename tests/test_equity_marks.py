@@ -123,6 +123,19 @@ def test_la_migracion_6_deduplica_marcas_y_protege_el_minuto(tmp_path):
         conn.close()
 
 
+def test_las_marcas_salen_ordenadas_por_hora(tmp_path):
+    store = Store(tmp_path / "terminal.db")
+    try:
+        store.append_equity_mark(1.0, STAMP + timedelta(minutes=2))
+        store.append_equity_mark(2.0, STAMP)
+        store.append_equity_mark(3.0, STAMP + timedelta(minutes=1))
+        marks = store.equity_marks()
+        assert [point["equity"] for point in marks] == [2.0, 3.0, 1.0]
+        assert [point["ts"] for point in marks] == sorted(point["ts"] for point in marks)
+    finally:
+        store.close()
+
+
 def test_la_retencion_conserva_solo_las_ultimas_marcas(tmp_path):
     store = Store(tmp_path / "terminal.db")
     try:
