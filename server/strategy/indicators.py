@@ -1937,3 +1937,126 @@ def ad_line_slope(bars: list[Bar], period: int = 20) -> float | None:
 def presidential_cycle_year(when: datetime) -> int:
     """Year of the four-year US presidential term: 1 is the year after the election."""
     return ((when.year - 2025) % 4) + 1
+
+
+SYNODIC_MONTH = 29.530588853
+NEW_MOON_REFERENCE = datetime(2000, 1, 6, 18, 14, tzinfo=timezone.utc)
+
+
+def _utc_date(value: datetime):
+    stamp = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    return stamp.astimezone(timezone.utc).date()
+
+
+def pivot_levels(bars: list[Bar]) -> tuple[float, float, float] | None:
+    """Classic floor pivots (pivot, R1, S1) from the previous UTC day."""
+    if len(bars) < 2:
+        return None
+    last_day = _utc_date(bars[-1].t)
+    day_bars: list[Bar] = []
+    for bar in reversed(bars):
+        stamp = _utc_date(bar.t)
+        if stamp >= last_day:
+            continue
+        if not day_bars:
+            day_bars.append(bar)
+            continue
+        if stamp == _utc_date(day_bars[-1].t):
+            day_bars.append(bar)
+        else:
+            break
+    if not day_bars:
+        return None
+    high = max(float(bar.h) for bar in day_bars)
+    low = min(float(bar.l) for bar in day_bars)
+    close = float(day_bars[0].c)
+    pivot = (high + low + close) / 3.0
+    return pivot, 2.0 * pivot - low, 2.0 * pivot - high
+
+
+def first_bar_range(bars: list[Bar]) -> tuple[float, float] | None:
+    """High and low of the first bar of the last UTC day."""
+    if not bars:
+        return None
+    last_day = _utc_date(bars[-1].t)
+    first = bars[-1]
+    for bar in reversed(bars):
+        if _utc_date(bar.t) != last_day:
+            break
+        first = bar
+    return float(first.h), float(first.l)
+
+
+def _volume_index_slope(bars: list[Bar], period: int, rising: bool) -> float | None:
+    if period < 1 or len(bars) < period + 2:
+        return None
+    window = bars[-(period + 2) :]
+    line = 1000.0
+    values: list[float] = [line]
+    for index in range(1, len(window)):
+        prev = window[index - 1]
+        bar = window[index]
+        moves = float(bar.v) > float(prev.v) if rising else float(bar.v) < float(prev.v)
+        if moves and float(prev.c) > 0:
+            line *= float(bar.c) / float(prev.c)
+        values.append(line)
+    base = values[-1 - period]
+    if base <= 0:
+        return None
+    return (values[-1] / base - 1.0) * 100.0
+
+
+def nvi_slope(bars: list[Bar], period: int = 20) -> float | None:
+    """Negative Volume Index slope over the last bars, in percent."""
+    return _volume_index_slope(bars, period, rising=False)
+
+
+def pvi_slope(bars: list[Bar], period: int = 20) -> float | None:
+    """Positive Volume Index slope over the last bars, in percent."""
+    return _volume_index_slope(bars, period, rising=True)
+
+
+def anchored_vwap(bars: list[Bar]) -> float | None:
+    """VWAP anchored at the first bar of the last UTC month."""
+    if not bars:
+        return None
+    last = bars[-1].t if bars[-1].t.tzinfo else bars[-1].t.replace(tzinfo=timezone.utc)
+    last = last.astimezone(timezone.utc)
+    total_pv = 0.0
+    total_v = 0.0
+    for bar in reversed(bars):
+        stamp = bar.t if bar.t.tzinfo else bar.t.replace(tzinfo=timezone.utc)
+        stamp = stamp.astimezone(timezone.utc)
+        if (stamp.year, stamp.month) != (last.year, last.month):
+            break
+        typical = (float(bar.h) + float(bar.l) + float(bar.c)) / 3.0
+        volume = float(bar.v)
+        total_pv += typical * volume
+        total_v += volume
+    if total_v <= 0:
+        return None
+    return total_pv / total_v
+
+
+def darvas_box(bars: list[Bar], period: int = 20) -> tuple[float, float] | None:
+    """Darvas box: highest high and lowest low of the bars before the last one."""
+    if period < 2 or len(bars) < period + 1:
+        return None
+    window = bars[-(period + 1) : -1]
+    return max(float(bar.h) for bar in window), min(float(bar.l) for bar in window)
+
+
+def moon_phase(when: datetime) -> float:
+    """Moon phase from 0 to 1: 0 is the new moon and 0.5 the full moon."""
+    stamp = when if when.tzinfo else when.replace(tzinfo=timezone.utc)
+    days = (stamp - NEW_MOON_REFERENCE).total_seconds() / 86400.0
+    return (days % SYNODIC_MONTH) / SYNODIC_MONTH
+
+
+def moon_window(when: datetime, phase: str = "new", days: int = 2) -> bool:
+    """True when the date is within ``days`` of the new or full moon."""
+    value = moon_phase(when)
+    target = 0.0 if phase == "new" else 0.5
+    distance = abs(value - target)
+    distance = min(distance, 1.0 - distance)
+    return distance * SYNODIC_MONTH <= days

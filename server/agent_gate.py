@@ -172,7 +172,7 @@ BASELINE_DAILY_SHARPE = 0.144497
 # 0.9.0 (11 proposals) tested 119 ideas on the same data. They are part of the
 # search space, so they count in the trial number of the deflated Sharpe ratio
 # even when their daily series is not kept.
-PRIOR_TRIALS = 258
+PRIOR_TRIALS = 270
 EULER_GAMMA = 0.5772156649015329
 
 ENGINE_EXPLANATION = (

@@ -213,6 +213,19 @@ def _sign_like(value: Any, middle: float) -> str:
     return "flat"
 
 
+def _moon_bucket(value: Any) -> str:
+    number = _finite(value)
+    if number is None:
+        return "unknown"
+    phase = number % 1.0
+    distance = min(phase, 1.0 - phase)
+    if distance < 0.125:
+        return "new"
+    if abs(phase - 0.5) < 0.125:
+        return "full"
+    return "quarter"
+
+
 def _sign_bucket(value: Any) -> str:
     number = _finite(value)
     if number is None:
@@ -601,6 +614,18 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
     ("xbi_bucket", "XBI vs SMA50", lambda f: _text(f.get("xbi_trend"))),
     ("kre_bucket", "KRE vs SMA50", lambda f: _text(f.get("kre_trend"))),
     ("presidential_bucket", "Presidential year", lambda f: _text(f.get("presidential_year"))),
+    ("pivot_bucket", "Pivot state", lambda f: _text(f.get("pivot_state"))),
+    ("orb_bucket", "Opening range", lambda f: _text(f.get("orb_state"))),
+    ("nvi_bucket", "NVI slope", lambda f: _sign_bucket(f.get("nvi_slope"))),
+    ("pvi_bucket", "PVI slope", lambda f: _sign_bucket(f.get("pvi_slope"))),
+    ("avwap_bucket", "Anchored VWAP distance", lambda f: _bucket(f.get("avwap_dist"), (-1.0, 1.0), ("below", "near", "above"))),
+    ("darvas_bucket", "Darvas box", lambda f: _text(f.get("darvas_state"))),
+    ("moon_bucket", "Moon phase", lambda f: _moon_bucket(f.get("moon_phase"))),
+    ("xlc_bucket", "XLC/SPX vs SMA50", lambda f: _text(f.get("xlc_trend"))),
+    ("xli_bucket", "XLI/SPX vs SMA50", lambda f: _text(f.get("xli_trend"))),
+    ("xlb_bucket", "XLB/SPX vs SMA50", lambda f: _text(f.get("xlb_trend"))),
+    ("ibit_bucket", "IBIT vs SMA50", lambda f: _text(f.get("ibit_trend"))),
+    ("vnq_bucket", "VNQ/SPX vs SMA50", lambda f: _text(f.get("vnq_trend"))),
 )
 
 SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (

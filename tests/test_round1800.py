@@ -450,7 +450,7 @@ def test_new_rules_need_evidence() -> None:
 
 
 def test_prior_trials_counts_the_0_17_0_round() -> None:
-    assert gate.PRIOR_TRIALS == 258
+    assert gate.PRIOR_TRIALS == 270
     assert agent.MAX_PROPOSALS == 4
 
 
