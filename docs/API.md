@@ -339,3 +339,10 @@ never records a trade or changes the ledger.
 | POST | `/agent/run` | Body `{"max_proposals": 1..3}` (default 3). Starts one agent round in the background and returns `{started, running, progress}`. One round at a time; a second call while one runs returns `started: false`. Paper mode only. |
 | POST | `/agent/rollback` | Body `{"version_id": <int>}`. Returns the strategy params to a saved version (strategy params only, never risk settings) and returns `{active, agent}`. Unknown version is `422`. |
 | GET | `/attribution` | The deterministic attribution summary over the saved journal: `available`, `trades`, `skipped`, `overall`, `groups`, `top_wins`, `top_mistakes`, `skipped_top`, `note`. Plain counts and averages, no AI. Read-only. |
+
+## Repo agent (0.25.0)
+
+| Method | Route | What it does |
+|---|---|---|
+| GET | `/repo-agent` | The repo agent row: `available`, `report_line`, `hit_rate`, `wins`, `tries`, `per_kind` (wins, losses, tries, rate, last), `blocked[]` (kind, context, failures, since), `last` (the newest history entry), `memory_path` and `note`. Read-only: it reads `.agent/memory.json`. |
+| POST | `/repo-agent/run` | Body `{"dry_run": false}` (default false). Runs one cycle: observe the real repo checks, decide the best candidate, act the safe fix and learn. Returns `{observation, candidates, chosen, result, memory, report_line, dry_run}`. `409` when a cycle is already running or when the app runs from a packaged build without a source checkout. |

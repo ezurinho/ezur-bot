@@ -875,6 +875,12 @@ export const api = {
       "/api/agent/rollback",
       { method: "POST", body: JSON.stringify({ version_id: versionId }) },
     ),
+  repoAgent: () => request<import("./types").RepoAgentInfo>("/api/repo-agent"),
+  runRepoAgent: (dryRun = false) =>
+    request<import("./types").RepoAgentReport>("/api/repo-agent/run", {
+      method: "POST",
+      body: JSON.stringify({ dry_run: dryRun }),
+    }),
   runPaperReplay: (force = false) =>
     request<PaperReplayInfo>(`/api/paper-replay${force ? "?force=true" : ""}`, {
       method: "POST",

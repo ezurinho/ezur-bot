@@ -28,6 +28,8 @@ DATAS = [
     # The update chip reads the note for the running version from this file
     # when the release body is empty or the check is offline.
     (str(ROOT / "CHANGELOG.md"), "."),
+    # The repo agent row reads the committed memory in the packaged app.
+    (str(ROOT / ".agent"), ".agent"),
     # The research lab card reads the newest round report bundled with the app.
     (str(ROOT / "docs" / "research" / "round-0.3.6-report.json"), "docs/research"),
     (str(ROOT / "docs" / "research" / "round-0.3.7-report.json"), "docs/research"),

@@ -1496,6 +1496,10 @@ class AgentRollbackRequest(BaseModel):
     version_id: int = Field(ge=1)
 
 
+class RepoAgentRunRequest(BaseModel):
+    dry_run: bool = False
+
+
 @router.get("/agent")
 def get_agent(request: Request) -> dict[str, Any]:
     """The AI research card: what the agent learned, proposed and promoted."""
@@ -1537,6 +1541,26 @@ def run_agent_round(request: Request, body: AgentRunRequest | None = None) -> di
         "running": True if started else bool(round_status().get("running")),
         "progress": round_status(),
     }
+
+
+@router.get("/repo-agent")
+def get_repo_agent() -> dict[str, Any]:
+    """The repo agent row: memory summary and the one-line report."""
+    from .repo_agent import agent_payload
+
+    return agent_payload()
+
+
+@router.post("/repo-agent/run")
+def run_repo_agent_cycle(body: RepoAgentRunRequest | None = None) -> dict[str, Any]:
+    """Run one repo agent cycle: observe, decide, act the best action and learn."""
+    from .repo_agent import RepoAgentBusy, RepoAgentUnavailable, run_cycle
+
+    payload = body or RepoAgentRunRequest()
+    try:
+        return run_cycle({"dryRun": payload.dry_run})
+    except (RepoAgentBusy, RepoAgentUnavailable) as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
 
 
 @router.post("/agent/rollback")

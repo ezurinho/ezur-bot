@@ -1,0 +1,53 @@
+import type { RepoAgentInfo } from "./types";
+
+function num(value: unknown, fallback = 0): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+/**
+ * One line for the repo agent row:
+ * `agent: <last decision> · hit rate NN% (wins/tries) · N blocked`.
+ */
+export function repoAgentLine(info?: RepoAgentInfo | null): string {
+  if (!info) return "agent: nothing to do · hit rate 0% (0/0) · 0 blocked";
+  const report = typeof info.report_line === "string" ? info.report_line.trim() : "";
+  if (report) return report;
+  const last = info.last;
+  const title = String(last?.title || last?.kind || "nothing to do");
+  const wins = num(info.wins);
+  const tries = num(info.tries);
+  const pct = Math.round(num(info.hit_rate) * 100);
+  const blocked = Array.isArray(info.blocked) ? info.blocked.length : 0;
+  return `agent: ${title} · hit rate ${pct}% (${wins}/${tries}) · ${blocked} blocked`;
+}
+
+/** The blocked entries as short lines for the tooltip. */
+export function repoAgentBlockedLines(info?: RepoAgentInfo | null): string[] {
+  return (info?.blocked ?? []).map(
+    (item) => `${item.kind} (${item.context}) after ${num(item.failures)} failures`,
+  );
+}
+
+/** The kinds ordered by tries, so the tooltip shows what the agent learned most. */
+export function repoAgentKindLines(info?: RepoAgentInfo | null): string[] {
+  const rows = Object.entries(info?.per_kind ?? {})
+    .map(([kind, row]) => ({
+      kind,
+      tries: num(row.tries),
+      wins: num(row.wins),
+      rate: Math.round(num(row.rate) * 100),
+    }))
+    .sort((a, b) => b.tries - a.tries || a.kind.localeCompare(b.kind));
+  return rows.map((row) => `${row.kind}: ${row.wins}/${row.tries} wins, rate ${row.rate}%`);
+}
+
+/** The tooltip title: memory path, learned rates and blocked actions. */
+export function repoAgentTitle(info?: RepoAgentInfo | null): string {
+  if (!info) return "";
+  const lines: string[] = [];
+  if (info.memory_path) lines.push(`Memory: ${info.memory_path}`);
+  lines.push(...repoAgentKindLines(info));
+  lines.push(...repoAgentBlockedLines(info));
+  return lines.join("\n");
+}

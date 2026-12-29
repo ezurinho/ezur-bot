@@ -729,6 +729,66 @@ export interface AgentInfo {
   note?: string;
 }
 
+export interface RepoAgentBlocked {
+  kind: string;
+  context: string;
+  failures: number;
+  since?: string;
+}
+
+export interface RepoAgentKind {
+  wins: number;
+  losses: number;
+  tries: number;
+  rate: number;
+  last?: string | null;
+}
+
+export interface RepoAgentLast {
+  ts?: string;
+  kind?: string;
+  context?: string;
+  title?: string;
+  score?: number;
+  ok?: boolean;
+  detail?: string;
+}
+
+export interface RepoAgentInfo {
+  available?: boolean;
+  report_line?: string;
+  hit_rate?: number;
+  wins?: number;
+  tries?: number;
+  per_kind?: Record<string, RepoAgentKind>;
+  blocked?: RepoAgentBlocked[];
+  last?: RepoAgentLast | null;
+  memory_path?: string;
+  idle_cycles?: number;
+  note?: string;
+}
+
+export interface RepoAgentRunResult {
+  ok?: boolean;
+  changed?: string[];
+  detail?: string;
+}
+
+export interface RepoAgentReport {
+  report_line?: string;
+  chosen?: { kind?: string; context?: string; title?: string } | null;
+  result?: RepoAgentRunResult | null;
+  memory?: {
+    hit_rate?: number;
+    wins?: number;
+    tries?: number;
+    per_kind?: Record<string, RepoAgentKind>;
+    blocked?: RepoAgentBlocked[];
+    last?: RepoAgentLast | null;
+  };
+  dry_run?: boolean;
+}
+
 export interface SnapshotData {
   status: EngineStatus;
   mode: RunMode;

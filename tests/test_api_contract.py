@@ -32,6 +32,8 @@ EXPECTED_PATHS = [
     "/api/stats/reset/preview",
     "/api/stats/reset",
     "/api/backtest/runs",
+    "/api/repo-agent",
+    "/api/repo-agent/run",
 ]
 
 

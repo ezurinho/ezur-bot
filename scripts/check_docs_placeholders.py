@@ -47,6 +47,10 @@ def main() -> int:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
+        # Split lines only when a token is there: the docs tree is tens of MB
+        # and most files carry none of these strings.
+        if not any(token in text for token in TOKENS):
+            continue
         for number, line in enumerate(text.splitlines(), 1):
             for token in TOKENS:
                 if token in line:

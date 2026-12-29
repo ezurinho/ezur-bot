@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "stats": {
+    "refresh_manifests": {
+      "wins": 1,
+      "losses": 0,
+      "tries": 1,
+      "last": "2026-12-29T21:17:01Z"
+    }
+  },
+  "blocked": [],
+  "history": [
+    {
+      "ts": "2026-12-29T21:17:01Z",
+      "kind": "refresh_manifests",
+      "context": "data",
+      "title": "Verify data manifests",
+      "score": 0.21875,
+      "ok": true,
+      "detail": "133 data manifests and 11 dataset entries match"
+    }
+  ]
+}

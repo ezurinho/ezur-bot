@@ -122,6 +122,7 @@ import { BacktestCard } from "../components/BacktestCard";
 import { BrainPanel } from "../components/BrainPanel";
 import { StrategyCompareCard } from "../components/StrategyCompare";
 import { SystemAlertsCard } from "../components/SystemAlerts";
+import { RepoAgentRow } from "../components/RepoAgentRow";
 import { PositionSizer } from "../components/PositionSizer";
 import { RiskDrawdownCard } from "../components/RiskDrawdown";
 
@@ -2555,6 +2556,8 @@ export function SimpleDashboard({
           </>
         ) : null}
       </section>
+
+      <RepoAgentRow />
 
       <section className="card home-words" data-glossary>
         <header className="home-words-head">
