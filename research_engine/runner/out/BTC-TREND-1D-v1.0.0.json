@@ -184,11 +184,11 @@
     }
    ],
    "pass": true,
-   "rule": "PF neto > 1,00 en todo el vecindario ±10% / ±20%"
+   "rule": "net PF > 1.00 across the whole ±10% / ±20% neighborhood"
   },
   "regimes": {
    "volatility": {
-    "axis": "volatilidad ATR/close",
+    "axis": "ATR/close volatility",
     "cuts": [
      0.035124,
      0.046758
@@ -215,7 +215,7 @@
     }
    },
    "trend": {
-    "axis": "retorno absoluto 20 barras",
+    "axis": "20-bar absolute return",
     "cuts": [
      0.1146,
      0.210051
@@ -271,7 +271,7 @@
   "method_version": "1.0.0",
   "specs_hash": "sha256:87eea8aa8f82cf5eee5dd54b81cbe77063f521583672ff6ba6baaebc622e309a",
   "universe_size": 15,
-  "note": "PBO, DSR, CPCV y WFA provienen del ciclo de selección y describen el procedimiento, no esta configuración suelta. El PSR se reporta contra cero y sin deflactar: mide si hay habilidad, no si sobrevive al número de pruebas."
+  "note": "PBO, DSR, CPCV and WFA come from the selection cycle and describe the procedure, not this single configuration. PSR is reported against zero and without deflation: it measures whether there is skill, not whether it survives the number of tests."
  },
  "gates": {
   "data_integrity": {
@@ -349,13 +349,13 @@
  },
  "verdict": "REJECTED",
  "reasoning": [
-  "PBO 0,24 > 0,20 → selección indistinguible del ruido",
-  "DSR 0,79 < 0,95 → el Sharpe no sobrevive al ajuste por múltiples pruebas",
-  "t OOS 0,04 < 3,00 → sin significancia tras el haircut HLZ",
-  "IC95% inferior del PF OOS 0,00 ≤ 1,00 → el intervalo contiene 1,00: no concluyente",
-  "alpha −72,8% anual con IC95% [−147,7%; +11,4%] contiene 0: indistinguible del benchmark",
-  "58 trades < 300 → sin potencia estadística",
-  "6 trades por fold OOS en el ciclo < 30 → sin potencia estadística por fold (el WFA mide el procedimiento de selección, no esta spec)"
+  "PBO 0.24 > 0.20 → selection indistinguishable from noise",
+  "DSR 0.79 < 0.95 → Sharpe does not survive multiple-testing adjustment",
+  "OOS t 0.04 < 3.00 → no significance after the HLZ haircut",
+  "95% CI lower bound of OOS PF 0.00 ≤ 1.00 → the interval contains 1.00: inconclusive",
+  "annual alpha −72.8% with 95% CI [−147.7%; +11.4%] contains 0: indistinguishable from the benchmark",
+  "58 trades < 300 → no statistical power",
+  "6 OOS trades per fold in the cycle < 30 → no statistical power per fold (WFA measures the selection procedure, not this spec)"
  ],
  "missing_artifacts": [],
  "equity": [

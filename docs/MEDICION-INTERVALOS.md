@@ -10,22 +10,22 @@ many symbols have passed at 4 hour intervals and how much real bonus?
 `scripts/extend_panel_2020.py` reuses the H10 downloader to download only the
 funding from 2020-01 to 2022-12 and reconstruct the entire panel by reading the months
 2023-2026 from existing cache. Write to `data/h10ext/`, **without touching the panel
-congelado de H10 ni sus hashes**.
+frozen H10 panel or its hashes**.
 
 | | |
 |---|---:|
 | Symbols | 899 |
-| Filas diarias | 601.450 |
-| Eventos de funding | 2.702.024 |
-| Checksums fallidos | 0 |
-| Errores de descarga | 0 |
+| Daily rows | 601,450 |
+| Funding events | 2,702,024 |
+| Failed checksums | 0 |
+| Download errors | 0 |
 | `funding_sha256` | `dac6ad41…c0afbb4` |
 
 Events per year: 28,849 (2020), 102,454 (2021), 134,503 (2022), 205,558 (2023),
 418,029 (2024), 860,486 (2025), 956,145 (2026). The explosion is real: more
 symbols and more events per symbol.
 
-## Las tres medidas
+## The three measurements
 
 - **`rate` (cash)**: sum of the day's rates. It is the real cost in fraction of the
   notional—each event charges its own, no matter how many there are—and is the measure
@@ -50,18 +50,18 @@ least 3 days of data.
 | 2025 | 591 | 67,5 % | −2,87 | 32,60 | 202,99 | 9,06 | 39,10 |
 | 2026 | 806 | 70,0 % | −2,26 | 30,25 | 189,49 | 9,49 | 35,57 |
 
-## La respuesta
+## The answer
 
 **1. As a level, the interval explains nothing.** The variance between the two groups
 (average of the short group vs. average of the 8-h group) is **0.3%** of the total
 in 2026: −3.28 bp/day in the short group versus +0.10 bp/day in the 8-h group, two
-means that do not separate anything when the transversal deviation is 30 bp. He
-intervalo no crea prima.
+means that do not separate anything when the transversal deviation is 30 bp. The
+interval does not create a premium.
 
 **2. As a location, it explains almost everything.** **96.8% of the variance
 cross section of 2026 lives in the short interval group**, which is 70% of
 symbols: 35.57 bp/day deviation versus 9.49 bp/day within the group of
-8 h, un factor 3,75. En 2025 era el 97,1 %.
+8 h, a factor of 3.75. In 2025 it was 97.1%.
 
 **3. The increase in dispersion is all from that group.** Between 2023-2025 and 2026 the
 dispersion within the 8 h group did not move (10.54 → 9.49 bp/day), while the
@@ -77,12 +77,12 @@ same symbol: the 37 symbols that alternate interval in 2026 go from −0.67
 bp/day in its 8-h weeks to −12.79 bp/day in its short weeks. The interval
 It is a stress marker, not a lie multiplier.
 
-**5. The artifact is in the 8 o'clock convention, and it is huge.** Measure it
-dispersion of 2026 with `rate8h` gives **189.49 bp/day versus 30.25 reais: 6.3
+**5. The artifact is in the 8-hour convention, and it is huge.** Measuring
+dispersion of 2026 with `rate8h` gives **189.49 bp/day versus 30.25 cash: 6.3
 times**. Almost all of that excess is multiplying by 8/interval symbols that already
-They have double or quadruple the number of events. If the laboratory had looked at the
+have double or quadruple the number of events. If the lab had looked at the
 dispersion with the H5 convention would have seen a six times greater opportunity
-que la que existe.
+than what exists.
 
 ## What it means for the laboratory
 
@@ -90,7 +90,7 @@ que la que existe.
   H10 panel and the one to use in all carry families. Is left over
   noted in the plan as a convention.
 - **H10 screening is not reviewed**: its 80.51 bp median dispersion is already
-  estaban en cash. El veredicto (falla frente a 240) se mantiene.
+were already in cash. The verdict (fails against 240) stays.
 - **H5 used the 8 h convention, but its panel does not suffer from it**: out of 141,980 events,
   141,879 are at 8 hours, 99 at 2 hours and 2 at 4 hours. The 856.80 USD of funding is cash in the
   practice. The risk of convention is latent and only bites in universes
@@ -111,12 +111,12 @@ que la que existe.
   of universe with regime. The figures for 2025-2026, with 591 and 806 symbols, are
   those that support the answer.
 
-## Reproducir
+## Reproduce
 
 ```
 python scripts/extend_panel_2020.py --workers 32
 python scripts/funding_interval_analysis.py
 ```
 
-Salidas: `data/h10ext/funding_daily.csv`, `data/h10ext/freeze.json` (commiteado)
-y `data/h10ext/dispersion.json`.
+Outputs: `data/h10ext/funding_daily.csv`, `data/h10ext/freeze.json` (committed)
+and `data/h10ext/dispersion.json`.

@@ -1,66 +1,66 @@
 # Funding signal diagnosis
 
 **Short answer:** the signal **does predict** the following week's funding in
-the three universes, and pass the four pre-registered doors. That means that
+the three universes, and pass the four pre-registered gates. That means that
 **I would not have stopped at either H5 or H10**: both had signals. The money was lost
-in economics, not in prediction. That's why **it doesn't enter as a door**—no
+in economics, not in prediction. That's why **it doesn't enter as a gate**—no
 discriminates—but as a mandatory diagnosis in each family.
 
 **Date:** 2026-11-27. **Pre-registration:** `docs/PRE-REGISTRO-SENAL.md`, committed
 before calculating any CI.
 
-## 1. Resultado
+## 1. Result
 
-Rank-IC transversal semanal, ventana 2023-01-01 / 2026-10-31.
+Weekly cross-sectional rank-IC, window 2023-01-01 / 2026-10-31.
 
 | Universe | Weeks | IC 1 week | IC 2 wk | IC 4 weeks | IC>0 weeks |
 |---|---:|---:|---:|---:|---:|
-| U20 majors de H5 | 200 | **+0,1023** | +0,1000 | +0,0797 | 64,3 % |
+| U20 majors from H5 | 200 | **+0.1023** | +0.1000 | +0.0797 | 64.3% |
 | WIDTH (886 symbols) | 187 | **+0.1245** | +0.1039 | +0.0755 | 85.5% |
-| FILTRADO (ADV ≥ 5 M) | 187 | **+0,1350** | +0,1159 | +0,0827 | 84,9 % |
+| FILTERED (ADV ≥ 5 M) | 187 | **+0.1350** | +0.1159 | +0.0827 | 84.9% |
 
-| Puerta | Umbral | U20 | ANCHO | FILTRADO |
+| Gate | Threshold | U20 | WIDE | FILTERED |
 |---|---:|---|---|---|
-| F1 IC1 mediano | ≥ 0,05 | +0,102 ✔ | +0,125 ✔ | +0,135 ✔ |
-| F2 semanas positivas | ≥ 60 % | 64,3 % ✔ | 85,5 % ✔ | 84,9 % ✔ |
-| F3 IC4 mediano | ≥ 0,03 | +0,080 ✔ | +0,076 ✔ | +0,083 ✔ |
+| F1 median IC1 | ≥ 0.05 | +0.102 ✔ | +0.125 ✔ | +0.135 ✔ |
+| F2 positive weeks | ≥ 60% | 64.3% ✔ | 85.5% ✔ | 84.9% ✔ |
+| F3 median IC4 | ≥ 0.03 | +0.080 ✔ | +0.076 ✔ | +0.083 ✔ |
 | F4 years with IC1 > 0 | ≥ 3 out of 4 | 4/4 ✔ | 4/4 ✔ | 4/4 ✔ |
 
 **The decay is slow:** at four weeks there is still 60-80% of the IC of
 the first. That is consistent with what autocorrelation says: the level of
 funding has 0.78 autocorrelation at one lag and dispersion 0.45-0.66.
 
-| Universe | Medium dispersion | Autocorr. dispersion (1-4) | Autocorr. level (1-4) |
+| Universe | Median dispersion | Autocorr. dispersion (1-4) | Autocorr. level (1-4) |
 |---|---:|---|---|
-| U20 | 1,7 pb | 0,45 / 0,19 / 0,05 / 0,04 | 0,78 / 0,64 / 0,51 / 0,44 |
-| ANCHO | 13,4 pb | 0,66 / 0,55 / 0,52 / 0,45 | 0,76 / 0,60 / 0,45 / 0,35 |
-| FILTRADO | 12,9 pb | 0,63 / 0,58 / 0,55 / 0,48 | 0,78 / 0,64 / 0,51 / 0,42 |
+| U20 | 1.7 bp | 0.45 / 0.19 / 0.05 / 0.04 | 0.78 / 0.64 / 0.51 / 0.44 |
+| WIDE | 13.4 bp | 0.66 / 0.55 / 0.52 / 0.45 | 0.76 / 0.60 / 0.45 / 0.35 |
+| FILTERED | 12.9 bp | 0.63 / 0.58 / 0.55 / 0.48 | 0.78 / 0.64 / 0.51 / 0.42 |
 
 ## 2. Stability by regime
 
 **Per year (median IC1):**
 
-| Universo | 2023 | 2024 | 2025 | 2026 |
+| Universe | 2023 | 2024 | 2025 | 2026 |
 |---|---:|---:|---:|---:|
-| U20 | +0,066 | +0,030 | +0,135 | +0,171 |
-| ANCHO | +0,154 | +0,126 | +0,140 | +0,092 |
-| FILTRADO | +0,138 | +0,101 | +0,154 | +0,124 |
+| U20 | +0.066 | +0.030 | +0.135 | +0.171 |
+| WIDE | +0.154 | +0.126 | +0.140 | +0.092 |
+| FILTERED | +0.138 | +0.101 | +0.154 | +0.124 |
 
 **By dispersion tertile:**
 
-| Universo | Baja | Media | Alta |
+| Universe | Low | Medium | High |
 |---|---:|---:|---:|
-| U20 | **+0,018** | +0,099 | +0,197 |
-| ANCHO | +0,145 | +0,111 | +0,123 |
-| FILTRADO | +0,135 | +0,130 | +0,129 |
+| U20 | **+0.018** | +0.099 | +0.197 |
+| WIDE | +0.145 | +0.111 | +0.123 |
+| FILTERED | +0.135 | +0.130 | +0.129 |
 
 In majors the signal **only works when the dispersion is high** (+0.197
 compared to +0.018 in the low tertile). In the wide panel the regime does not matter: there is
 always enough names with extreme funding.
 
-## 3. What would you have said about H5 and H10
+## 3. What this would have said about H5 and H10
 
-**From H5: that the signal was worth it.** IC1 +0.102 over his 20 majors, four years
+**From H5: that the signal was worth it.** IC1 +0.102 over its 20 majors, four years
 positive, mild decay. The filter would have let it through. Your file says
 that the P&L was 89% price and 11% funding: the signal ordered the funding, but it
 that was charged was something else—relative momentum—and that is why it failed in the top-5 and DSR.
@@ -82,23 +82,23 @@ expectation of 0.0066 R: the signal hits, but the hit premium is small, and
 the cost and concentration eat it up.
 
 This is the reading that was missing in the laboratory and is the most useful in the exercise:
-**the question "does it predict?" The answer is yes; The question that decides is "how much
-Does it pay per success?»**, and that can only be answered by economic screening.
+**the question “does it predict?” The answer is yes; the question that decides is “how much
+does it pay per success?”**, and that can only be answered by economic screening.
 
 ## 5. Does it fit into the protocol?
 
-**Not as a door.** The four doors are set so that a low IC brakes a
-family, and it turned out that no funding family drops below 0.10. A door that
-everything passes is not a door: it is a seal. Adding it would give false security ("it happened
-door -1») without having filtered anything. The pre-registration condition was “if the
+**Not as a gate.** The four gates are set so that a low IC brakes a
+family, and it turned out that no funding family drops below 0.10. A gate that
+everything passes is not a gate: it is a seal. Adding it would give false security ("it happened
+gate -1») without having filtered anything. The pre-registration condition was “if the
 diagnosis is confirmed useful"; is confirmed useful **as a diagnosis**, not as
-filtro.
+filter.
 
 **As a mandatory diagnosis, yes**, and this is how it remains in `docs/PLAN-2027.md`: each
 family publishes its rank-IC1, IC4, positive weeks and stability by regimen
 **before** any simulator. A null or negative IC is a stop signal
-—indicates that the hypothesis does not order what it claims to order—, but a positive CI does not
-autoriza nada.
+—indicates that the hypothesis does not order what it claims to order—, but a positive IC does not
+authorize anything.
 
 **What I propose for v2, pre-registered separately and not measured here:** CI on
 **innovation** (future funding minus current symbol level) or IC after
@@ -109,7 +109,7 @@ result is exactly what the laboratory does not do.
 
 ## 6. Limits
 
-- U20 is measured on the H5 panel (2020-2026) cut to 2023-2026; he
+- U20 is measured on the H5 panel (2020-2026) cut to 2023-2026; the
   2020-2024 development of H5 does not compare here.
 - The H10 panel excludes the 20 majors by construction, so the two
   universes are not nested.
@@ -117,7 +117,7 @@ result is exactly what the laboratory does not do.
   positives are the criterion, not the t statistic.
 - Without costs or prices: measures funding prediction, not profitability.
 
-## 7. Contabilidad y artefactos
+## 7. Accounting and artifacts
 
 Does not add trials: `TRIALS.md` remains at **53**. It is a diagnosis, not a variant.
 

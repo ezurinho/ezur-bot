@@ -1,9 +1,9 @@
 # H8 design review — funding spread between venues
 
-**Fecha:** 2026-11-27  
-**Advances** the review scheduled for 2026-12-04.
+**Date:** 2026-11-27  
+**Brings forward** the review scheduled for 2026-12-04.
 **Decision:** H8 is the funding spread of the same asset between Binance and
-Hyperliquid. No se eligen opciones ni on-chain en esta ronda.
+Hyperliquid. Options and on-chain data are not chosen in this round.
 
 ## Why H8
 
@@ -33,7 +33,7 @@ execution, not price risk.
 
 ## Venues and data
 
-- **Binance USD-M:** funding y cierres diarios ya congelados en
+- **Binance USD-M:** funding and daily closes already frozen in
   `data/funding_xs/` for 20 symbols.
 - **Hyperliquid:** funding schedule and daily candles via public API. The endpoint
   returns at most 500 events per call; is paged by `startTime`.
@@ -52,25 +52,25 @@ validation until 2026-11-01. The holdout 2026-12-01/2027-05-31 is not touched.
 ## Why it may fail
 
 - The 2025-2026 spread may be compressed below costs, as
-  Talos suggests. If so, it is archived; the threshold is not lowered to rescue him.
+  Talos suggests. If so, it is archived; the threshold is not lowered to rescue it.
 - Hyperliquid outside of BTC/ETH has less capacity depth and risk.
 - There are only two venues: the spread is a single pair per asset, without a third
   reference that diversifies counterparty risk.
-- Los intervalos de funding no coinciden (1 h frente a 8 h); se suman a diario,
+- Funding intervals do not match (1 h vs 8 h); they are summed daily,
   but the payment moment and the mark of each venue introduce noise.
 - Venue risk is not observable in a backtest: bankruptcy or withdrawal
   blocked does not appear in the historical P&L.
 
-## Criterio de parada
+## Stop criterion
 
-If the candidate does not pass PF, hope, top-5 or sample in OOS, the
+If the candidate does not pass PF, expectancy, top-5 or sample in OOS, the
 same day and goes to H9 (spot-perp basis). No additional thresholds are tested
 after seeing the results. Pre-registration with the five variants remains in
 `docs/PRE-REGISTRO-H8.md`.
 
-## Resultado (2026-11-27)
+## Result (2026-11-27)
 
 It was measured and filed the same day. Candidate H8-S7-W-12 gained +0.32% on OOS
 (PF 10.46), but only had 17 episodes (34 operations) and 0.0094 R: failure
-sample and hope. None of the five variants reached 100 operations. He
+sample and expectancy. None of the five variants reached 100 trades. The
 detail is in `docs/ARCHIVO-H8.md`; the holdout did not open.

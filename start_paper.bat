@@ -14,9 +14,9 @@ if not exist ".venv\Scripts\pythonw.exe" (
 )
 
 rem If the dashboard already answers, do not start a second engine.
-set "CODIGO="
-for /f %%c in ('curl -s -o nul -w "%%{http_code}" --max-time 2 http://127.0.0.1:8765/health 2^>nul') do set "CODIGO=%%c"
-if "%CODIGO%"=="200" (
+set "HTTP_CODE="
+for /f %%c in ('curl -s -o nul -w "%%{http_code}" --max-time 2 http://127.0.0.1:8765/health 2^>nul') do set "HTTP_CODE=%%c"
+if "%HTTP_CODE%"=="200" (
   echo ezur is already answering at http://127.0.0.1:8765.
   exit /b 0
 )

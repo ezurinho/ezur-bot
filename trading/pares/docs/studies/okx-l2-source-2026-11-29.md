@@ -15,18 +15,18 @@ source – the OKX public history – but no L2 history files contain fills, que
 or leg risk. The question of executability remains open for that reason, not because of
 the lack of a book.
 
-## Universo exacto
+## Exact universe
 
 The 43 events are in `docs/evidence/basis-execution-2026-11-29.json`:
 
-| Hecho | Valor |
+| Fact | Value |
 |---|---:|
-| Eventos | 43 |
+| Events | 43 |
 | Symbols | 15 |
 | Unique dates | 31 |
 | Symbol/day pairs | 36 |
-| Archivos esperados (spot + swap) | 72 |
-| Rango | 2023-01-03 a 2026-10-31 |
+| Expected files (spot + swap) | 72 |
+| Range | 2023-01-03 to 2026-10-31 |
 | Events per year | 18 in 2023, 10 in 2025, 15 in 2026 |
 
 Symbols: APT, ARB, ATOM, AVAX, DOGE, DOT, INJ, NEAR, OP, SEI, SOL, SUI, TIA, TRX and
@@ -36,7 +36,7 @@ XRP. Both legs, spot and SWAP, are needed in the input timestamp.
 
 `GET https://www.okx.com/api/v5/public/market-data-history`
 
-| Atributo | Detalle |
+| Attribute | Detail |
 |---|---|
 | Module | `4`: order book of 400 levels; `5`: 5000 levels from 2025-11-01 |
 | Type | `SPOT` and `SWAP`; `dateAggrType=daily`; book timestamps in UTC |
@@ -47,20 +47,20 @@ XRP. Both legs, spot and SWAP, are needed in the input timestamp.
 | Rate limit | 5 requests for 2 seconds; rule per IP |
 | Authentication | None; public endpoint, without API key |
 | Cost | **$0**; the previous run measured 9,297.94 MB and 72 files |
-| Weather | 10–15 minutes for all 72 files, depending on previous run |
+| Time | 10–15 minutes for all 72 files, depending on the previous run |
 
 **Empirical coverage.** The book probe has already downloaded 72/72 files for the 36
 symbol/day pairs and measured 43/43 events; 0 `stale`, 0 `invalid` and 0 `crossed`. That
-includes the 2023 dates, even though the business page says "from March 2023." The
+includes the 2023 dates, even though the commercial page says "from March 2023." The
 difference suggests that the page limit is not uniform per instrument or that the
 backfill already incorporated earlier dates. For a new run you must revalidate the
 endpoint listing, not assume the commercial date.
 
-**Cadence.** Old files bring snapshots every 60 s; those of 2026, every 900 seconds. The
-probe rebuilds the workbook with the last snapshot ≤ entry and the updates up to the
+**Cadence.** Old files have snapshots every 60 s; those of 2026, every 900 seconds. The
+probe rebuilds the order book with the last snapshot ≤ entry and the updates up to the
 entry; the median age is 59,994 ms and the p75 is 899,991 ms. Updates arrive in
 milliseconds, but the initial snapshot may be old. In 2026 there is the 5000 level
-module, which improves the depth; in 2023–2025 the all-time high is 400 levels.
+module, which improves the depth; in 2023–2025 the maximum is 400 levels.
 
 **License.** OKX Historical Data Terms (updated 2023-10-26) grant a limited, revocable,
 non-exclusive, free license **for personal use only**. They expressly include use to
@@ -74,7 +74,7 @@ public endpoints. It also prohibits automated scraping beyond personal need.
 
 For this project, the conservative reading is that the internal paper **could** fit into
 the historical license for personal use, but the current API Agreement does not mention
-research or backtesting and adds that the data not be published. It is not an automatic
+research or backtesting and adds that the data must not be published. It is not an automatic
 authorization: it must be confirmed with OKX. Raw files should not be committed or
 published. If the repository or results become public or commercial, written permission
 must be sought from OKX before redistributing data or derivatives that reproduce the
@@ -83,7 +83,7 @@ book.
 **Conclusion.** It is a **viable, free and covered** source for spread, depth and
 book-walk of the 43 events. It is not a source of fills.
 
-## Alternativas: cobertura
+## Alternatives: coverage
 
 | Source | Dates and channels | Symbols | Granularity | Verdict |
 |---|---|---|---|---|
@@ -112,10 +112,10 @@ key and returned HTTP 401.
 **Universe.** The 43-event table and instrument table in this section cover the
 universe; the window runs from 2023-01-03 07:00 to 2026-10-31 10:00 UTC.
 
-### Kaiko: instrumentos
+### Kaiko: instruments
 
 Public explorer confirms 15/15 spot USDT and 15/15 perp USDT on OKX
-(`exchange_code=okex`). In the 15s, the first Kaiko trade is before the entry of the
+(`exchange_code=okex`). For all 15, the first Kaiko trade is before the entry of the
 symbol's first event; ARB and INJ are the same day, but before entry. The existence and
 activity of the instrument do not, by themselves, prove that there was L2 on that date.
 
@@ -141,15 +141,15 @@ activity of the instrument do not, by themselves, prove that there was L2 on tha
 
 The data dictionary separates products that are not equivalent:
 
-- Complete Tick L2** (`All bids and asks`): stream with 72 hours of replay, spot and
+- **Complete Tick L2** (`All bids and asks`): stream with 72 hours of replay, spot and
 derivatives. The CSV cloud is spot only and from **August 2023**; the derivatives page
 mentions CSV for backdated/full history, but does not publish OKX range or coverage.
-- Snapshot 1/min at 10% depth** (`Raw order book snapshot`): product
+- **Snapshot 1/min at 10% depth** (`Raw order book snapshot`): product
 for spot and derivatives, at least one snapshot per minute, history since 2015
 **according to exchange**. On spot, OKX has Order Book Data ✅; in derivatives, the chart
 only shows Market Data/Derivatives Data and does not publish a legend that guarantees
 order book.
-- Market depth snapshot** (REST, derivatives): at least 1 snapshot/min, 10%
+- **Market depth snapshot** (REST, derivatives): at least 1 snapshot/min, 10%
 depth; it feeds on the raw snapshot. Kaiko warns that not all exchanges give out the
 full 10%.
 
@@ -159,65 +159,65 @@ tick spot starts in August 2023. Therefore:
 
 | Product | Coverage of the 43 events | Count |
 |---|---|---:|
-| Tick ​​L2 spot | from August 2023; lower cut 2023-08-01; roof, subject to start by instrument | 32/43 |
+| Tick ​​L2 spot | from August 2023; lower cut 2023-08-01; ceiling, subject to start by instrument | 32/43 |
 | Tick ​​L2 perp | stream 72h; CSV backdated without public rank; OKX not confirmed | 0/43 confirmed |
 | Tick ​​L2 on both legs | requires spot and perp | 0/43 confirmed |
-| Snapshot 1/min 10% spot | OKX Order Book Data ✅; home by unpublished exchange | 43/43 potentials; 0/43 verified |
+| Snapshot 1/min 10% spot | OKX Order Book Data ✅; start not published by exchange | 43/43 potentials; 0/43 verified |
 | Snapshot 1/min 10% perp | REST/CSV product; OKX coverage not confirmed | 0/43 verified |
-| Snapshot 1/min 10 % ambas patas | requiere spot y perp | 0/43 verificados |
+| Snapshot 1/min 10% both legs | requires spot and perp | 0/43 verified |
 
-### Corte inferior (supuesto optimista)
+### Lower bound (optimistic assumption)
 
 Kaiko publishes "History since August 2023", not an exact day. I use 2023-08-01 as the
-bottom cut: it is the earliest possible start and therefore the 32/43 count is a
+lower bound: it is the earliest possible start and therefore the 32/43 count is a
 ceiling. The following table lists the 43 events and the status of the tick spot: `no`
-for the 11 before the cut and `potencial` for the 32 after.
+for the 11 before the cut and `potential` for the 32 after.
 
 | Symbol | Entry (UTC) | Side | Tick ​​spot |
 |---|---|---:|---|
-| APT | 2023-01-25 12:00 | low | not |
-| APT | 2023-02-11 15:00 | low | not |
-| APT | 2023-09-24 14:00 | low | potencial |
-| APT | 2023-09-25 01:00 | low | potencial |
-| APT | 2025-11-06 16:00 | low | potencial |
-| APT | 2025-11-07 01:00 | low | potencial |
-| ARB | 2023-03-23 ​​20:00 | high | not |
-| ATOM | 2023-08-17 15:00 | low | potencial |
-| ATOM | 2023-12-12 13:00 | low | potencial |
-| ATOM | 2025-10-11 00:00 | low | potencial |
-| ATOM | 2025-10-11 18:00 | low | potencial |
-| ATOM | 2026-02-25 23:00 | low | potencial |
-| ATOM | 2026-02-26 10:00 | low | potencial |
-| AVAX | 2023-08-17 22:00 | low | potencial |
-| AVAX | 2025-10-10 23:00 | high | potencial |
-| DOGE | 2025-10-10 22:00 | high | potencial |
-| DOT | 2026-04-14 22:00 | low | potencial |
-| INJ | 2023-11-30 12:00 | low | potencial |
-| INJ | 2023-12-19 10:00 | low | potencial |
-| INJ | 2026-02-19 11:00 | low | potencial |
-| INJ | 2026-02-19 20:00 | low | potencial |
-| INJ | 2026-02-21 10:00 | low | potencial |
-| INJ | 2026-02-21 22:00 | low | potencial |
-| INJ | 2026-04-26 07:00 | low | potencial |
-| INJ | 2026-05-13 08:00 | low | potencial |
-| NEAR | 2023-01-04 15:00 | low | not |
-| OP | 2026-02-20 03:00 | low | potencial |
-| SEI | 2026-06-04 22:00 | low | potencial |
-| SUN | 2023-01-03 07:00 | low | not |
-| SUN | 2023-01-03 16:00 | low | not |
-| SUN | 2023-01-04 01:00 | low | not |
-| SUN | 2023-01-04 10:00 | low | not |
-| SUN | 2023-01-04 23:00 | low | not |
-| SOL | 2025-01-19 22:00 | low | potencial |
-| SOL | 2025-10-10 22:00 | low | potencial |
-| SUI | 2023-05-09 22:00 | low | not |
-| SUI | 2023-05-10 09:00 | low | not |
-| TIA | 2025-05-08 10:00 | low | potencial |
-| TRX | 2026-10-29 22:00 | low | potencial |
-| TRX | 2026-10-30 07:00 | low | potencial |
-| TRX | 2026-10-30 16:00 | low | potencial |
-| TRX | 2026-10-31 10:00 | low | potencial |
-| XRP | 2025-10-10 22:00 | low | potencial |
+| APT | 2023-01-25 12:00 | low | no |
+| APT | 2023-02-11 15:00 | low | no |
+| APT | 2023-09-24 14:00 | low | potential |
+| APT | 2023-09-25 01:00 | low | potential |
+| APT | 2025-11-06 16:00 | low | potential |
+| APT | 2025-11-07 01:00 | low | potential |
+| ARB | 2023-03-23 ​​20:00 | high | no |
+| ATOM | 2023-08-17 15:00 | low | potential |
+| ATOM | 2023-12-12 13:00 | low | potential |
+| ATOM | 2025-10-11 00:00 | low | potential |
+| ATOM | 2025-10-11 18:00 | low | potential |
+| ATOM | 2026-02-25 23:00 | low | potential |
+| ATOM | 2026-02-26 10:00 | low | potential |
+| AVAX | 2023-08-17 22:00 | low | potential |
+| AVAX | 2025-10-10 23:00 | high | potential |
+| DOGE | 2025-10-10 22:00 | high | potential |
+| DOT | 2026-04-14 22:00 | low | potential |
+| INJ | 2023-11-30 12:00 | low | potential |
+| INJ | 2023-12-19 10:00 | low | potential |
+| INJ | 2026-02-19 11:00 | low | potential |
+| INJ | 2026-02-19 20:00 | low | potential |
+| INJ | 2026-02-21 10:00 | low | potential |
+| INJ | 2026-02-21 22:00 | low | potential |
+| INJ | 2026-04-26 07:00 | low | potential |
+| INJ | 2026-05-13 08:00 | low | potential |
+| NEAR | 2023-01-04 15:00 | low | no |
+| OP | 2026-02-20 03:00 | low | potential |
+| SEI | 2026-06-04 22:00 | low | potential |
+| SUN | 2023-01-03 07:00 | low | no |
+| SUN | 2023-01-03 16:00 | low | no |
+| SUN | 2023-01-04 01:00 | low | no |
+| SUN | 2023-01-04 10:00 | low | no |
+| SUN | 2023-01-04 23:00 | low | no |
+| SOL | 2025-01-19 22:00 | low | potential |
+| SOL | 2025-10-10 22:00 | low | potential |
+| SUI | 2023-05-09 22:00 | low | no |
+| SUI | 2023-05-10 09:00 | low | no |
+| TIA | 2025-05-08 10:00 | low | potential |
+| TRX | 2026-10-29 22:00 | low | potential |
+| TRX | 2026-10-30 07:00 | low | potential |
+| TRX | 2026-10-30 16:00 | low | potential |
+| TRX | 2026-10-31 10:00 | low | potential |
+| XRP | 2025-10-10 22:00 | low | potential |
 
 Tick ​​perp and snapshot of both legs: unconfirmed for 43; The detail is in the product
 table above. The 1/min snapshot could cover the 43, but the spot start and perp coverage
@@ -231,8 +231,8 @@ OKX public page confirms L2, spot and perp, and historical snapshots; The FAQ co
 that `/v1/symbols?filter_exchange_id=OKX` returns `data_orderbook_start/end` per symbol.
 But the endpoint returns **HTTP 401** with no API key, there is no `COINAPI_KEY` in
 `.env.example` or the environment, and the metadata CSVs linked from the documentation
-(`assets.csv`, `exchanges.csv`) redirect with **HTTP 307** to Exact coverage of all 15
-symbols and 43 dates **could not be closed** without key or quote. No account was
+(`assets.csv`, `exchanges.csv`) redirect with **HTTP 307**; exact coverage of all 15
+symbols and 43 dates **could not be closed** without a key or quote. No account was
 created and nothing was purchased.
 
 ### Conclusion
@@ -259,7 +259,7 @@ You have to filter the 15 `asset_id_base`, the `symbol_type` SPOT/PERPETUAL and 
 is an outer range: the FAQ warns that availability varies by exchange, symbol, and data
 type, and does not guarantee that each dataset is available or updated.
 
-For Kaiko, this coverage query with key was not executed (there is no key); It's a
+For Kaiko, this coverage query with key was not executed (there is no key); It is a
 template, not a bulk download:
 
 ```bash
@@ -273,24 +273,24 @@ instrument; repeat for spot and for the 15 bases. For tick perp, the replay only
 writing. Quote template: (i) OKX perp tick range by basis; (ii) coverage and initiation
 of raw snapshots of OKX spot/perp; (iii) channel, format and license.
 
-## Alternativas: costo y licencia
+## Alternatives: cost and license
 
 | Source | List price | Minimum or full route | License | Verdict |
 |---|---|---|---|---|
-| **Historical OKX** | $0 | 9.3 GB, 10–15 min, without API key | Non-commercial personnel; do not publish; API Agreement 9.4 | **Primary** |
-| **Tardis.dev** | $650/month Academic; $1,200 Only; $2,200 Professional; $6,000 Business | Academic quarterly/annual only; 4 years of history requires annual: **from $7,800/year**; spot+swap may require more than one plan | Internal, research or personal; no redistribution; derivatives in reports | Face; only if tick-level is needed |
+| **Historical OKX** | $0 | 9.3 GB, 10–15 min, without API key | Non-commercial personal use; do not publish; API Agreement 9.4 | **Primary** |
+| **Tardis.dev** | $650/month Academic; $1,200 Only; $2,200 Professional; $6,000 Business | Academic quarterly/annual only; 4 years of history requires annual: **from $7,800/year**; spot+swap may require more than one plan | Internal, research or personal; no redistribution; derivatives in reports | Expensive; only if tick-level is needed |
 | **Crypto Lake** | $80/month single (300 GB); $500/month company | A month; 14 pairs; `book` 20 levels; `book_delta_v2` to be confirmed | Internal; without redistribution | Does not cover 15 |
 | **CoinAPI** | API $79/$249/$599; Flat Files order book $8/GiB for the first 1, $4 for the next 9 and $2 over 10, per day/SKU | Flat Files is a separate charge; historical REST is limited; the book by WebSocket requires Pro and you have to verify depth | Internal; no resale; review contract | Only with quote |
-| **Kaiko** | L2 added from $2,000/month; L2 tick from $2,500/month; custom | Enterprise contract | Internal; no redistribution; custom | Oversized |
-| **OKX VIP tick** | No separate data fee; requires VIP4 | Just last 3 months; only futures/perp | Staff; do not publish | Not complete |
-| **OKX WebSocket** | Free `books`; VIP4 for tick | Forward only | Staff; do not publish | Capture, not historical |
+| **Kaiko** | L2 added from $2,000/month; L2 tick from $2,500/month; custom | Enterprise contract | Internal; no redistribution; custom | Overkill |
+| **OKX VIP tick** | No separate data fee; requires VIP4 | Just last 3 months; only futures/perp | Personal; do not publish | Not complete |
+| **OKX WebSocket** | Free `books`; VIP4 for tick | Forward only | Personal; do not publish | Capture, not historical |
 
-No alternative has a fixed price for the two legs of the 43: OKX $0; Tardis from
+No alternative has a fixed price for both legs of the 43 events: OKX $0; Tardis from
 **$7,800/year per plan** (minimum, not necessarily spot+swap); CoinAPI charges Flat
 Files per GiB; Crypto Lake does not cover the universe; Kaiko demands a quote. The cost
 comparison is not closed without that quote and without confirming the Tardis plan.
 
-### What does not solve any
+### What it does not solve
 
 No L2 historical source answers whether **our** orders would have been filled. L2 is
 market-by-price: it does not contain order IDs, queue priority, partial fills, latency
@@ -300,40 +300,40 @@ do not turn L2 into MBO or a fill simulator.
 
 ## Reading for this project
 
-- OKX** is the only option with zero cost and 43/43 empirical coverage. The
+- **OKX** is the only option with zero cost and 43/43 empirical coverage. The
 historical license allows you to develop your own strategy, but the current API
 Agreement is narrower and does not mention research or backtesting: the conservative
 reading is that the internal paper **could** fit, and it must be confirmed with OKX
 before publishing or marketing. Do not commit the `.tar.gz` or derivatives that
 reproduce the book.
-- Tardis** is only justified if tick-by-tick validation is required: the minimum
+- **Tardis** is only justified if tick-by-tick validation is required: the minimum
 annual is **$7,800** (Academic, one plan) and spot+swap can add up. Does not measure
 fills.
-- Crypto Lake** does not cover all 15 symbols: 14 pairs OKX and TIA is not in its
+- **Crypto Lake** does not cover all 15 symbols: 14 pairs OKX and TIA is not in its
 L2; Additionally, `book` is 20 levels and `book_delta_v2`/`deep_book_1m` requires
 confirmation of availability. **CoinAPI** requires Flat Files for full depth, which are
 charged separately. They do not replace OKX.
-- Kaiko** covers 15/15 instruments, but only the tick spot is confirmed at
+- **Kaiko** covers 15/15 instruments, but only the tick spot is confirmed at
 exchange level; the perp tick and the derivatives snapshot remain without public
 confirmation. Exact coverage and counts are in the “Exact Coverage” section of this
 document. **CoinAPI** has the metadata per token, but the endpoint requires the API key
-and the public CSVs redirect to the doc hub; Could not close without key. **OKX VIP**
+and the public CSVs redirect to the doc hub; it could not close without a key. **OKX VIP**
 only covers 4 TRX events and only the SWAP leg; **OKX WebSocket** is forward. None of
 them close the question on their own.
 
-##Why the executability is still open
+## Why executability is still open
 
-1. 1. **The book is not the execution.** You can measure spread, depth and
+1. **The book is not the execution.** You can measure spread, depth and
 book-walk, but not fill probability, tail, partials, latency or leg risk.
-2. 2. **The historical cadence is coarse.** In 2026 the snapshot may be 900 s;
+2. **The historical cadence is coarse.** In 2026 the snapshot may be 900 s;
 the 5000 level module has only existed since 2025-11-01. In 2023–2025 the limit is 400
 levels.
-3. 3. **The sample is selected.** There are 43 queues, not the walk-forward universe;
+3. **The sample is selected.** There are 43 queues, not the walk-forward universe;
 The result conditions already identified events.
-4. 4. **The license does not allow publishing the raw material.** The project can investigate in
+4. **The license does not allow publishing the raw material.** The project can investigate in
 paper, but do not redistribute the files; that limits external reproducibility.
-5. 5. **There are no MBOs or own fills.** To know if an order of $2k or $25k will be
-I would have executed a prospective capture and a fill simulator, not another historical
+5. **There are no MBOs or own fills.** To know whether an order of $2k or $25k would be filled,
+you would need a prospective capture and a fill simulator, not another historical
 file.
 
 That is why the L2 source is usable for a **robustness review of the book**, but not to
@@ -342,22 +342,22 @@ bp at $2k, 21/43 no $2k depth at 10 bp—is still a book result, not a fill test
 
 ## Recommendation before downloading
 
-1. 1. **Do not buy Tardis, Crypto Lake, CoinAPI or Kaiko** to answer alone
-spread/depth: OKX already covers all 43 events and it's free. CoinAPI verification is a
+1. **Do not buy Tardis, Crypto Lake, CoinAPI or Kaiko** to answer alone
+spread/depth: OKX already covers all 43 events and it is free. CoinAPI verification is a
 keyed metadata query, not a data purchase; Kaiko's is a coverage query (tick and
 snapshot), not a market data download.
-2. 2. If you want to audit the cadence 60 s versus 900 s, use OKX module 5
-by 2026 and module 4 by 2023–2025; no subscription is required.
-3. 3. For executability, the correct source is a **capture forward paper**:
+2. If you want to audit the cadence 60 s versus 900 s, use OKX module 5
+in 2026 and module 4 in 2023–2025; no subscription is required.
+3. For executability, the correct source is a **forward paper capture**:
 `books` public 400 levels/100 ms, no commands, with a queue simulator, partials, latency
 and two legs. `books-l2-tbt` (10 ms, VIP4) improves granularity, but still does not
 provide historical fills. The specific design, with thresholds and decision rule, is in
 the [execution forward pre-registration](../preregistration-forward-execution.md).
-4. 4. Before publishing the repository or using this commercially, ask permission
-written to OKX and review the license; derived tables are not the same as redistributing
+4. Before publishing the repository or using this commercially, ask for written permission
+from OKX and review the license; derived tables are not the same as redistributing
 raw files.
 
-## Fuentes consultadas
+## Sources consulted
 
 - OKX Historical Market Data: <https://www.okx.com/historical-data>
 - OKX Historical Data Terms: <https://www.okx.com/help/historicaldata-terms-and-conditions>

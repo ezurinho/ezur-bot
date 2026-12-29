@@ -1,13 +1,13 @@
 # Base architecture (strategy agnostic)
 
 **Template:** local algorithmic trading terminal, reusable for any strategy.
-**Status:** skeleton implemented and operational. The current strategy does not exist yet: its only entry point remains the final block `# Here goes the strategy`. The motor starts with `null` (no signal). The `reference`, `donchian`, `fade` and `trend` plugins are examples to exercise the pipeline: none are validated or required by the skeleton, and they can be deleted without touching the engine.
+**Status:** skeleton implemented and operational. The current strategy does not exist yet: its only entry point remains the final block `# Here goes the strategy`. The engine starts with `null` (no signal). The `reference`, `donchian`, `fade` and `trend` plugins are examples to exercise the pipeline: none are validated or required by the skeleton, and they can be deleted without touching the engine.
 
 **Central invariant:** Everything described here works the same with any strategy, any set of instruments and any temporality, because neither the engine, nor the snapshot, nor React know asset names, specific phases or entry rules.
 
 ---
 
-## 1. Alcance
+## 1. Scope
 
 | Within scope | Out of reach |
 |---|---|
@@ -21,7 +21,7 @@ The template does **not** validate that a strategy makes money. Verify that the 
 
 ## 2. Design principles (invariants)
 
-1. **Engine separate from interface.** The engine does not import React; Closing the browser does not stop the operation.
+1. **Engine separate from interface.** The engine does not import React; closing the browser does not stop the operation.
 2. **Backend as the only source of truth.** The UI does not calculate signals, real P&L, risk or phases. It only presents and adds candles for the chart temporalities.
 3. **Strategy as a pure plugin.** `BaseStrategy.evaluate(market_data)` is a deterministic function of closed candles plus declared parameters. No hidden state, no I/O, no network, no base access.
 4. **Generic snapshot contract.** React renders by `kind` and by format hints sent by the backend; never by symbol name, strategy name or fixed phase.
@@ -29,22 +29,22 @@ The template does **not** validate that a strategy makes money. Verify that the 
 6. **Instruments as data.** Every symbol, tick, point value, currency and session template lives in configuration; the code iterates over the configured list.
 7. **Total determinism.** Same dataset + same configuration + same strategy version ⇒ same results in live, paper and backtest.
 8. **Narrow and replaceable interfaces.** `Store`, `MarketFeed`, `ExecutionEngine` and `BaseStrategy` can be replaced without touching the rest.
-9. **LIVE locked by default.** Requires configuration, explicit confirmation, and adapter implemented; If any of the three are missing, the engine refuses to start in LIVE.
+9. **LIVE locked by default.** Requires configuration, explicit confirmation, and adapter implemented; if any of the three are missing, the engine refuses to start in LIVE.
 10. **Explicit downgrade.** An unknown snapshot `kind` is ignored and logged; never breaks the view.
 
 ---
 
-## 3. Componentes
+## 3. Components
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│                              NAVEGADOR (local)                               │
+│                              BROWSER (local)                               │
 │  React 18 + TypeScript + Lightweight Charts                                  │
 │ Home · Chart · Operations · History · Statistics · Config · Console │
-│  Render declarativo: KvPanel · PhaseTimeline · ZoneLayer · MarkerLayer       │
+│  Declarative render: KvPanel · PhaseTimeline · ZoneLayer · MarkerLayer       │
 └───────────────▲───────────────────────────────┬──────────────────────────────┘
                 │ WebSocket /api/ws             │ REST /api/*
-                │ snapshots + eventos           │ comandos y consultas
+                │ snapshots + events           │ commands and queries
 ┌───────────────┴───────────────────────────────▼──────────────────────────────┐
 │                           FastAPI (server/main.py)                           │
 │ API + frontend/dist statics + engine lifespan │
@@ -52,16 +52,16 @@ The template does **not** validate that a strategy makes money. Verify that the 
                 │
 ┌───────────────▼──────────────────────────────────────────────────────────────┐
 │                        TradingEngine (server/engine.py)                      │
-│  estado · snapshot · control (start/pause/stop) · emergencia · config        │
+│  state · snapshot · control (start/pause/stop) · emergency · config        │
 │                                                                              │
 │  ┌─────────────┐  ┌───────────────┐  ┌─────────────┐  ┌───────────────────┐  │
 │  │ MarketFeed  │─►│ BaseStrategy  │─►│ RiskManager │─►│ ExecutionEngine   │  │
-│ │ replay/CSV │ │ evaluate() │ │ sizing/lim. │ │ fills/SL/TP │ │
+│ │ replay/CSV │ │ evaluate() │ │ sizing/limits │ │ fills/SL/TP │ │
 │ │ N symbols │ │ pure plugin │ │ │ │ │ │
 │  └─────────────┘  └───────────────┘  └─────────────┘  └─────────┬─────────┘  │
 │         │                    │                                   │           │
 │  ┌──────▼────────────────────▼───────────────────────────────────▼────────┐  │
-│  │ EventHub (colas por cliente) · SnapshotBuilder (contrato v1)           │  │
+│  │ EventHub (queues per client) · SnapshotBuilder (contract v1)           │  │
 │  └────────────────────────────────────────────────────────────────────────┘  │
 │  ┌────────────────────────────────────────────────────────────────────────┐  │
 │  │ Store SQLite (WAL): trades · events · equity · kv · backtests          │  │
@@ -74,26 +74,26 @@ The template does **not** validate that a strategy makes money. Verify that the 
 ## 4. Module structure
 
 ```text
-run.py                         arranque de API + motor + dashboard
+run.py                         start API + engine + dashboard
 server/
   main.py FastAPI, lifespan, static
-  api.py                       endpoints REST y WebSocket
+  api.py                       REST and WebSocket endpoints
   engine.py TradingEngine: orchestration, state, control
-                               (publica snapshots con tope de 10/s)
+                               (publishes snapshots capped at 10/s)
   snapshot.py SnapshotBuilder: v1 contract agnostic
   config.py Settings + Pydantic validation + atomic persistence
   models.py                    Bar, Tick, Signal, Position, Order, TradeRecord
-  risk.py                      RiskManager y RiskDecision
+  risk.py                      RiskManager and RiskDecision
   execution.py                 ExecutionEngine: fills, brackets, SL/TP
   db.py                        Store SQLite
-  migrations.py                migraciones y esquema versionado
+  migrations.py                migrations and versioned schema
   stats.py compute_stats and metrics
-  backtest.py                  motor de backtesting, datasets y presets
-  confirmatory.py              hashes, preflight y sello del holdout
-  experiments.py               identidad de experimentos y ledger JSONL
-  schemas.py                   contratos Pydantic del snapshot y del backtest
+  backtest.py                  backtesting engine, datasets and presets
+  confirmatory.py              hashes, preflight and holdout seal
+  experiments.py               experiment identity and JSONL ledger
+  schemas.py                   Pydantic contracts for snapshot and backtest
   diagnostics.py SQLite read-only diagnostics
-  reset.py                     reinicio operativo con archivo de backups
+  reset.py                     operational reset with backup archive
   timeutil.py timezone and session utilities
   funnel.py evaluation funnel: stages and survival
   gates.py validation gates as data + verdict
@@ -103,21 +103,21 @@ server/
                                Phase, Zone, Marker, Metric
     registry.py resolve_strategy(id) + params validation
     null_strategy.py NullStrategy: emit no signal (skeleton placeholder)
-    reference.py               referencia sin validar (cruce SMA + ATR)
-    donchian.py                ruptura de canal (ejemplo, sin validar)
+    reference.py               unvalidated reference (SMA + ATR cross)
+    donchian.py                channel breakout (example, unvalidated)
     fade.py mean reversion (example, unvalidated)
-    trend.py                   seguimiento de tendencia (ejemplo, sin validar)
+    trend.py                   trend following (example, unvalidated)
   market/
     feed.py                    MarketFeed, SimulatedFeed, CSVFeed, LiveFeed
     csv_data.py multi-string loading, alignment and validation
-    sessions.py                calendario, feriados y cierres anticipados
-    instruments.py             especificaciones, vencimientos y rolls
+    sessions.py                calendar, holidays and early closes
+    instruments.py             specifications, expirations and rolls
     synthetic.py deterministic synthetic generator
     providers/ historical data download (adapters)
 frontend/src/
   App.tsx routes/pages
-  types.ts                     tipos del contrato de snapshot (espejo de schemas.py)
-  api.ts                       cliente REST + WebSocket
+  types.ts                     snapshot contract types (mirror of schemas.py)
+  api.ts                       REST + WebSocket client
   store.tsx status and subscription
   components/
     Sidebar.tsx  TopBar.tsx
@@ -125,32 +125,32 @@ frontend/src/
     PhaseTimeline.tsx dynamic phases sent by the backend
     ZoneLayer.tsx chart zones (bands, lines, boxes)
     MarkerLayer.tsx chart markers
-    SymbolsTable.tsx           tabla de instrumentos configurados
+    SymbolsTable.tsx           table of configured instruments
     DynamicTable.tsx operation/order tables
-  pages/                       siete pantallas
-frontend/dist/                 build servido por FastAPI
+  pages/                       seven screens
+frontend/dist/                 build served by FastAPI
 research/validation designs
 tests/                         pytest
 docs/ architecture, protocol, providers, validation
-profiles/                      perfiles aislados (backtest, dryrun)
+profiles/                      isolated profiles (backtest, dryrun)
 reports/backtest/executions and audits
 local data/configuration and SQLite
-backups/                       copias operativas
+backups/                       operational backups
 ```
 
-**Regla de dependencias:** `strategy/*` no importa `db`, `engine`, `api` ni `execution`.
-It only consumes `models` and pure utilities (`timeutil`). The motor imports `strategy`, never the other way around.
+**Dependency rule:** `strategy/*` does not import `db`, `engine`, `api` or `execution`.
+It only consumes `models` and pure utilities (`timeutil`). The engine imports `strategy`, never the other way around.
 
 ---
 
-## 5. Flujo de un ciclo
+## 5. Cycle flow
 
 1. `MarketFeed.next_tick()` delivers a `Tick` with candles aligned by timestamp of **all** enabled instruments (`{symbol: Bar}`), with no fixed names.
 2. `engine._process` detects session change based on the primary instrument template, resets the daily status and logs an event.
 3. `ExecutionEngine.on_bar(bars)` fills the pending order according to the configured fill pattern and checks SL/TP of the open position.
-4. If the motor is `running`, `strategy.evaluate(market_data)` recalculates the state with **candles closed** and returns `StrategyOutput` (state, phases, signal, rejection, metrics, zones, markers).
+4. If the engine is `running`, `strategy.evaluate(market_data)` recalculates the state with **candles closed** and returns `StrategyOutput` (state, phases, signal, rejection, metrics, zones, markers).
 5. `RiskManager.evaluate(output, portfolio)` authorizes or rejects the signal, with explicit reason, and sizes the position.
-6. The order is set and executed on the next candle; When closing, the trade persists.
+6. The order is set and executed on the next candle; when closing, the trade persists.
 7. `SnapshotBuilder` composes snapshot v1, saves the state to `kv`, emits the event and broadcasts it over WebSocket.
 
 The deterministic reconstruction of the strategy (step 4) is what allows the backtest to use exactly the same rules as the live mode: there is no hidden state to replicate.
@@ -173,18 +173,18 @@ class BaseStrategy(Protocol):
 ```
 
 - `MarketData`: session, clock, primary instrument, `bars: dict[symbol, Sequence[Bar]]` (closed candles only), validated `params` and optional `context`.
-- `StrategyOutput`: `state` (string libre), `phases[]`, `signal | None`, `rejection | None`, `metrics{}`, `zones[]`, `markers[]`, `notes[]`.
+- `StrategyOutput`: `state` (free-form string), `phases[]`, `signal | None`, `rejection | None`, `metrics{}`, `zones[]`, `markers[]`, `notes[]`.
 - The engine **does not interpret** the semantic content: it only consumes `signal` (for risk/execution) and forwards the rest to the snapshot.
 
 ---
 
-## 7. Contrato del snapshot (v1)
+## 7. Snapshot contract (v1)
 
 The WebSocket sends `{type: "snapshot", data: {...}}` on each candle and `{type: "event", data: {...}}` when registering an event.
 
-### 7.1 Reglas
+### 7.1 Rules
 
-| Regla | Consecuencia |
+| Rule | Consequence |
 |---|---|
 | Every instrument map uses `symbol` as a key | Adding or removing assets is a configuration change, not a code change |
 | `quotes` is generated by iterating `settings.instruments` | The UI doesn't know any tickers |
@@ -194,7 +194,7 @@ The WebSocket sends `{type: "snapshot", data: {...}}` on each candle and `{type:
 | `v` field in the root | Supported additive changes; unknown field is ignored |
 | Explicit `null` when not applicable | `signal`, `rejection`, `position` can be `null` |
 
-### 7.2 Estructura
+### 7.2 Structure
 
 ```json
 {
@@ -272,7 +272,7 @@ The WebSocket sends `{type: "snapshot", data: {...}}` on each candle and `{type:
         {
           "id": "zone-1",
           "kind": "band",
-          "label": "Zona",
+          "label": "Zone",
           "from_ts": "2026-01-15T14:30:00Z",
           "to_ts": null,
           "price_low": 99.5,
@@ -290,7 +290,7 @@ The WebSocket sends `{type: "snapshot", data: {...}}` on each candle and `{type:
           "price": 100.75,
           "kind": "entry",
           "side": "long",
-          "label": "Entrada",
+          "label": "Entry",
           "source": "strategy",
           "meta": {}
         }
@@ -298,25 +298,25 @@ The WebSocket sends `{type: "snapshot", data: {...}}` on each candle and `{type:
     },
     "strategy": {
       "id": "template-default",
-      "name": "Estrategia pendiente",
+      "name": "Pending strategy",
       "version": "0.0.0",
       "state": "warmup",
-      "state_label": "Calentando",
+      "state_label": "Warming up",
       "phases": [
         { "key": "session_ready", "label": "Session ready", "status": "done", "ts": "2026-01-15T14:30:00Z", "detail": null },
-        { "key": "setup", "label": "Setup", "status": "active", "ts": "2026-01-15T14:47:00Z", "detail": "3 de 5 condiciones" },
-        { "key": "trigger", "label": "Disparo", "status": "pending", "ts": null, "detail": null }
+        { "key": "setup", "label": "Setup", "status": "active", "ts": "2026-01-15T14:47:00Z", "detail": "3 of 5 conditions" },
+        { "key": "trigger", "label": "Trigger", "status": "pending", "ts": null, "detail": null }
       ],
       "metrics": {
         "atr_14":  { "label": "ATR(14)", "value": 12.5, "format": "price", "unit": "pts", "tone": "neutral" },
-        "bias":    { "label": "Sesgo",   "value": "neutral", "format": "text", "tone": "warn" },
+        "bias":    { "label": "Bias",   "value": "neutral", "format": "text", "tone": "warn" },
         "score":   { "label": "Score",   "value": 0.42, "format": "ratio", "tone": "neutral" }
       },
       "signal": {
         "key": "2026-01-15:long:15:04",
         "side": "long",
         "strength": 0.7,
-        "reason": "texto libre del plugin",
+        "reason": "free text from the plugin",
         "ts": "2026-01-15T15:03:00Z",
         "valid_until": null,
         "stop_price": 99.75,
@@ -354,42 +354,42 @@ The WebSocket sends `{type: "snapshot", data: {...}}` on each candle and `{type:
 }
 ```
 
-### 7.3 Tipos del contrato
+### 7.3 Contract types
 
 **`strategy.phases[]`**
 
-| Campo | Tipo | Notas |
+| Field | Type | Notes |
 |---|---|---|
 | `key` | string | Stable identifier for the plugin and for tests |
 | `label` | string | Displayed text; translatable, without logic on the client |
 | `status` | `pending \| active \| done \| failed \| skipped` | `PhaseTimeline` only knows these five |
 | `ts` | ISO-8601 \| null | State change timestamp |
-| `detail` | string \| null | Texto libre (contadores, motivo) |
+| `detail` | string \| null | Free text (counters, reason) |
 
 **`strategy.metrics` (`KvEntry`)**
 
-| Campo | Tipo | Notas |
+| Field | Type | Notes |
 |---|---|---|
-| `label` | string | Etiqueta mostrada |
-| `value` | number \| string \| boolean \| null | Valor |
-| `format` | `number \| price \| pct \| ratio \| text \| duration \| boolean` | Hint de renderizado |
-| `unit` | string \| null | Sufijo |
+| `label` | string | Displayed label |
+| `value` | number \| string \| boolean \| null | Value |
+| `format` | `number \| price \| pct \| ratio \| text \| duration \| boolean` | Render hint |
+| `unit` | string \| null | Suffix |
 | `tone` | `neutral \| good \| bad \| warn` | Semantic color |
 | `group` | string \| null | Optional grouping within panel |
 
 **`chart.zones[]`**
 
-| Campo | Tipo | Notas |
+| Field | Type | Notes |
 |---|---|---|
 | `id` | string | Unique within the snapshot |
-| `kind` | `band \| line \| box \| region` | Forma de dibujo |
-| `label` | string \| null | Etiqueta opcional |
+| `kind` | `band \| line \| box \| region` | Drawing shape |
+| `label` | string \| null | Optional label |
 | `from_ts` / `to_ts` | ISO-8601 \| null | `to_ts: null` = extend to right edge |
-| `price_low` / `price_high` | number | Para `line`, ambos iguales |
+| `price_low` / `price_high` | number | For `line`, both equal |
 | `style` | `{color, opacity, line}` | Palette is decided by the backend |
-| `active` | boolean | Permite atenuar zonas consumidas |
-| `source` | `strategy \| engine \| user` | Trazabilidad |
-| `meta` | object | Libre; la UI lo ignora |
+| `active` | boolean | Lets consumed zones fade |
+| `source` | `strategy \| engine \| user` | Traceability |
+| `meta` | object | Free; the UI ignores it |
 
 **`chart.markers[]`**: `{id, ts, price, kind: entry|exit|phase|note|warning, side: long|short|none, label, source, meta}`.
 
@@ -401,46 +401,46 @@ The WebSocket sends `{type: "snapshot", data: {...}}` on each candle and `{type:
 
 ## 8. Dynamic rendering rules in React
 
-| Vista / componente | Consume | Prohibido |
+| View / component | Consumes | Prohibited |
 |---|---|---|
 | `TopBar` | `status`, `mode`, `session`, `data.quality` | Know specific symbols |
-| `SymbolsTable`, `quotes` | `instruments[]` + `quotes{}` | Listas fijas de tickers |
+| `SymbolsTable`, `quotes` | `instruments[]` + `quotes{}` | Fixed ticker lists |
 | `KvPanel` (Strategy Status) | `strategy.metrics` + `strategy.phases` + `strategy.state_label` | Hardcoded fields |
 | `PhaseTimeline` | `strategy.phases[]` | Assume number of phases |
 | Graphic | `chart.candles`, `chart.series`, `chart.zones`, `chart.markers` | Draw zones with their own semantics |
-| Operaciones | `position`, `orders`, `risk` | Mapear `side` a nombres de producto |
+| Operations | `position`, `orders`, `risk` | Map `side` to product names |
 | History | `GET /api/trades` (+filters) | Format amounts with fixed currency |
 | Statistics | `GET /api/stats` | Invent missing metrics |
-| Config | `GET /api/config` → grupos + `strategy.params_schema` | Formularios de estrategia hardcodeados |
+| Config | `GET /api/config` → groups + `strategy.params_schema` | Hardcoded strategy forms |
 
-Reglas adicionales:
+Additional rules:
 
 - Numerical format: `decimals` and `currency` per instrument, never global `toFixed(2)`.
-- Un `kind` desconocido en zonas/marcadores se omite y se anota en `console.debug`.
+- An unknown `kind` in zones/markers is skipped and logged with `console.debug`.
 - The visible texts (`label`, `state_label`, `detail`) are sent by the backend.
 - The client can forward `settings` to the server only through validated `PUT /api/config`.
 
 ---
 
-## 9. Persistencia
+## 9. Persistence
 
-SQLite in WAL mode, with isolated `Store` interface (migrable to PostgreSQL without touching callers).
+SQLite in WAL mode, with isolated `Store` interface (migratable to PostgreSQL without touching callers).
 
-| Tabla | Contenido |
+| Table | Content |
 |---|---|
-| `trades` | Closed operations: symbol, address, units, prices, SL, TP, net P&L, R, fees, reasons and mode. |
+| `trades` | Closed operations: symbol, side, units, prices, SL, TP, net P&L, R, fees, reasons and mode. |
 | `events` | Log with level, category, message and metadata (max. retention 5,000 rows). |
-| `equity` | Puntos de equidad tras cada cierre. |
+| `equity` | Equity points after each close. |
 | `kv` | Engine status, open position and session status for recovery. |
 | `backtests` | Complete result, metrics and diagnostics. |
 | `backtest_runs` / `backtest_results` | Index and normalized results, with cursor pagination. |
 | `backtest_ledger_outbox` | Publication queue to the experiments ledger. |
-| `schema_migrations` | Control de versiones del esquema. |
+| `schema_migrations` | Schema version control. |
 
 Recovery rules:
 
 - The position and its SL/TP bracket are restored from `kv`.
-- Equity is reconstructed from real operations; An invented balance is never kept.
+- Equity is reconstructed from real operations; an invented balance is never kept.
 - Daily counters are preserved if the session matches.
 - The replay is restarted without evaluating candles prior to entering the restored position.
 
@@ -453,22 +453,22 @@ Recovery rules:
 Generic sizing (per instrument, via its specification):
 
 ```text
-riesgo_por_unidad = |entry - stop| / tick_size * tick_value
-presupuesto       = equity * risk_per_trade_pct / 100
-qty               = floor(presupuesto / riesgo_por_unidad)
+risk_per_unit = |entry - stop| / tick_size * tick_value
+budget            = equity * risk_per_trade_pct / 100
+qty               = floor(budget / risk_per_unit)
 qty               = min(qty, max_units_per_trade)
 ```
 
 If `qty < 1`, the signal is rejected with an explicit reason and the rejection is visible in the snapshot (`strategy.rejection` or `risk.block_reason`).
 
-Invariantes de seguridad:
+Safety invariants:
 
 - A signal is identified by its stable `key` and is executed only once.
 - Second entry with an open position or pending order is not allowed.
 - Daily limits are evaluated before each entry and displayed as status.
 - The emergency stop blocks inputs, cancels orders, allows closing and is persistent until explicit deactivation.
-- LIVE requires implemented adapter + `live_enabled` + confirmation; If something is missing, it won't start.
-- Feed errors are logged and the connection is retried; They never hide.
+- LIVE requires implemented adapter + `live_enabled` + confirmation; if something is missing, it will not start.
+- Feed errors are logged and the connection is retried; they are never hidden.
 
 ---
 
@@ -482,9 +482,9 @@ Invariantes de seguridad:
 | `StrategyConfig` | `id`, `enabled`, `version`, `params` (validated against `params_model` of the plugin) | **Yes**, only within `params` |
 | `RiskConfig` | Initial capital, risk per operation, daily limits, time window, cooldown, maximum units, maximum stop | No |
 | `ExecutionConfig` | Commission per unit and side, slippage and cap, fill model, partial fills | No |
-| `FeedConfig` | Proveedor, ruta CSV, velocidad de replay, bucle, fecha inicial, latencia simulada | No |
+| `FeedConfig` | Provider, CSV path, replay speed, loop, start date, simulated latency | No |
 | `LiveConfig` | Broker, environment, account, feed, `live_enabled`, confirmation | No |
-| `UIConfig` | Paneles visibles y orden, tema, locale | No |
+| `UIConfig` | Visible panels and order, theme, locale | No |
 
 Rules: defaults in code (`Settings()`), live configuration in `data/config.json`, atomic write, backup `.json.broken` if corrupt and boot with defaults. Routes overwritable by environment (`*_PROFILE_DIR`, `*_CONFIG_PATH`, `*_DB_PATH`).
 
@@ -504,34 +504,34 @@ Rules: defaults in code (`Settings()`), live configuration in `data/config.json`
 
 ## 13. API
 
-| Grupo | Endpoints |
+| Group | Endpoints |
 |---|---|
-| Salud y estado | `GET /api/health`, `GET /api/status` |
+| Health and status | `GET /api/health`, `GET /api/status` |
 | Settings | `GET /api/config`, `PUT /api/config`, `POST /api/config/reset`, `GET /api/strategy/schema` |
-| Motor | `POST /api/bot/{action}` (`start`/`pause`/`stop`) |
+| Engine | `POST /api/bot/{action}` (`start`/`pause`/`stop`) |
 | Position and orders | `POST /api/position/close`, `POST /api/orders/cancel`, `GET /api/orders` |
-| Emergencia | `POST /api/emergency`, `DELETE /api/emergency` |
-| Historial | `GET /api/trades`, `GET /api/trades/export.csv`, `GET /api/events` |
+| Emergency | `POST /api/emergency`, `DELETE /api/emergency` |
+| History | `GET /api/trades`, `GET /api/trades/export.csv`, `GET /api/events` |
 | Statistics | `GET /api/stats`, `GET /api/stats/reset/preview`, `POST /api/stats/reset` |
 | Graphic | `GET /api/chart/history?tf=&symbol=` |
 | Backtesting | `/api/backtest/*` (execution, variants, presets, history, detail, comparison, ledger) |
-| Datos | `GET /api/datasets`, `POST /api/data/validate` |
-| Tiempo real | `WS /api/ws` |
+| Data | `GET /api/datasets`, `POST /api/data/validate` |
+| Real time | `WS /api/ws` |
 
 `GET /api/strategy/schema` is what allows the **Settings → Strategy** tab to build the form from `params_model` without hardcoded fields.
 
 ---
 
-## 14. Vistas
+## 14. Views
 
-| Vista | Contenido |
+| View | Content |
 |---|---|
 | **Home** | Trading Status, Equity, P&L, Open Risk, Mini-Chart, Position, Last Trades, Equity Curve, Strategy Status Dashboard. |
 | **Graph** | 1/5/15/30 min candles, zoom and pan, volume, optional indicators, normalized comparison series, zones and backend markers. |
 | **Operations** | Position, orders, brackets, current risk, session limits, close/cancel/pause/emergency controls. Tabs `positions`, `orders`, `closed`. |
 | **History** | Persistent record with filters (`today`, `week`, `month`, `30d`, `all`), detail and CSV export, 25 row pagination. |
-| **Statistics** | `resumen`, `rendimiento`, `direccion`, `hora`, `mes` + backtest comparison. |
-| **Settings** | `instrumentos`, `estrategia` (form generated from plugin schema), `riesgo`, `horarios`, `avanzado`. |
+| **Statistics** | `summary`, `performance`, `direction`, `hour`, `month` + backtest comparison. |
+| **Settings** | `instruments`, `strategy` (form generated from plugin schema), `risk`, `schedule`, `advanced`. |
 | **Console** | Real-time events with level, category and connection status. |
 
 ---
@@ -548,12 +548,12 @@ With no strategy yet, the suite must go through and cover:
 | Execution | Fills, brackets, limited slippage, ambiguous bars, commissions. |
 | Store | Scheme, migrations, WAL, position recovery and equity. |
 | Backtest | Determinism with `NullStrategy` (golden test) and fixture dataset. |
-| API | Contrato REST/OpenAPI y handshake del WebSocket. |
+| API | REST/OpenAPI contract and WebSocket handshake. |
 | Frontend | `tsc --noEmit`, Vite build and snapshot types aligned with `schemas.py`. |
 
 ---
 
-## 16. Extensiones previstas
+## 16. Planned extensions
 
 1. Actual data adapter (`MarketFeed`) for the chosen supplier.
 2. Execution adapter with broker position reconciliation.
@@ -567,13 +567,13 @@ With no strategy yet, the suite must go through and cover:
 # Here goes the strategy
 
 <!--
-RESERVED BLOCK. It is the only place in the repository where logic is described.
-strategy. None of the above depends on this content.
+RESERVED BLOCK. It is the only place in the repository where strategy logic is described.
+None of the above depends on this content.
 -->
 
 ## Contract that any strategy must comply with
 
-### Firma
+### Signature
 
 ```python
 # server/strategy/base.py (contracts; implementation lives in the plugin)
@@ -584,16 +584,16 @@ class Warmup(BaseModel):
 
 class MarketData(BaseModel):
     session: SessionInfo          # id, label, is_open, open_ts, close_ts, phase
-    clock: datetime               # instante de la vela cerrada evaluada
+    clock: datetime               # timestamp of the closed candle being evaluated
     primary: str # primary symbol (from InstrumentsConfig)
     bars: dict[str, list[Bar]] # ONLY closed candles, sorted, by symbol
-    params: BaseModel             # params validados del plugin
-    context: dict[str, Any]       # datos auxiliares inyectados por el motor (opcional)
+    params: BaseModel             # validated plugin params
+    context: dict[str, Any]       # auxiliary data injected by the engine (optional)
 
 class Signal(BaseModel):
-    key: str                      # identidad estable: session + side + instante disparador
+    key: str                      # stable identity: session + side + trigger time
     side: Literal["long", "short"]
-    strength: float | None        # 0..1, informativo
+    strength: float | None        # 0..1, informational
     reason: str
     ts: datetime
     valid_until: datetime | None
@@ -635,7 +635,7 @@ class Metric(BaseModel):
     group: str | None = None
 
 class StrategyOutput(BaseModel):
-    state: str                                  # libre; el motor no lo interpreta
+    state: str                                  # free-form; the engine does not interpret it
     state_label: str
     phases: list[Phase] = []
     signal: Signal | None = None
@@ -657,16 +657,16 @@ class BaseStrategy(Protocol):
 
 ### Engine consumption map
 
-| Campo de `StrategyOutput` | Destino |
+| Field of `StrategyOutput` | Destination |
 |---|---|
 | `signal.key` | Identity to deduplicate (one execution per token) |
 | `signal.side` / `stop_price` / `target_price` | `RiskManager` → sizing → `ExecutionEngine` (bracket) |
-| `signal.reason`, `strength`, `valid_until` | Trazabilidad en `trades`/`events` y snapshot |
+| `signal.reason`, `strength`, `valid_until` | Traceability in `trades`/`events` and snapshot |
 | `state`, `state_label`, `phases` | Strategy Status Dashboard |
 | `metrics` | Key-value panel |
 | `zones`, `markers` | Visual graph layer |
 | `rejection` | It is shown as a reason for non-entry; does not block the engine |
-| `notes` | Eventos de nivel `info` (no se persisten en `trades`) |
+| `notes` | `info`-level events (not stored in `trades`) |
 
 ### Guardrails (violating them invalidates the integration)
 
@@ -681,14 +681,14 @@ class BaseStrategy(Protocol):
 
 ### Integration checklist (when the strategy exists)
 
-- [ ] `server/strategy/<id>.py` implementa `BaseStrategy` con `params_model` propio.
+- [ ] `server/strategy/<id>.py` implements `BaseStrategy` with its own `params_model`.
 - [ ] Registered at `registry.py` and selected by `StrategyConfig.id`.
 - [ ] `warmup_requirements()` consistent with the backtest (same minimum number of candles).
 - [ ] Phases declared as a fixed and documented list (order and stable `key`).
-- [ ] Zonas y marcadores con `id` determinista y `label` descriptivo.
+- [ ] Zones and markers with deterministic `id` and descriptive `label`.
 - [ ] Stable and unique `signal.key` per session/direction/trigger.
 - [ ] `stop_price` always present and compatible with `max_stop_ticks`.
-- [ ] Test unitario de `evaluate()` con fixture de velas congelado.
+- [ ] Unit test of `evaluate()` with a frozen candle fixture.
 - [ ] Golden backtest with reproducible hash.
 - [ ] No new fields in `schemas.py` outside of block `strategy`/`chart`.
 - [ ] Rules, parameters and limitations documented in `docs/ESTRATEGIA.md`.

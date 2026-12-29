@@ -61,7 +61,7 @@ def setup_logging(debug: bool) -> Path:
     log_file.parent.mkdir(parents=True, exist_ok=True)
     if is_frozen():
         # Without console, `sys.stdout`/`sys.stderr` are None: they are redirected to the log
-        # para que un traceback de uvicorn o de webview no se pierda.
+        # so a traceback from uvicorn or webview is not lost.
         stream = open(log_file, "a", buffering=1, encoding="utf-8")
         if sys.stdout is None:
             sys.stdout = stream

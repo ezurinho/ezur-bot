@@ -58,7 +58,7 @@ strategy, the profile and the 2027 coin list stay as in round 0.3.2.
   toast pauses its countdown and leaving resumes with the time that was left;
   the timer bar pauses too.
 - **Copy fix (`LinkBanner.tsx`)**: the retry button says "Retry now" instead
-  of the Spanish "Reintentar ahora"; the link banner test follows the new
+  of the old Spanish label; the link banner test follows the new
   label.
 - **Tests**: new `frontend/src/__tests__/engine-notice-303.test.tsx` (15
   tests) and `tests/test_round303.py` (3 tests); `tests/test_round302.py` no

@@ -15,26 +15,26 @@ answer is **no** with the current evidence. If it means studying carry with froz
 and forward collection, the answer is **yes**, in paper and with pre-registration
 [`docs/preregistration-basis-carry.md`](../preregistration-basis-carry.md).
 
-The reason is twofold: the basis alone does not cover the costs, and the funding made
+The reason is twofold: the basis alone does not cover the costs, and the funding
 only exists for 89 days of OKX (2 full OOS windows out of 41). That is enough to justify
 a prospective observation, not to affirm edge.
 
-## Cobertura de funding
+## Funding coverage
 
 Measurement on `data/lake/okx/perp/*/funding.parquet` at 2026-11-29:
 
-| Hecho | Valor |
+| Fact | Value |
 |---|---:|
 | OKX Series with funding | 23 |
-| Ventana | 2026-08-31 04:00 a 2026-11-28 16:00 UTC |
+| Window | 2026-08-31 04:00 to 2026-11-28 16:00 UTC |
 | Days | 89.5 total; 89.3 in the 8-hour series |
-| Contratos 8 h | 20 series × 269 pagos = 5.380 |
-| Contratos 4 h | 3 series (POL, SEI, TIA) × 538 pagos = 1.614 |
+| 8 h contracts | 20 series × 269 payments = 5,380 |
+| 4 h contracts | 3 series (POL, SEI, TIA) × 538 payments = 1,614 |
 | Series with positive average rate | 17/23 |
-| Median annualized rate | 2,3 % |
-| Mean annualized rate | 1,1 % |
-| Rango anualizado | −20,0 % (TRX) a +6,2 % (UNI) |
-| Gate BTC, control | 2026-06-02 a 2026-11-28, 179 d, 4,0 % anualizado, 83 % positivo |
+| Median annualized rate | 2.3% |
+| Mean annualized rate | 1.1% |
+| Annualized range | −20.0% (TRX) to +6.2% (UNI) |
+| BTC gate, control | 2026-06-02 to 2026-11-28, 179 d, 4.0% annualized, 83% positive |
 
 In the 41 OOS windows of the design, **2 have full funding, 1 partial and 38 none**; in
 the SIs, **0 complete, 2 partial and 39 none**. Gate only covers BTC. There is no OKX
@@ -51,12 +51,12 @@ Daily basis `perp/spot − 1` on OKX, 2023-01-01 to 2026-11-28, 23 symbols:
 
 | Metric | Average per symbol | Pooled (30,317 days) |
 |---|---:|---:|
-| Mean | −3,70 pb | −3,23 pb |
-| Median | −3,29 pb | −2,63 pb |
-| Mean absolute amplitude | 5,66 pb | 5,25 pb |
+| Mean | −3.70 bp | −3.23 bp |
+| Median | −3.29 bp | −2.63 bp |
+| Mean absolute amplitude | 5.66 bp | 5.25 bp |
 | Standard deviation | 6.32 bp | 6.77 bp |
 | Days with positive basis | 27% | 28.2% |
-| Median AR(1) half-life | 1,16 d | — |
+| Median AR(1) half-life | 1.16 d | — |
 
 The round trip taker is **30 bp of fees** (spot 10 bp per side, perp 5 bp per side)
 **plus 4 bp of minimum slippage**, 34 bp. The average amplitude of the basis is ~5.3 bps
@@ -70,7 +70,7 @@ positive mean is not confirmation. An exit per band (±10 bp) or 24 h cap leaves
 aggregate median positive in the holdout and with stressed cost, but the paired contrast
 per entry has a median of 0.0 bp, the low side (33 of 35 events) remains at 0.0 bp, the
 high side has 3 events (the fixed 50/8 has the same 3 with median +37.32 bp, better than
-+23.31 bp of the band), It is 51.4% correct and depends on five events. The median
++23.31 bp of the band), it is 51.4% correct and depends on five events. The median
 leaves only +8.17 bps over 34 bps. The execution review does not demonstrate that the 4
 bp floor is a real cost: the median spot/perp ratio per event is 14.5% (ratio of medians
 10.8%), 18/43 events have a tick >1 bp and the model with ADV per leg gives 4.63 bp at
@@ -87,17 +87,17 @@ risk metric, not as a primary PnL source.
 
 Descriptive exercise, not strategy: long spot / short perp with the same notional in the
 23 series, from the beginning of coverage until 2026-11-28, without selection or
-rebalancing. basis PnL = `basis_entrada − basis_salida` (short basis); The positive
+rebalancing. basis PnL = `basis_entry − basis_exit` (short basis); the positive
 funding is collected by the short perp. The common window starts at 08:00 UTC for all
-series; The 08:00 funding payment is not counted because the position is opened at that
+series; the 08:00 funding payment is not counted because the position is opened at that
 close.
 
 | Component | Mean | Median | Positive |
 |---|---:|---:|---:|
-| Basis | −0,028 % | −0,012 % | 6/23 |
-| Funding | +0,227 % | +0,559 % | 17/23 |
-| Gross | +0,198 % | +0,586 % | 16/23 |
-| Net with 34 bp | **−0.142 %** | **+0.246 %** | 13/23 |
+| Basis | −0.028% | −0.012% | 6/23 |
+| Funding | +0.227% | +0.559% | 17/23 |
+| Gross | +0.198% | +0.586% | 16/23 |
+| Net with 34 bp | **−0.142%** | **+0.246%** | 13/23 |
 | Net with 38 bp (stress) | −0.182% | +0.206% | 13/23 |
 
 The negative tail is in TRX (−5.41% gross), ATOM (−1.51%), POL (−1.39%) and TIA
@@ -105,43 +105,43 @@ The negative tail is in TRX (−5.41% gross), ATOM (−1.51%), POL (−1.39%) an
 negative and the median is barely positive: **there is no evidence of a net edge**. The
 89 days are a regimen, not an OOS sample.
 
-## Lectura
+## Reading
 
-1. 1. **Funding is the only economic candidate.** The basis is too small
-versus cost; The carry lives off the funding rate and its persistence.
-2. 2. **Cover prevents a historical backtest.** With 2/41 complete windows,
+1. **Funding is the only economic candidate.** The basis is too small
+versus cost; the carry lives off the funding rate and its persistence.
+2. **Coverage prevents a historical backtest.** With 2/41 complete windows,
 any funding Sharpe prior to 2026-08-31 would be invented. The conservative walk-forward
 model does not serve to affirm a carry edge: it measures the cost of not having data.
-3. 3. **The recent result does not justify capital.** Negative average net (−0.14%)
+3. **The recent result does not justify capital.** Negative average net (−0.14%)
 and median of +0.25% in 89 days do not compensate for the risk of basis, negative
 funding and concentration.
-4. 4. **It does justify a separate line of observation.** It is a different economy
+4. **It does justify a separate line of observation.** It is a different economy
 of the pairs (basis, funding, two legs spot/perp), with risks and own data; mixing it
 with pair selection would contaminate both. Pre-registration limits the search: the
 cohort prospectively validates a post-hoc rule, it is not a blind confirmation.
 
 ## Decision
 
-- A historical funding backtest is not opened nor is the model used
-conservative as if it were realized.
-- No** an unconditional basis strategy is opened: it does not pass the hurdle of
-costs. The daily queues don't pass it either. In hourly dislocations, the fixed output
+- A historical funding backtest is not opened and the conservative model is not used
+as if it were realized.
+- **No**: an unconditional basis strategy is not opened: it does not pass the cost
+hurdle. The daily queues do not pass it either. In hourly dislocations, the fixed output
 only shows a positive mean in a post-hoc cell (50 bp/8 h); the exit by band leaves a
 positive aggregate median in the holdout, but the paired contrast by entry does not show
 typical improvement, it is based on 3 events on the high side, the low side remains at
 0.0 bp and the average depends on outliers; without confirmation. The separate study
 documents the detail and closes the line: no dislocation cell is pre-registered; 75/8
 remains only as a reference for reopening conditional on execution data.
-- Yes** a separate line is left **pre-registered, prospective, paper and without
-capital** (the carry one; the tail one closes). Not active: the first valid observation
+- **Yes**: a separate line is left **pre-registered, prospective, paper and without
+capital** (the carry one; the tail one closes). It is not active: the first valid observation
 begins when the collector exists and the activation is recorded with the
-pre-registration hash; The 89 days remain as a diagnosis and do not count as OOS.
-- The line is closed if it does not meet the pre-registration criteria; it doesn't even tune
-is mixed with the walk-forward of pairs.
+pre-registration hash; the 89 days remain as a diagnosis and do not count as OOS.
+- The line is closed if it does not meet the pre-registration criteria; it is not tuned
+and not mixed with the pairs walk-forward.
 
 ## What is not done
 
-- Synthetic funding is not used nor a gap is filled with the conservative rate
+- Synthetic funding is not used and no gap is filled with the conservative rate
 to present it as done.
 - The funding threshold is derived from the cost hurdle, not from a search on
 the 89 days. The basis stop is a fixed risk control, not a cost parameter. The observed
@@ -153,12 +153,12 @@ point-in-time universe; the negative sign does not change, but the level is not
 representative of the entire period.
 - The result is not promoted to operational paper or production: `live_enabled=false`.
 
-## Measurement playback
+## Measurement reproduction
 
 The numbers come from the Parquet lake, without new downloads:
 
 - Prices: `data/lake/okx/{spot,perp}/<symbol>/1h.parquet`, closings aligned by
-`open_ts`; basis in pb = `(perp/spot − 1) × 10.000`, daily sample at 00:00 UTC.
+`open_ts`; basis in pb = `(perp/spot − 1) × 10,000`, daily sample at 00:00 UTC.
 - Funding: `data/lake/okx/perp/<symbol>/funding.parquet`, `rate` for payment and
 `funding_ts`; annualization uses the observed interval (8 h or 4 h), not a fixed
 assumption.
@@ -177,5 +177,5 @@ does not activate the cohort on its own.
 
 The probe is read-only: it does not download data, it does not write to the lake and it
 does not send orders. The JSON is the canonical evidence (`run_id`, inputs, config and
-pre-registration hashes): [evidencia](../evidence/basis-carry-2026-11-29.json). The
+pre-registration hashes): [evidence](../evidence/basis-carry-2026-11-29.json). The
 tables in this document are a summary.

@@ -1,10 +1,10 @@
 {
   "id": "BTC-TREND-15M-SMA-S55",
-  "name": "SMA 7/55 canónica de reference",
+  "name": "Canonical 7/55 SMA reference",
   "version": "1.0.0",
   "label": "15m_7_55_a10_ref55",
   "family": "trend",
-  "hypothesis": "La estrategia que opera el perfil es un cruce de SMA 7/21 con stop de 10 ATR y objetivo de 1 R, sin time stop. Esta spec replica sus señales exactas para que el PBO y el DSR midan la misma estrategia y no una EMA parecida. La hipótesis sigue siendo que el 15m no tiene ventaja; el ciclo debe demostrarlo o archivarla.",
+  "hypothesis": "The strategy the profile runs is a 7/21 SMA cross with a 10 ATR stop and a 1 R target, no time stop. This spec replicates its exact signals so PBO and DSR measure the same strategy and not a similar EMA. The hypothesis remains that 15m has no edge; the cycle must prove it or archive it.",
   "instrument": "BTCUSDT_SPOT",
   "timeframe_signal": "15m",
   "timeframe_context": null,
@@ -21,8 +21,8 @@
   },
   "entry": {
     "rule": "sma_state",
-    "long": "sma[7][t] > sma[55][t] tras un cambio de estado",
-    "short": "sma[7][t] < sma[55][t] tras un cambio de estado",
+    "long": "sma[7][t] > sma[55][t] after a state change",
+    "short": "sma[7][t] < sma[55][t] after a state change",
     "cooldown_bars": 0
   },
   "exit": {
@@ -79,8 +79,8 @@
     "capacity_usd": 250000
   },
   "failure_modes": [
-    "el 15m no tiene ventaja y el ciclo solo añade comisiones",
-    "el stop de 10 ATR hace que cada pérdida pese más en R",
-    "un objetivo de 1 R con coste de 0,047 R exige acertar más de la mitad"
+    "15m has no edge and the cycle only adds commissions",
+    "the 10 ATR stop makes each loss weigh more in R",
+    "a 1 R target with a cost of 0.047 R requires winning more than half the time"
   ]
 }

@@ -1,6 +1,6 @@
 # API
 
-> The motor starts only when `config.auto_start` is `true` (default). With
+> The engine starts only when `config.auto_start` is `true` (default). With
 > `false`, `POST /api/bot/start` is the only path to `running`.
 
 Base: `http://127.0.0.1:8765/api`. No authentication: the terminal is local and
@@ -10,13 +10,13 @@ a single operator. All bodies are JSON.
 
 | Method | Route | Returns |
 |---|---|---|
-| GET | `/health` | `{status, version}` and, if there is a motor, `engine` with status, mode, feed, age of the last candle and session |
+| GET | `/health` | `{status, version}` and, if there is a engine, `engine` with status, mode, feed, age of the last candle and session |
 | GET | `/ready` | operational readiness; `200` alone with a recent live candle |
 | GET | `/status` | full snapshot of the v1 contract |
 | GET | `/validation` | gate verdict + detail per gate |
 | GET | `/holdout/status` | state derived from the holdout ledger; does not authorize or consume |
 
-`/api/ready` returns `503` as long as the motor is not `running`, the
+`/api/ready` returns `503` as long as the engine is not `running`, the
 heartbeat or the feed has not delivered a **living candle**. The initial backfill does not
 note: during the first `120 s` boot the response is
 `waiting_first_bar` and the watchdog does not restart the process. Grace passed,
@@ -249,7 +249,7 @@ The Simple home **Real money** card calls these two routes. The app re-reads the
 
 | Code | When |
 |---|---|
-| `404` | non-existent motor action or strategy |
+| `404` | non-existent engine action or strategy |
 | `409` | startup refused (emergency active, LIVE without adapter) or holdout sealed/consumed |
 | `422` | payload or invalid configuration |
 

@@ -6,7 +6,7 @@
   "symbol": "BTCUSDT_SPOT",
   "timeframe": "5m",
   "source": "data.binance.vision spot 1m BTCUSDT",
-  "rule": "No se descarga ni se mira hasta que el ciclo canónico supere PBO, DSR, coste, WFA y estrés en desarrollo.",
+  "rule": "Not downloaded or looked at until the canonical cycle passes PBO, DSR, cost, WFA and stress in development.",
   "opened_by": null,
   "opened_at": null
 }

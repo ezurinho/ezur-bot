@@ -3,7 +3,7 @@
 Gate **P0**: without these ADR closed, Phase 4 does not begin. A holdout
 evaluated with criteria that later change is not a holdout.
 
-Each ADR needs: decision, discarded alternative, reason and date. While
+Each ADR needs: decision, discarded alternative, reason and date. While they
 say `PENDIENTE`, the system can operate in simulation but cannot produce
 valid evidence.
 
@@ -11,23 +11,23 @@ valid evidence.
 
 | Field | Value |
 |---|---|
-| Estado | PENDIENTE |
-| Instrumento primario | — |
-| Instrumentos de contexto | — |
-| Alternativa descartada | — |
-| Motivo | — |
+| Status | PENDING |
+| Primary instrument | — |
+| Context instruments | — |
+| Discarded alternative | — |
+| Reason | — |
 | Minimum criteria | ≥ 12 months of history with real volume |
 
 ## ADR 0.2 — Data source
 
 | Field | Value |
 |---|---|
-| Estado | CERRADO (2026-11-27) |
+| Status | CLOSED (2026-11-27) |
 | Supplier | Binance Vision (`data.binance.vision`) for historical; OKX Public API for Paper and Confirmation |
 | Granularity | 1 minute; tick is postponed to the execution phase |
 | Cost | 0: public data, without key or quota; storage and download time only |
 | Documented contracts and expirations | Spot `BTCUSDT` (no expiration); `BTCUSDT` perpetual CU (no expiration, funding 8 h); quarterly `BTCUSDT_YYMMDD` (last Friday of Mar/Jun/Sep/Dec, 08:00 UTC) |
-| Discarded alternative | OKX as the sole historical source; Binance API for vivo; payment vendors (Kaiko, Tardis, Amberdata, Crypto Lake); immediate tick |
+| Discarded alternative | OKX as the sole historical source; Binance API for live; payment vendors (Kaiko, Tardis, Amberdata, Crypto Lake); immediate tick |
 | Reason | It is the only free source, verifiable by checksum and with sufficient history for 2020-2026; unlocks G1/G3/G14 and allows you to verify rolls with real contracts |
 | Minimum criteria | ≥ 12 months of history with real volume (ADR 0.1); the canonical window is 2020-01-01 → present |
 
@@ -36,7 +36,7 @@ valid evidence.
 **Decision.**
 
 1. **Two venues, one dataset.** The long history is downloaded from **Binance Vision**; the paper feed is still **OKX**. The reason is not preference: Binance doesn't let you use its API from here, and OKX doesn't deliver 1m years without tens of thousands of requests. Vision is used only to build the dataset; OKX is used for live and to confirm that the history has not drifted.
-2. **Coverage.** Spot `BTCUSDT`, perpetual UM `BTCUSDT` and quarterly `BTCUSDT_YYMMDD`. 1 minute base; 15 m, 1 h, 4 h and 1 D are obtained with the deterministic `resample` that already exists. Canonical window: **2020-01-01 → present**; 2017-08 to 2019-12 remains as optional context and is not used for doors or holdout.
+2. **Coverage.** Spot `BTCUSDT`, perpetual UM `BTCUSDT` and quarterly `BTCUSDT_YYMMDD`. 1 minute base; 15 m, 1 h, 4 h and 1 D are obtained with the deterministic `resample` that already exists. Canonical window: **2020-01-01 → present**; 2017-08 to 2019-12 remains as optional context and is not used for gates or holdout.
 3. **Normalized symbol.** In the bot's CSV the symbol is `BTC-USDT` for spot and perpetual; the exact vendor symbol (`BTCUSDT`, `BTCUSDT_YYMMDD`) lives in the manifest. This way the engine does not learn exchange names and the same dataset works for OKX and Binance.
 4. **Manifest and hash.** Each dataset carries a `manifest.json` with vendor, URLs, checksums, market, symbols, interval, range, rows, gaps, rolls, funding coverage, construction date and code version. `dataset_id` is still the SHA-256 of the CSV (ledger support); the manifest adds its own `manifest_sha256`. A dataset without a manifest is not valid for a verdict.
 5. **Rolls with real contracts, not a synthetic series.** For quarterly contracts, each contract is downloaded separately and a continuous series is built with an explicit roll ledger**: the expiring contract is closed and the next one is opened on the same bar, with commission and slippage on both sides; The event is in the manifest with symbols, prices and cost. The series that the signals see is **unadjusted**; the adjusted one, if used, is for the graph only. So G3 can verify continuity against actual contracts instead of answering "no rolls to verify."
@@ -44,14 +44,14 @@ valid evidence.
 7. **Funding and mark price.** `fundingRate` and `markPriceKlines` are downloaded from the UM. The dataset includes them; Whether the engine charges them or not is ADR 0.6, not this one.
 8. **Basis between venues.** The history is from Binance and the paper from OKX; the price difference is measured (see quality) and the **final holdout is confirmed with data from OKX**, not just Binance. A research backtest is not evidence of execution in another venue.
 
-**Calidad del feed (G1/G3/G14).**
+**Feed quality (G1/G3/G14).**
 
 | Check | Threshold | If it fails |
 |---|---|---|
 | ZIP checksum against `.CHECKSUM` | 100% of the months | Re-download; if it persists, abort the month |
-| Esquema, UTC, barras cerradas | exacto | Rechazar el fichero |
+| Schema, UTC, closed bars | exact | Reject the file |
 | Duplicates and monotonous timestamps | 0 | Reject |
-| Invariantes OHLC (`low ≤ o,c ≤ high`, `v ≥ 0`) | 0 violaciones | Rechazar |
+| OHLC invariants (`low ≤ o,c ≤ high`, `v ≥ 0`) | 0 violations | Reject |
 | Completeness 1 m | 1,440 bars/day; gaps > 5 bars/day are marked; > 1 day is rejected | Quarantine and review |
 | Full daily days | 2,496/2,496 in 2020-2026 | Reject window |
 | Binance vs OKX Price (90 Days Overlapping) | median ≤ 5 bp; p99 ≤ 25 bp | Research before use; do not adjust the threshold after seeing results |
@@ -66,12 +66,12 @@ A gap is never filled forward or a bar is invented: a gap is declared and, if it
 
 - **Phase 0 · Contract.** Add to the configuration diagram `data.provider` with `vision` and `data.market` (`spot`/`um`/`quarterly`), `data.symbol`, `data.history_start` and `data.manifest`; document the manifest. The engine is not touched. *Acceptance:* the configuration is valid, the tests remain green and the default value continues to be `simulated`.
 - **Phase 1 · Historical builder.** Download ZIPs + `.CHECKSUM`, verify, convert to bot's CSV, resample and write the manifest; monthly incremental download. *Acceptance:* 2020-01 → 2026-10 with 3,591,915 rows of 1 m, 2,496 daily days, 100% checksums and reproducible hash; the canonical CSV falls below the loader's 250 MB limit.
-- **Phase 2 · Reconciliation.** Binance/OKX 90-day overlapping report with median and p99 of the closing difference. *Acceptance:* within the table thresholds; If not, stop and investigate before knocking on doors.
-- **Phase 3 · Validator and doors.** The real dataset enters through the same `Dataset.load`; G1/G3/G14 go from “not measurable” to measured; a frozen golden backtest demonstrates determinism. *Acceptance:* `--gates` with real data, without "non-measurable" rows in G1/G3/G14, same `dataset_id` in two runs.
+- **Phase 2 · Reconciliation.** Binance/OKX 90-day overlapping report with median and p99 of the closing difference. *Acceptance:* within the table thresholds; if not, stop and investigate before moving forward.
+- **Phase 3 · Validator and gates.** The real dataset enters through the same `Dataset.load`; G1/G3/G14 go from “not measurable” to measured; a frozen golden backtest demonstrates determinism. *Acceptance:* `--gates` with real data, without "non-measurable" rows in G1/G3/G14, same `dataset_id` in two runs.
 - **Phase 4 · Futures and rolls.** If ADR 0.1 chooses perpetual or quarterly: contract files, maturity calendar, roll ledger and continuous series. *Acceptance:* a quarter with known expiration squares, the cost of the roll is recorded and G3 verifies the seam against the contracts.
 - **Phase 5 · Holdout.** Freeze the manifest before opening the window; evaluate only once; confirm with OKX. *Acceptance:* hashes recorded before evaluation and a single read of the holdout.
 
-**Consequences.** G1/G3/G14 are no longer a limit and the data score should rise from 3 to 8–9 without touching the motor. In exchange, an operational dependency appears: monthly download, verification of checksums and reconciliation; If Vision changes a path or stops publishing, the dataset is frozen and documented, not populated. The space is on the order of 1 GB of ZIPs and 160 MB of CSV; ZIPs go to `data/vision` (ignored by git) and only small manifests are versioned. The data is public; raw vendor files are not redistributed.
+**Consequences.** G1/G3/G14 are no longer a limit and the data score should rise from 3 to 8–9 without touching the engine. In exchange, an operational dependency appears: monthly download, verification of checksums and reconciliation; If Vision changes a path or stops publishing, the dataset is frozen and documented, not populated. The space is on the order of 1 GB of ZIPs and 160 MB of CSV; ZIPs go to `data/vision` (ignored by git) and only small manifests are versioned. The data is public; raw vendor files are not redistributed.
 
 **What this ADR does not decide.** The primary instrument and the context instruments (ADR 0.1), the execution (0.3), the timing of the decision (0.5) and whether the funding is charged in the P&L (0.6). It also does not implement the adapter: until it exists, `data.provider=simulated` remains the only complete path and the default value of the code does not change.
 
@@ -79,52 +79,52 @@ A gap is never filled forward or a bar is invented: a gap is declared and, if it
 
 | Field | Value |
 |---|---|
-| Estado | PENDIENTE |
+| Status | PENDING |
 | Broker or mock execution | — |
-| Adaptador implementado | no |
+| Adapter implemented | no |
 | Consequence | without adapter, LIVE is blocked by design |
 
-## ADR 0.4 — Capital y tolerancia
+## ADR 0.4 — Capital and tolerance
 
 | Field | Value |
 |---|---|
-| Estado | PENDIENTE |
-| Capital de referencia | — |
+| Status | PENDING |
+| Reference capital | — |
 | Maximum accepted drawdown | — |
 | Maximum daily loss | — |
 
 Numbers, not adjectives.
 
-## ADR 0.5 — Temporalidades
+## ADR 0.5 — Timeframes
 
 | Field | Value |
 |---|---|
-| Estado | PENDIENTE |
+| Status | PENDING |
 | Decision timing | — |
-| Temporalidad de contexto | — |
-| Velas de calentamiento requeridas | — |
+| Context timeframe | — |
+| Required warmup candles | — |
 
-## ADR 0.6 — Costes
+## ADR 0.6 — Costs
 
 | Field | Value |
 |---|---|
-| Estado | PENDIENTE |
+| Status | PENDING |
 | Commission per unit and side | — |
-| Slippage esperado | — |
-| Funding aplicable | — |
-| Fuente del dato | — |
+| Expected slippage | — |
+| Applicable funding | — |
+| Data source | — |
 
-The values ​​must come from the broker, not from your own estimate.
+The values must come from the broker, not from your own estimate.
 
-## ADR 0.7 — Calendario
+## ADR 0.7 — Calendar
 
 | Field | Value |
 |---|---|
-| Estado | PENDIENTE |
+| Status | PENDING |
 | Session time zone | — |
-| Horario operativo | — |
-| Feriados aplicados | — |
-| Cierres anticipados | — |
+| Trading hours | — |
+| Holidays applied | — |
+| Early closes | — |
 
 ## ADR 0.8 — Alertas fuera de banda
 
@@ -172,7 +172,7 @@ JSONL instead of a NAV.
 **Advanced**, and the engine starts by itself (`auto_start: true`).
 
 **Why two modes.** Snapshot v1 is deliberately rich: phases, metrics,
-zones, markers, doors, funnel. That's what an operator wants when
+zones, markers, gates, funnel. That's what an operator wants when
 audits a strategy and exactly what makes the screen useless for
 someone who just wants to know if the bot is winning or losing. Teach everything to
 all is not transparency, it is noise: information that cannot be interpreted
@@ -184,48 +184,48 @@ moves. Changing modes doesn't reset anything or touch the engine.
 
 **Why auto start.** A bot that needs a human to press
 "start" at 3 in the morning does not operate at 3 in the morning. `auto_start` is
-`true` by default and the profile repeats it so that it is seen; with `false` motor
+`true` by default and the profile repeats it so that it is seen; with `false` engine
 `idle` remains up to `POST /api/bot/start`, which is what the tests want and
-quien prefiere revisar antes de exponer capital.
+who prefers to review before risking capital.
 
 **Tradeoff accepted.** Basic mode hides things that do matter in a
-audit (R, drawdown, doors). That's why each basic view links to the advanced and
-Complete setup is just one click away; hiding with no way out would have been another
-decision, worse.
+audit (R, drawdown, gates). That's why each basic view links to the advanced and
+full setup is just one click away; hiding with no way out would have been another,
+worse decision.
 
-## ADR 0.11 — Laboratorio, trazabilidad y escrituras serializadas
+## ADR 0.11 — Laboratory, traceability and serialized writes
 
 **Decision.** The backtest is no longer just CLI: there is a **Lab** view
 (advanced) that runs a strategy or compares several on the same dataset, and
 each execution obtains its own identity (`run_id`), configuration hash and,
-cuando compara, `run_group`.
+when comparing, `run_group`.
 
 **Why.** Jesse documents *Benchmark* as “run batch backtests, compare
-across timeframes, symbols, and strategies»; vectorbt existe entero para eso.
-ezur had the engine and the doors, but comparing three strategies forced
-open a terminal and remember routes. The function that these tools
-They consider central it should not be a script.
+across timeframes, symbols, and strategies”; vectorbt exists entirely for that.
+ezur had the engine and the gates, but comparing three strategies forced you to
+open a terminal and remember routes. The function these tools
+consider central should not be a script.
 
 **Why `run_id` is unique.** It used to be the dataset hash prefix: two
-strategies on the same CSV shared an identifier and “run
-it meant nothing. `dataset_id` is still the content; `run_id` is the act.
+strategies on the same CSV shared an identifier and “run”
+meant nothing. `dataset_id` is still the content; `run_id` is the act.
 
 **Rank order.** Non-trading strategies go last. `0.00 R`
-with zero trades it is absence of data, not the best result; top the table
-with that it would be a guaranteed reading error.
+with zero trades it is absence of data, not the best result; topping the table
+with that would be a guaranteed reading error.
 
 **Serialized writes.** Engine writes from event loop and API
-from the request thread. However, two overlapping `with conn:` launch
-«cannot commit - no transaction is active». Added a re-entrant `RLock`
-around the connection (`_LockedConnection`), with a 4-thread test × 25
+from the request thread. However, two overlapping `with conn:` raise
+“cannot commit - no transaction is active”. Added a re-entrant `RLock`
+around the connection (`_LockedConnection`), with a 4-thread × 25-write test. Reads are not blocked.
 writes. Reads are not blocked.
 
 **Immediate publication.** `POST /api/bot/{action}` publishes the snapshot before
-answer (and captures state before yielding): a button that answers
+answering (and captures state before yielding): a button that answers
 "running" while the screen says "stopped" is read as a broken terminal.
 
-**Cost.** A new view, two endpoints and a write lock. None
-door changed criteria.
+**Cost.** A new view, two endpoints and a write lock. No
+gate changed criteria.
 
 ## Record
 
@@ -237,7 +237,7 @@ door changed criteria.
 
 As long as an ADR follows `PENDIENTE`, the system uses these values. Closing an ADR is
 confirm or replace them: each row indicates the exact configuration key.
-None of these values ​​are a product decision, they are inherited assumptions.
+None of these values are a product decision; they are inherited assumptions.
 
 | ADR | Field | Current value | Key |
 |---|---|---|---|
@@ -250,20 +250,20 @@ None of these values ​​are a product decision, they are inherited assumption
 | 0.4 | Maximum accepted drawdown | 3% daily (gate G6 asks for ≤ 2% in backtest) | `risk.max_daily_loss_pct` |
 | 0.4 | Maximum daily loss | 3% | `risk.max_daily_loss_pct` |
 | 0.5 | Decision timing | 1m | `data.timeframe` |
-| 0.5 | Temporalidad de contexto | 1 m (misma serie) | — |
+| 0.5 | Context timeframe | 1 m (same series) | — |
 | 0.5 | Warming candles | those declared by the plugin (`Warmup`) | `server/strategy/base.py` |
 | 0.6 | Commission per unit and side | $0.62 | `execution.commission_per_unit_side` |
-| 0.6 | Slippage esperado | 1 tick, tope de 3 ticks | `execution.slippage_ticks`, `max_slippage_ticks` |
-| 0.6 | Funding | no aplica al instrumento demo | — |
+| 0.6 | Expected slippage | 1 tick, cap of 3 ticks | `execution.slippage_ticks`, `max_slippage_ticks` |
+| 0.6 | Funding | does not apply to the demo instrument | — |
 | 0.7 | Session time zone | `America/New_York` | `instruments.session.timezone` |
-| 0.7 | Horario operativo | 09:30–16:00, cierre de posiciones 15:55 | `session.open/close`, `risk.session_close_time` |
+| 0.7 | Trading hours | 09:30–16:00, close positions at 15:55 | `session.open/close`, `risk.session_close_time` |
 | 0.7 | Holidays and early closures | gaps in the code; are injected as data | `Calendar(holidays=..., early_closes=...)` |
 
 ADR 0.2 was closed on 2026-11-27 with Binance Vision for historical and OKX for paper. The table still shows `simulated` because the adapter does not yet exist: the decision sets the destination, it does not advance the code state.
 
-The ADR 0.6 cost values ​​are a working assumption, not data from the
+The ADR 0.6 cost values are a working assumption, not data from the
 broker: the ADR itself requires that they come from the broker. Until then they count as
-`not_measured` en la puerta G8.
+`not_measured` in gate G8.
 
 ## ADR 0.12 · The interface tells the age of the data and the exit of the lock
 
@@ -282,7 +282,7 @@ was shown as a code with a counter. Both cases produce the same false reading:
 
 **Consequence.** Activating alerts from the UI rebuilds the notifier on the spot;
 Without that, "saved" was a promise without delivery (the end-to-end test found it).
-punta contra un webhook local).
+against a local webhook).
 
 ## ADR 0.13 · Temporary barrier after a restart and unique index of closed operations
 
@@ -291,10 +291,10 @@ open when starting. With both things at the same time, the engine received candl
 *prior* to the entry of that position and processed them: the operation was closed
 "in the past", with `closed_ts` prior to `opened_ts`, and the same closure is
 inserted again, so the day's P&L was counted twice. A restart does not
-he can change what happened before him.
+change what happened before it.
 
 **Decision.**
-- `TradingEngine._restore()` fija `_replay_barrier` con `position.opened_ts`.
+- `TradingEngine._restore()` sets `_replay_barrier` with `position.opened_ts`.
   `_process()` discards any ticks before that mark (it only updates
   `last_bar_ts`) and raises the barrier with the first tick that reaches it, leaving
   a `info` event “the market reached the restored position”. The barrier is not
@@ -302,23 +302,23 @@ he can change what happened before him.
   restore path (called only from `__init__`).
 - Migration v2: unique index `idx_trades_unique` on
   `(mode, symbol, side, opened_ts, closed_ts, entry_price, exit_price, units)`.
-  Before creating it, the table is deduplicated — the index cannot be created on rows
-  repeated—and it records how many rows were deleted as event `warn` of
-  category `maintenance`.
+Before creating it, the table is deduplicated — the index cannot be created on
+repeated rows — and it records how many rows were deleted as a `warn` event of
+category `maintenance`.
 - `insert_trade()` uses `ON CONFLICT DO NOTHING` and returns the `id` of the row
   existing instead of failing. `OR IGNORE` is not used: that would also swallow a
   violation of `NOT NULL` or `CHECK` and would turn a bug into a silent `0`.
 
 **Consequence.** A restart with backfill cannot produce a previous exit
-upon entry or duplicate the P&L. Cost: while the backfill lasts, the motor does not
-publishes new state (`last_bar_ts` only), and the identity of an operation depends
-of exact floating point prices: two fills with different prices are two
+upon entry or duplicate the P&L. Cost: while the backfill lasts, the engine does not
+publishes new state (`last_bar_ts` only), and the identity of a trade depends
+on exact floating point prices: two fills with different prices are two
 rows, with identical prices are one.
 
 **Known Pending.** `apply_migrations()` does not wrap the v2 migration in a
 explicit transaction: if `CREATE UNIQUE INDEX` were to fail, the `DELETE` of
 deduplication would remain in the implicit transaction of the connection and a `commit`
-later I would consolidate it without an index.
+later would consolidate it without an index.
 
 ## ADR 0.14 · The stop and the target have to be on the correct side
 
@@ -331,34 +331,34 @@ never existed. It showed up when measuring: by rejecting these signals, `fade` g
 wins, because one of them was a target behind the entry.
 
 **Decision.** Before sizing, `RiskManager.evaluate` rejects with code
-propio:
+its own:
 - `invalid_stop_side`: long with stop ≥ entry, short with stop ≤ entry.
 - `invalid_target_side`: long with target ≤ entry, short with target ≥
-  entrada. Un objetivo nulo sigue permitido.
+entry. A null target is still allowed.
 
 The two codes are in `frontend/src/reasons.ts`, so that the screen says "it is
-a strategy failure” and do not teach crude code.
+a strategy failure” and do not show raw code.
 
 **Consequence.** A broken plugin stops producing ghost operations: the signal
-It is rejected and the reason is left in the snapshot. `reference` and `donchian` do not change
-not a figure (60 d × 390 candles, same `pnl_net`); `fade` does change (34 → 35
-profits, −1,931.70 → −1,914.91 USD net) and remains REJECTED: the correction
-It removes a gain that did not exist, it does not create edge.
+is rejected and the reason is left in the snapshot. `reference` and `donchian` do not change
+a figure (60 d × 390 candles, same `pnl_net`); `fade` does change (34 → 35
+wins, −1,931.70 → −1,914.91 USD net) and remains REJECTED: the correction
+removes a gain that did not exist; it does not create edge.
 
 **Resolved in `fade` 0.2.0.** The cause was in `fade`, which could issue a
 target behind the entry when the candle closed above the average.
-Now requires that the close be below the average for the long and above
-for the short, and the discarded shot is noted in the phase as "end without
-journey to the middle. Measured at 60 d × 390 candles, comparing the two outputs
+Now it requires that the close be below the average for the long and above
+for the short, and the discarded signal is noted in the phase as "end without
+journey to the middle." Measured at 60 d × 390 candles, comparing the two outputs
 section by section: `closed`, `equity`, the five breakdowns and `validation` are
-identical (180 operations, −1,914.91 USD net, PF 0.1236), because the engine is already
-I rejected those signs; only `strategy_version` and event count change
-(3,272 → 3,203: the 69 signs that stop being born and their rejection with it).
+identical (180 trades, −1,914.91 USD net, PF 0.1236), because the engine already
+rejected those signals; only `strategy_version` and event count change
+(3,272 → 3,203: the 69 signals that stop being born and their rejection with them).
 
 ## ADR 0.15 · A repeated close is not counted twice
 
 **Context.** The v2 migration's unique index and temporary barrier close the
-door to a duplicate row, but not to a duplicate sum: `_on_trade_closed`
+gate to a duplicate row, but not to a duplicate sum: `_on_trade_closed`
 always inserted and then added the P&L to equity, the day and the curve.
 `insert_trade` already knew when the trade existed — it returned its id — and the engine
 threw that data away.
@@ -382,43 +382,43 @@ rare case of a duplicate row.
 **Context.** `_fees` added the explicit profile commission
 (`commission_per_unit_side` or `commission_pct_side`) and the model in points
 basics of `strategy_spec` (`fee_taker_bps + half_spread_bps`). In the profile of
-OKX the explicit commission — 0.049 USD per unit, with unit of 0.001 BTC — are
-the same 5 bp of stock that the bp model charged again: each side paid
+OKX profile the explicit commission — 0.049 USD per unit, with unit of 0.001 BTC — is
+the same 5 bp fee that the bp model charged again: each side paid
 ~10 bp. Evidence became more expensive by measuring it, not by executing it.
 
 **Decision.**
 - The explicit commission (percentage of the notional or per unit) replaces the
-  model in bp; The pb model is only applied when there is no explicit commission.
-- The average spread and the impact are always added: they are not the stock market commission.
+model in bp; the bp model is only applied when there is no explicit commission.
+- The average spread and the impact are always added: they are not the exchange commission.
 - `stressed_settings` also duplicates `fee_maker_bps`, `fee_taker_bps` and
   `half_spread_bps`, so that the ×2 cost remains the same even if the profile uses the
-  modelo en pb.
+bp model.
 
 **Consequence.** The cost measured per side is again the one declared (5 bp +
-half spread). The above measurements with the OKX profile are
-overloaded by ~5 bp per side and must be repeated before citing them.
+The measurements above with the OKX profile are
+overstated by ~5 bp per side and must be repeated before citing them.
 
 ## ADR 0.17 · The brake ladder cuts, not closes; and the streak break only exists without soft brakes
 
 **Context.** With `soft_brakes: true`, `risk.py` multiplies the size instead of
-reject: drawdown, daily loss and streak cut units, and only the cap
-hard (`soft_brake_halt_multiple` times the drawdown limit) closes the door.
+reject: drawdown, daily loss and streak cut units, and only the hard
+cap (`soft_brake_halt_multiple` times the drawdown limit) closes the gate.
 The streak branch has a consequence that is not seen by reading the profile: the
 `elif cfg.loss_streak_cooldown_min` is only evaluated when `soft_brakes` is
-false, so with soft brakes the minute pause is never applied. The 23rd
+false, so with soft brakes the minute pause is never applied. On the 23rd of
 November, with 240 min configured and a streak of 5, the engine continued operating at
-half machine: −$615.68 in one day, 90% of the accumulated red.
+half size: −$615.68 in one day, 90% of the accumulated loss.
 
 **Decision.** The staircase remains as it is: cutting before closing is
-the contract that sets `test_risk_ladder.py`, and a brake that cuts the session
-whole for three losses in a row is a product decision, not a detail of
+the contract that sets `test_risk_ladder.py`, and a brake that cuts the whole session
+for three losses in a row is a product decision, not a detail of
 implementation. What is fixed in writing is the real semantics: with
 `soft_brakes` active, `loss_streak_cooldown_min` pauses nothing and anyone who wants
 a hard break has to turn off the soft brakes.
 
 **Consequence.** The profile may declare a pause that does not occur, and that
 value also enters the hash of the config: change it to stop lying
-would invalidate the evidence of promotion. As long as the hash signs the block
+would invalidate the promotion evidence. As long as the hash signs the block
 `risk` whole, the 240 min pause remains as is and is documented here
 instead of being changed blindly.
 
@@ -426,17 +426,17 @@ instead of being changed blindly.
 
 **Context.** ADR 0.17 wrote that, with `soft_brakes` active, the
 `loss_streak_cooldown_min` was never applied: the streak only trimmed the
-size. The profile announced 240 minutes of pause and they did not happen. with the footprint
-separate research profile, hitting the brakes no longer invalidates the
+size. The profile announced 240 minutes of pause and they did not happen. With the separate
+research profile footprint, hitting the brakes no longer invalidates the
 evidence, so complying with what was declared no longer costs a re-measurement.
 
 **Decision.** If the profile declares `loss_streak_cooldown_min > 0`, the streak
-Rejects input until the pause passes, with or without soft brakes. He
-Half-machine trimming is only for profiles that reach the streak without
-declare minutes. No risk limit is touched nor is any relaxed
-door: it's the same streak, now waiting for what the file says.
+rejects entries until the pause passes, with or without soft brakes. The
+half-size trimming is only for profiles that reach the streak without
+declaring minutes. No risk limit is touched nor is any gate relaxed:
+it is the same streak, now waiting for what the file says.
 
-**Consequence.** After three consecutive losses the motor stops opening for
+**Consequence.** After three consecutive losses the engine stops opening for
 240 minutes on OKX profile. The resulting `block_reason` expires by time
 and the engine already knew how to expire it (`engine._expire_blocks`), so there is no need
-otro estado.
+another state.

@@ -3515,7 +3515,7 @@
   "cycles": [
     {
       "id": "CYCLE-2026-11",
-      "name": "Ciclo 2026-11 · Donchian multi-horizonte",
+      "name": "Cycle 2026-11 · Multi-horizon Donchian",
       "created_at": "2026-11-22T00:00:00Z",
       "pbo": 0.5,
       "dsr": 0.5780587028368338,

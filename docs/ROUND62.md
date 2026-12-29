@@ -29,7 +29,7 @@ Live dashboard (demo profile, seeded paper closes, headless Chromium):
 - The browser walk (`tests/test_ui_browser.py`) opens Statistics -> Performance at 1440 px, reads `STREAKS AND BEHAVIOUR`, checks the `export summary csv` link and proves the three streak cells stay inside the card.
 - Renders: `docs/renders/stats-streaks-1920x1080.png`, `docs/renders/stats-streaks-1366x768.png`, `docs/renders/stats-streaks-390x844.png`.
 
-# Ronda 62 — comparación de estrategias y alertas del sistema
+# Round 62 — strategy comparison and system alerts
 
 ## strategy comparison
 

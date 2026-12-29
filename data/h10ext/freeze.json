@@ -1,6 +1,6 @@
 {
   "source": "data.binance.vision futures/um monthly fundingRate",
-  "universe": "perpetuos USD-M en USDT fuera de los 20 mayores de H5",
+  "universe": "USD-M perpetuals in USDT outside the H5 top 20",
   "period": {
     "start": "2020-01-01",
     "end": "2026-10-31"

@@ -1,6 +1,6 @@
 {
   "source": "data.binance.vision futures/um monthly fundingRate + klines 1d",
-  "universe": "perpetuos USD-M en USDT fuera de los 20 mayores de H5, con deslistados",
+  "universe": "USD-M perpetuals in USDT outside the H5 top 20, including delisted symbols",
   "excluded_majors": [
     "AAVEUSDT",
     "ADAUSDT",

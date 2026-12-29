@@ -9,5 +9,5 @@
   "rows": 718386,
   "first": "2020-01-01T00:00:00+00:00",
   "last": "2026-10-31T23:55:00+00:00",
-  "note": "Rejilla 5m derivada de velas spot de 1m; solo se cambió la etiqueta de símbolo del alias de motor a BTCUSDT_SPOT, sin tocar precios ni volumen."
+  "note": "5m grid derived from 1m spot candles; only the symbol label of the engine alias was changed to BTCUSDT_SPOT, without touching prices or volume."
 }

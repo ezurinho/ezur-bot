@@ -98,7 +98,7 @@ expected:
 failure_modes:
   - "prolonged low-volatility regime: the channel does not break and the system does not trade"
   - "liquidation gap: the stop executes far below the level"
-  - "funding persistentemente positivo: sesgo contra shorts"
+  - "persistently positive funding: bias against shorts"
 ```
 
 ### 1.2 `verdict` (JSON + readable render)
@@ -144,7 +144,7 @@ Before writing a spec, check and declare:
 1. **Instrument and window.** BTCUSDT perpetual USDⓈ-M on `data.binance.vision`: klines 5m **since 2020-01** (2019 files do not exist). Spot 5m from 2017-08. Don't extrapolate coverage.
 2. **Integrity.** Expected bars vs. present, duplicates, monotonicity, UTC timestamps, first and last bar. An unexplained gap invalidates the section.
 3. **Semantics.** `open_time` = start of bar; `close_time` = end. The signal is calculated with **closed** bars. Never use the `close` of the current bar to execute on that same bar.
-4. **Funding.** Rates with real `calc_time`; interval 8h (verify that it did not change to 4h/1h in the contract). Current formula: `F = [P_avg + clamp(interest − P_avg, ±0,05%)] / (8/N)`, cap/floor ±0.30% per interval in BTCUSDT.
+4. **Funding.** Rates with real `calc_time`; interval 8h (verify that it did not change to 4h/1h in the contract). Current formula: `F = [P_avg + clamp(interest − P_avg, ±0.05%)] / (8/N)`, cap/floor ±0.30% per interval in BTCUSDT.
 5. **Sessions.** Defines sessions in UTC and treats London/New York DST explicitly (session changes UTC time in March and October/November).
 6. **Optional data.** `bookDepth` exists only at daily granularity (snapshots every 30 s, bands ±5%); `bookTicker` has partial coverage. If your slippage model requires continuous L2, declare the window covered and do not extrapolate it.
 7. **Prohibited.** Filling gaps with interpolation, using data from another exchange as if it were from the same one, mixing spot and perp in the same series, or using future `close` for sizing.
@@ -179,7 +179,7 @@ funding_R = side · Σ f_i / d_stop
 **Cost admission test (before spending computation):**
 
 ```
-trades_per_year × (cost_R + funding_R) × risk_frac  ≤  0,20 × target_CAGR
+trades_per_year × (cost_R + funding_R) × risk_frac  ≤  0.20 × target_CAGR
 ```
 
 If it is not met, the strategy **does not go to backtest**: it is rejected by design, not by results. Document the calculation.
@@ -270,7 +270,7 @@ declare that it is heuristic and do not cite it as statistical evidence.
 ### 6.3 The carry changed sign with the regime
 
 Perpetual funding has been strongly compressed since 2024: a long perp strategy no longer charges
-what he earned in 2021. Do not extrapolate the funding of the entire sample to the future without saying in what
+what it earned in 2021. Do not extrapolate the funding of the entire sample to the future without saying in what
 section was measured, and do not treat the funding as a constant cost: it is a series with a regime.
 
 ---
@@ -302,7 +302,7 @@ Each parameter, data or code change generates a new version (`MAJOR.MINOR.PATCH`
   "id": "BTC-QUANT-2026-0007",
   "version": "1.0.1",
   "parent": "1.0.0",
-  "change": "stop 2.0→2.2 ATR tras fallo de plateau",
+  "change": "stop 2.0→2.2 ATR after plateau failure",
   "spec_hash": "sha256:...",
   "data_hash": "sha256:...",
   "code_sha": "git:...",
@@ -355,34 +355,34 @@ Do not write or suggest:
 ## 11. TECHNICAL DELIVERY SHEET (RENDER)
 
 ```text
-[ID] BTC-QUANT-2026-0007 · [NOMBRE] btc_donchian_breakout_h4 · [VERSIÓN] v1.0.0
+[ID] BTC-QUANT-2026-0007 · [NAME] btc_donchian_breakout_h4 · [VERSION] v1.0.0
 [HASH] spec:ab12 data:cd34 code:ef56 seed:7
 
-1. HIPÓTESIS
+1. HYPOTHESIS
    Mechanism, who pays and why it persists. A falsifiable prediction.
 
-2. REGLAS
-   Entrada:  close[t] > max(high[t-N..t-1])  (N=48, 4h)
-   Output:   stop 2.0×ATR(14) | target 4R | time stop 20 bars
+2. RULES
+   Entry:    close[t] > max(high[t-N..t-1])  (N=48, 4h)
+   Exit:     stop 2.0×ATR(14) | target 4R | time stop 20 bars
    Filters:  none (parsimony) — justify any addition
 
-3. RIESGO
+3. RISK
    Sizing: vol target 20% annual | Kelly c=0.25 | max leverage 2×
-   MDD presupuestado: 25% | kill-switch: −8% semanal
+   Budgeted MDD: 25% | kill-switch: −8% weekly
 
-4. DATOS Y COSTES
+4. DATA AND COSTS
    Source: data.binance.vision · 2020-01-01/2026-10-31 · 718,848 bars · 0 gaps
-   Fees: 5 bp taker/lado · spread 0,07 bp · impacto √(Q/V) · funding real
+   Fees: 5 bp taker/side · spread 0.07 bp · √(Q/V) impact · real funding
 
 5. RESULTS     (only from result.json, with paths)
-   IS:  PF 1,88 | MDD −4,6% | Sharpe 0,61 | n 58
+   IS:  PF 1.88 | MDD −4.6% | Sharpe 0.61 | n 58
    OOS: [DATA_UNAVAILABLE] if not run
-   PBO 0,50 · DSR 0,58 · MinBTL 11,2a vs 6,8a · WFA 11 trades OOS
+   PBO 0.50 · DSR 0.58 · MinBTL 11.2y vs 6.8y · WFA 11 OOS trades
 
-6. VEREDICTO
+6. VERDICT
    REJECTED — PBO and power. Numerical justification per gate.
 
-7. RIESGOS RESIDUALES
+7. RESIDUAL RISKS
    Which conditions would break the strategy and which would make it approvable.
 ```
 

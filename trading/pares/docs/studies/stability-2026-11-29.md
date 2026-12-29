@@ -1,7 +1,7 @@
 # Selection stability — 2023-01-01 + 41 windows
 
 *Generated 2026-11-29 03:39 UTC · commit `0f78bca` + local changes · run
-`run-743c8a5c718d4025` · okx/perp · IS 180 d, paso 30 d*
+`run-743c8a5c718d4025` · okx/perp · IS 180 d, step 30 d*
 
 Repeated in-sample screening in each window. There is no OOS, there are no costs and no
 parameters are frozen: it measures if the selection is stable, not if there is an edge.
@@ -26,7 +26,7 @@ TRX, ATOM, NEAR, APT, SUI, SEI, TIA, INJ, ARB, OP, POL, UNI); listing/ADV filter
 window: yes. Effective union: 21 symbols (ADA, APT, ARB, ATOM, AVAX, BCH, BTC, DOGE,
 DOT, ETH, LINK, LTC, NEAR, OP, POL, SOL, SUI, TIA, TRX, UNI, XRP).
 
-## Playback
+## Reproduction
 
 ```bash
 pares stability --from 2023-01-01 --windows 41 --universe-filter --grid --null-reps 100 --power-reps 30 --placebo-reps 20 --report docs/studies/stability-2026-11-29.md --output data/reports/stability_okx_perp_2023-01-01_41w_universe.json
@@ -35,11 +35,11 @@ pares stability --from 2023-01-01 --windows 41 --universe-filter --grid --null-r
 Seed 7 · placebo 8 · power 9 · null 100 reps · power 30 reps · placebo 20 · bootstrap
 block 10 · True grid.
 
-## Through window
+## Per window
 
 41 windows · mean 1.76 pairs · median 0 · max 19 · 29 empty.
 
-| # | Home | Symbols | ρ | EG | BH | OU | ADF/KPSS | They pass |
+| # | Start | Symbols | ρ | EG | BH | OU | ADF/KPSS | Pass |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|
 | 0 | 2023-01-01 | 13 | 73 | 16 | 9 | 6 | 3 | **2** |
 | 1 | 2023-01-31 | 13 | 61 | 5 | 0 | 0 | 0 | **0** |
@@ -83,12 +83,12 @@ block 10 · True grid.
 | 39 | 2026-03-16 | 11 | 54 | 1 | 0 | 0 | 0 | **0** |
 | 40 | 2026-04-15 | 11 | 53 | 2 | 0 | 0 | 0 | **0** |
 
-## Persistencia
+## Persistence
 
 A pair counts as present if it passes the entire funnel in that window. `tested` is how
 many windows it reached the test family (ρ ≥ min_corr).
 
-| Pair | Windows | % 41 | Tested | % tested | Medium HL | q median | median β | First | Last |
+| Pair | Windows | % 41 | Tested | % tested | Median HL | q median | median β | First | Last |
 |---|---:|---:|---:|---:|---:|---:|---:|---|---|
 | DOT–ARB | 4 | 10% | 18 | 22% | 2.9 d | 0.051 | 0.93 | 2024-06-24 | 2024-12-21 |
 | ADA–DOT | 3 | 7% | 34 | 9% | 2.6 d | 0.010 | 0.68 | 2024-11-21 | 2025-01-20 |
@@ -155,7 +155,7 @@ Including empty windows (empty–empty counts as 1): mean 0.61, median 1.00, min
 
 Only pairs of windows, both non-empty (6): mean 0.24, median 0.24, min 0.00, max 0.58.
 
-| Lag (windows) | Medium Jaccard (with gaps) | Medium Jaccard (no gaps) |
+| Lag (windows) | Mean Jaccard (with gaps) | Mean Jaccard (no gaps) |
 |---:|---:|---:|
 | 1 | 0.61 | 0.24 |
 | 2 | 0.49 | 0.10 |
@@ -170,7 +170,7 @@ Only pairs of windows, both non-empty (6): mean 0.24, median 0.24, min 0.00, max
 
 ## Sensitivity to thresholds
 
-| Grilla | Pares/ventana | Distintos | SOL–ADA | AVAX–DOT | NEAR–UNI | ETH–XRP |
+| Grid | Pairs/window | Different | SOL–ADA | AVAX–DOT | NEAR–UNI | ETH–XRP |
 |---|---:|---:|---:|---:|---:|---:|
 | ρ≥0.4 · q≤0.05 · HL≤3d | 0.49 | 14 | 0 | 0 | 0 | 0 |
 | ρ≥0.4 · q≤0.05 · HL≤5d | 1.15 | 38 | 1 | 1 | 0 | 0 |
@@ -210,15 +210,15 @@ one pass: **29** (29.0%). Total passes: **93**.
 | Stage | Average per panel |
 |---|---:|
 | Pairs with ρ ≥ threshold | 112.5 |
-| EG p ≤ 0,05 | 9.32 |
-| q(BH) ≤ 0,10 | 1.76 |
-| Pasan OU | 1.19 |
-| Pasan todo | 0.930 |
+| EG p ≤ 0.05 | 9.32 |
+| q(BH) ≤ 0.10 | 1.76 |
+| Pass OU | 1.19 |
+| Pass all | 0.930 |
 
 Of the 93 passes, 40 have q ≤ 0.02 and 65 have q ≤ 0.06: the null also produces passes
 with small q, not just on the edge of 0.10.
 
-| Couple passing on a panel | Panels |
+| Pairs passing on a panel | Panels |
 |---:|---:|
 | 0 | 71 |
 | 1 | 11 |
@@ -242,7 +242,7 @@ different pairs.
 Placebo with independent walks: 0.0 pairs pass the correlation filter and 0 the funnel.
 Confirm that this null would be empty: the pre-filter eliminates it before testing.
 
-## Potencia
+## Power
 
 Pair planted as `y = β·x + s`, with `s` AR(1) known half-life. Each row is the detection
 rate over the indicated repetitions.
@@ -250,7 +250,7 @@ rate over the indicated repetitions.
 The curve is a generic lower bound (β=1, σ of spread 3%), not the exact power of each
 baseline pair.
 
-| HL plantado | Reps | ρ | EG | BH | OU | ADF/KPSS | Detectado | IC 95 % | HL estimada |
+| Planted HL | Reps | ρ | EG | BH | OU | ADF/KPSS | Detected | 95% CI | Estimated HL |
 |---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
 | 1 d | 30 | 30 | 30 | 26 | 26 | 24 | **24 (80%)** | 63%–90% | 1.0 d |
 | 2 d | 30 | 30 | 30 | 29 | 29 | 26 | **26 (87%)** | 70%–95% | 1.7 d |
@@ -261,11 +261,11 @@ baseline pair.
 
 ## Walk-forward power
 
-**12 active windows** (with at least a pair; it's a roof, not windows that necessarily
+**12 active windows** (with at least a pair; it is a ceiling, not windows that necessarily
 operate) out of 41 planned, 30 d each = 0.99 years. The 95% CI of the annualized Sharpe,
 under iid windows, is ±2.22.
 
-With the 41 planned the CI would be ±1.10; That number is a better case, not the one the
+With the 41 planned the CI would be ±1.10; that number is a better case, not the one the
 walk-forward will have with empty windows.
 
 | True Annualized Sharpe | 5% power |
@@ -298,8 +298,8 @@ tested. SOL–ADA: 1/41 windows AVAX–DOT: 1/41 windows NEAR–UNI: 0/41 window
 actual window had 19 pairs (2024-02-25). 7/100 panels of the null have 4 or more passes
 with q≤0.06: a window of 4 pairs is not atypical. Detection power (generic lower bound):
 23% with HL 4 d and 10% with HL 8 d. Walk-forward: 12 windows with selection of 41;
-detects at 80% an annualized Sharpe ≥ 3.11 (95% CI ±2.22). They are a ceiling: if a pair
-does not trade at its OOS, there are fewer windows and the low goes up; With 29/41
+detects an annualized Sharpe ≥ 3.11 at 80% power (95% CI ±2.22). This is a ceiling: if a pair
+does not trade at its OOS, there are fewer windows and the low goes up; with 29/41
 empty, the kill of 40 closed trades is difficult to achieve. With the 41 planned: ≥ 1.61
 (CI ±1.10).
 
@@ -333,9 +333,9 @@ BCH–TRX, OP–POL, POL–TIA, POL–TRX.
 
 - It is in-sample and daily: it does not say if there is an edge, it says if the selection is stable.
 - The universe filter is applied at the beginning of each IS window (list, ADV and spot+perp); symbol binding may vary between windows.
-- The null and power use a factor model adjusted to the entire history; It is funnel calibration, not an operable signal.
-- The power curve uses a planted pair with β=1 and σ spread of 3%; It is not the exact power of each baseline pair, it is a detection curve.
+- The null and power use a factor model adjusted to the entire history; it is a funnel calibration, not an operable signal.
+- The power curve uses a planted pair with β=1 and σ spread of 3%; it is not the exact power of each baseline pair, it is a detection curve.
 - The Jaccard with gaps counts empty–empty as 1: that average is not a selection agreement; the mean across non-empty neighbors is reported above.
 - `fraction` uses scheduled windows (includes empty ones); `fraction_tested` uses only the windows in which the pair arrived in the test family.
 - This run is an explicit replay outside of the autopsy pre-record: it does not replace its frozen inputs nor feed D1–D5.
-- The walk-forward power uses the windows with selection (12), not the planned 41. They are a roof: it has windows with at least a pair, not windows that necessarily operate; if a pair does not reach z=2 in its OOS, there are fewer of them and the detectable minimum is even higher. Assumes windows iid.
+- The walk-forward power uses the windows with selection (12), not the planned 41. They are ceilings: it has windows with at least a pair, not windows that necessarily operate; if a pair does not reach z=2 in its OOS, there are fewer windows and the detectable minimum is even higher. Assumes windows iid.

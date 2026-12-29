@@ -65,8 +65,8 @@
         "00:00"
       ],
       "hypothesis": "The first hour of the day UTC defines a range and the first close outside it usually continues during the following hours. In futures with an opening bell the pattern is documented; In BTC the UTC day does not have a bell, so the hypothesis is weak and that is why it is important to measure it instead of quoting it. Twelve 5m bars are that first hour.",
-      "long": "close[t] > max(high[apertura .. apertura+range_bars])",
-      "short": "close[t] < min(low[apertura .. apertura+range_bars])",
+      "long": "close[t] > max(high[opening .. opening+range_bars])",
+      "short": "close[t] < min(low[opening .. opening+range_bars])",
       "params": {
         "range_bars": 12,
         "atr_k": 2.0,
@@ -79,7 +79,7 @@
         "trailing": null
       },
       "failure_modes": [
-        "falsas rupturas en un rango estrecho: el primer cierre fuera vuelve dentro",
+        "false breakouts in a narrow range: the first close outside goes back inside",
         "the first hour range is so wide that the stop is far away"
       ]
     }

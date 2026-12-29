@@ -13,7 +13,7 @@ line. They are not erased. The count is read by `scripts/lab_ledger.py`.
 
 - Does the `a + b·sqrt(S/ADV)` cost model explain the measured cost? **No** (R² 0.187, Spearman 0.231) → fallback of empirical medians.
 - Does the funding signal predict future funding? **Yes** (IC1 +0.1023/+0.1245/+0.1350) → mandatory diagnosis, not gate.
-- Does the hope convention in R per operation change any archived verdict? **No**, 0 of 6.
+- Does the expectancy convention in R per operation change any archived verdict? **No**, 0 of 6.
 - How much of the 2026 dispersion is interval artifact? **Nothing in cash**; 6.3× with the 8 h convention.
 - Does H10 screening depend on the 2023-2026 window? **Yes**: long median 44.66 bp, only 2026 crosses the bar.
 - Is the carry concentrated in a few names? **No**: 9 names for 80% of the spread; the concentration that kills H5 is the price leg.

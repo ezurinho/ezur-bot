@@ -22,12 +22,12 @@ that the report does not read as if the database has gone through 41 active wind
 
 ## Diagnostics without kill
 
-A diagnostic variant was run with The null percentiles are 25% (pairs) and 10% (entries
+A diagnostic variant was run without kill. The null percentiles are 25% (pairs) and 10% (entries
 and sides), with p 0.762 and 0.905: the diagnosis also does not exceed chance. It is not
 a pre-registered variant, its 20 repetitions are few for a fine p-value and it does not
-replace the primary verdict; It just confirms that the problem is not just the kill.
+replace the primary verdict; it just confirms that the problem is not just the kill.
 
-## Consecuencia
+## Consequence
 
 The verdict is read on 1 active window of 41 and 24.4 OOS days. The kill does not comply
 for OOS days, drawdown and net/costs; the net is negative. No variant is promoted.

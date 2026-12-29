@@ -6,16 +6,16 @@ and does not survive the change of regime.
 
 ## What was tested
 
-Panel de 7 perpetuos USDT (BTC, ETH, BNB, XRP, ADA, LTC, LINK), 17.363 cierres
-journals 2020-2026 (SHA-256 `c31a916a…`). On each rebalance, I long the 2 assets
+Panel of 7 USDT perpetuals (BTC, ETH, BNB, XRP, ADA, LTC, LINK), 17,363 daily
+closes 2020-2026 (SHA-256 `c31a916a…`). On each rebalance, it goes long the 2 assets
 with the best return of the last `L` days and short the 2 worst, equal weighted,
-dollar-neutral, 1× gross (12.5% ​​per leg). Execution at the end of the day
-Next, cost 7 sc per leg and side (5 sc taker + 2 sc slippage). Five
-variantes pre-registradas; candidata H3-28-7.
+dollar-neutral, 1× gross (12.5% per leg). Execution at the end of the next
+day, cost 7 bp per leg and side (5 bp taker + 2 bp slippage). Five
+pre-registered variants; candidate H3-28-7.
 
 ## Development (2020-01-01 / 2025-01-01, 5.0 years)
 
-| Variante | Periodos | Ops | Neto | CAGR | PF | DD | P&L sin top-5 |
+| Variant | Periods | Trades | Net | CAGR | PF | DD | P&L without top-5 |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | 14/7 | 257 | 2.056 | +162,78 % | 21,31 % | 1,3523 | -53,76 % | +14.297,91 |
 | **28/7** | **255** | **2.040** | **+31,65 %** | **5,65 %** | **1,1449** | **-56,79 %** | **-16.586,61** |
@@ -25,7 +25,7 @@ variantes pre-registradas; candidata H3-28-7.
 
 ## OOS Validation (2025-01-01 / 2026-11-01, 1.83 years)
 
-| Variante | Periodos | Ops | Neto | CAGR | PF | DD | P&L sin top-5 |
+| Variant | Periods | Trades | Net | CAGR | PF | DD | P&L without top-5 |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | 14/7 | 93 | 744 | +0,79 % | 0,43 % | 1,0468 | -27,49 % | -7.528,49 |
 | **28/7** | **91** | **728** | **-30,92 %** | **-18,29 %** | **0,7046** | **-35,05 %** | **-13.417,41** |
@@ -33,22 +33,22 @@ variantes pre-registradas; candidata H3-28-7.
 | 28/14 | 46 | 368 | -43,02 % | -26,44 % | 0,4737 | -46,10 % | -16.311,45 |
 | 28/7/3 | 91 | 1.092 | -22,21 % | -12,81 % | 0,7394 | -28,00 % | -10.084,35 |
 
-## Puertas (candidata)
+## Gates (candidate)
 
-| Puerta | Umbral | Resultado | Estado |
+| Gate | Threshold | Result | Status |
 |---|---:|---:|---|
-| Operaciones OOS | ≥ 100 | 728 | pasa |
-| PF OOS | > 1,10 | 0,7046 | **falla** |
-| Esperanza OOS | > 0,05 R | -0,0447 R | **falla** |
-| Coste ponderado | < 0,25 R | 0,0063 R | pasa |
-| P&L sin top-5 | > 0 | -13.417,41 | **falla** |
-| PBO | ≤ 0,20 | no ejecutado | PF OOS ya falla |
-| DSR | ≥ 0,95 | no ejecutado | PF OOS ya falla |
+| OOS trades | ≥ 100 | 728 | pass |
+| PF OOS | > 1,10 | 0,7046 | **fail** |
+| OOS expectancy | > 0,05 R | -0,0447 R | **fail** |
+| Weighted cost | < 0,25 R | 0,0063 R | pass |
+| P&L without top-5 | > 0 | -13.417,41 | **fail** |
+| PBO | ≤ 0,20 | not run | OOS PF already fails |
+| DSR | ≥ 0,95 | not run | OOS PF already fails |
 | Stress 2× | PF > 1.00 | not executed | PF OOS already fails |
-| CPCV positivos | > 50 % | no ejecutado | PF OOS ya falla |
-| Entradas aleatorias | p < 0,05 | no ejecutado | PF OOS ya falla |
+| Positive CPCV | > 50 % | not run | OOS PF already fails |
+| Random entries | p < 0,05 | not run | OOS PF already fails |
 
-## Lectura
+## Reading
 
 - **The crypto momentum has run out.** The 2020-2024 development was +5.65% annually with
   DD -57% and the entire P&L in five periods; in 2025-2026 the long-short loses
@@ -57,15 +57,15 @@ variantes pre-registradas; candidata H3-28-7.
   below 0.25 R; the gross is already negative in OOS. It's not friction, it's a sign.
 - **Concentration gives it away.** Removing the five best periods leaves the
   development at -16,586 USD: the "advantage" was five streaks, not a premium
-  stable. The 14/7 variant is the only one that does not lose in OOS, but its PF 1,047
-  It does not reach 1.10 and its P&L without top-5 is -7,528.
-- **Sesgos declarados:** universo elegido por liquidez de 2020 (supervivencia),
-  unmodeled funding and execution at close of the next day. The three
-  they would push the result up, not down.
+  stable. The 14/7 variant is the only one that does not lose in OOS, but its PF 1.047
+  does not reach 1.10 and its P&L without top-5 is -7,528.
+- **Declared biases:** universe chosen by 2020 liquidity (survivorship),
+  unmodeled funding and execution at the close of the next day. All three
+  would push the result up, not down.
 
-## Artefactos
+## Artifacts
 
 - Pre-registration: `docs/PRE-REGISTRO-H3.md`.
-- Simulador: `server/momentum.py`; pruebas: `tests/test_momentum.py`.
+- Simulator: `server/momentum.py`; tests: `tests/test_momentum.py`.
 - Panel: `data/momentum/perp_1d_panel.csv` (`c31a916a…` hash).
-- Salidas: `data/h3_dev.txt`, `data/h3_val.txt`.
+- Outputs: `data/h3_dev.txt`, `data/h3_val.txt`.

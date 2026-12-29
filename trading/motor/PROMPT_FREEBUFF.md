@@ -92,7 +92,7 @@ are correct; the metadata was what lied. The verifier exposes `atr_k_executed`.
 - **E18**: The regime segmentation used `>= q1` instead of `>= q2` and took two thirds of
 the sample.
 - **PBO = 0.000 with all 19 runs is an artifact**, not robustness: nine configurations lose in
-all blocks. He lives in `runner/validation/sensitivity/`, outside the glob that the runner consumes.
+all blocks. It lives in `runner/validation/sensitivity/`, outside the glob that the runner consumes.
 - **`verifyCard` did `r.diffs.join(...)`** and threw the entire Runner view with 23 runs.
 Fixed with `(r.diffs || [])` and status `omite` for `ok === null`.
 - **In 5m the cost is the strategy**: gross expectation ≈ 0, net −0.10 to −0.52 R. Don't look for edge

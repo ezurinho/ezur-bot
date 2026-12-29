@@ -1,7 +1,7 @@
 {
   "source": "Binance Vision (panel H5), OKX public API, Hyperliquid public API",
-  "bybit": "excluido: bloqueo CloudFront para esta regi\u00f3n; no se elude",
-  "okx": "excluido antes de medir: la API p\u00fablica solo conserva 67 d\u00edas de funding",
+  "bybit": "excluded: CloudFront block for this region; not bypassed",
+  "okx": "excluded before measuring: the public API keeps only 67 days of funding",
   "assets": [
     "BTC",
     "ETH",

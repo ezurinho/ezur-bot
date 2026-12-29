@@ -184,11 +184,11 @@
         }
       ],
       "pass": false,
-      "rule": "PF neto > 1,00 en todo el vecindario ±10% / ±20%"
+      "rule": "net PF > 1.00 across the whole ±10% / ±20% neighborhood"
     },
     "regimes": {
       "volatility": {
-        "axis": "volatilidad ATR/close",
+        "axis": "ATR/close volatility",
         "cuts": [
           0.001293,
           0.002228
@@ -215,7 +215,7 @@
         }
       },
       "trend": {
-        "axis": "retorno absoluto 20 barras",
+        "axis": "20-bar absolute return",
         "cuts": [
           0.001798,
           0.004413

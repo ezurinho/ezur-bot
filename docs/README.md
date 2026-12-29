@@ -31,7 +31,7 @@
 - [H12-ESTUDIO-REVERSION.md](H12-ESTUDIO-REVERSION.md) - H12 — Size-vs-reversal study (step 1)
 - [H12-HYPERLIQUID-L4.md](H12-HYPERLIQUID-L4.md) - H12 — Hyperliquid L4: access, size, coverage and minimum sample
 - [HISTORY_LAB.md](HISTORY_LAB.md) - History lab — walk-forward on years of old candles
-- [INFORME-CIERRE.md](INFORME-CIERRE.md) - Investigation door closure report (2027-02-26)
+- [INFORME-CIERRE.md](INFORME-CIERRE.md) - Investigation gate closure report (2027-02-26)
 - [INFORME_NOCHE_2026-11-23.md](INFORME_NOCHE_2026-11-23.md) - Night report · November 22–23, 2026
 - [INVESTIGACION-2026-11-27.md](INVESTIGACION-2026-11-27.md) - Research — what advantages have real evidence in crypto
 - [INVESTIGACION_COMPETENCIA.md](INVESTIGACION_COMPETENCIA.md) - Research: where we are compared to the rest
@@ -48,7 +48,7 @@
 - [POST-MORTEM-2026-11-27.md](POST-MORTEM-2026-11-27.md) - Post-mortem — seven families, 40 variants, no deployable edge
 - [PRE-REGISTRO-COSTE.md](PRE-REGISTRO-COSTE.md) - Pre-registration — actual execution cost model
 - [PRE-REGISTRO-H1.md](PRE-REGISTRO-H1.md) - Pre-registration H1 — BTC spot 1 h trend
-- [PRE-REGISTRO-H10.md](PRE-REGISTRO-H10.md) - Pre-registration H10 — carry cross-sectional in the long section
+- [PRE-REGISTRO-H10.md](PRE-REGISTRO-H10.md) - Pre-registration H10 — cross-sectional carry in the long tail
 - [PRE-REGISTRO-H11.md](PRE-REGISTRO-H11.md) - Pre-registration H11 — end of panel with fixed position size
 - [PRE-REGISTRO-H2.md](PRE-REGISTRO-H2.md) - Pre-registration H2 — BTC funding carry (delta-neutral)
 - [PRE-REGISTRO-H3.md](PRE-REGISTRO-H3.md) - Pre-registration H3 — cross-sectional momentum on perpetuals
@@ -59,7 +59,7 @@
 - [PRE-REGISTRO-H8.md](PRE-REGISTRO-H8.md) - Pre-registration H8 — funding spread between venues
 - [PRE-REGISTRO-H9.md](PRE-REGISTRO-H9.md) - Pre-registration H9 — spot-perp basis (cash-and-carry)
 - [PRE-REGISTRO-HOLDOUT.md](PRE-REGISTRO-HOLDOUT.md) - Holdout test pre-registration
-- [PRE-REGISTRO-MONITOR-REGIMEN.md](PRE-REGISTRO-MONITOR-REGIMEN.md) - Pre-registration: carry rate monitor (H10)
+- [PRE-REGISTRO-MONITOR-REGIMEN.md](PRE-REGISTRO-MONITOR-REGIMEN.md) - Pre-registration: carry regime monitor (H10)
 - [PRE-REGISTRO-SENAL.md](PRE-REGISTRO-SENAL.md) - Pre-registration — funding signal diagnosis
 - [PRE-REGISTRO-VENTANA-H10.md](PRE-REGISTRO-VENTANA-H10.md) - Pre-registration: was H10 screening dependent on the window?
 - [PROTOCOLO_BACKTEST.md](PROTOCOLO_BACKTEST.md) - Validation protocol (pre-registration)

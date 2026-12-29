@@ -141,7 +141,7 @@ of the corresponding policy is `unverified` and that route is not reopened.
 
 ### 4.2 Policies
 
-| Politics | Entry | Output | Fees | Paper |
+| Policy | Entry | Exit | Fees | Paper |
 |---|---|---|---:|---|
 | **P0 taker** | IOC to market on both legs | IOC to market, immediate | 30bp | Forward replica of the historical proxy; control |
 | **P1 maker** | Post-only in the touch of both legs, timeout 5 s | Taker IOC on completion or cancellation | 25bp | Candidate for cost reduction |
@@ -268,7 +268,7 @@ negative and baseline.
 
 1. 1. **Signal** at `t_signal` (close time or T2 crossing).
 2. 2. **Subscription** to `books` and `trades` of both legs; the snapshot is expected.
-3. 3. **Decision** in `t_decision`, when the book is complete and fresh. If he
+3. 3. **Decision** in `t_decision`, when the book is complete and fresh. If the
 snapshot arrives >2 s after the trigger, the episode is `late_book` and is excluded.
 4. 4. **Placement** in `t_decision + L`, with `L` of the stage. The state of the
 book at that moment (not the last one received), because the order would arrive at the

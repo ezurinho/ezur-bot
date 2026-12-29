@@ -1,6 +1,6 @@
 # Deep Research: Ezur — review, rating and comparison
 
-> Generado 2026-11-24 | Profundidad: deep | Fuentes: 73 | Corte: 19:15 UTC
+> Generated 2026-11-24 | Depth: deep | Sources: 73 | Cutoff: 19:15 UTC
 
 ## TL;DR
 
@@ -10,7 +10,7 @@ The engineering rating is **8.4/10**, but the **unattended live** aptitude is on
 
 The expanded comparison to **27 additional platforms** confirms the same pattern: Jesse and QuantRocket are the most serious technical peers; 3Commas, Cryptohopper and HaasOnline gain operational breadth; MetaTrader 5 and NinjaTrader in tester/execution maturity; Trade Ideas, Composer and Capitalize in expressive automation. Ezur does not win in markets or ecosystem: it wins in **data honesty, local traceability and explicit evidence gates**.
 
-## Resumen ejecutivo
+## Executive summary
 
 Ezur's architecture combines FastAPI, SQLite WAL, a proprietary runtime, React, and a separate research engine with pandas. The strong point is not the number of functions, but the coherence between engine, API and screen: the snapshot is the contract, the ledger is the source of equity, the metrics are derived from the ledger and the UI avoids presenting invented states. The backtests drive the same `TradingEngine` as the paper mode, which reduces the divergence between signal, risk and fills.
 
@@ -28,12 +28,12 @@ The result is still paper-only by design. There is no broker adapter, venue reco
 
 ## 1. Current state and method
 
-### 1.1 Alcance
+### 1.1 Scope
 
 The review covered:
 
 - Engine, tick cycle, sessions, monotonic order and replay.
-- Riesgo, dimensionado, stops, objetivos, slippage, comisiones y fills.
+- Risk, sizing, stops, targets, slippage, commissions and fills.
 - Persistence, migrations, equity, deduplication and reconstruction.
 - Backtest, simulation, stress, gates, holdout and research artifacts.
 - REST/WebSocket API, configuration, alerts and update.
@@ -42,16 +42,16 @@ The review covered:
 
 A strategy was not evaluated as an investment, no real money was traded and the live book was not modified. During the audit, an external quarantine artifact appeared for operations #3/#5 (`profiles/okx/backups/quarantine-trades-3-5-20261124T171737Z.json` and a previous base). Nothing related was restored, deleted or rewritten; grading uses the current state of the book.
 
-### 1.2 Evidencia ejecutada
+### 1.2 Evidence run
 
 - Backend: **746 tests passed**.
-- Frontend: TypeScript limpio, **220 tests passed**, build Vite correcto.
+- Frontend: clean TypeScript, **220 tests passed**, correct Vite build.
 - Research engine: **79 unittests passed**.
-- API viva: `health` OK, motor `running`, modo `paper`, feed OKX, WebSocket abierto.
+- Live API: `health` OK, engine `running`, mode `paper`, OKX feed, WebSocket open.
 - Live equity reconciled with the ledger paper of the cut: **24,280.12**.
-- Ledger paper del corte: **13 cierres**, P&L neto **−719,88**.
+- Paper ledger at cutoff: **13 closed trades**, net P&L **−719.88**.
 - Online backup restored on a disposable base: `PRAGMA integrity_check = ok`; the copy contained 12 closures and −644.96, consistent with being prior to the last closure.
-- Guardia Host/Origin probada en vivo: origen cruzado 403, mismo origen 200.
+- Host/Origin guard tested live: cross-origin 403, same-origin 200.
 
 ### 1.3 Rubric
 
@@ -67,20 +67,20 @@ The engineering grade weights: integrity and accounting 20; risk and execution 2
 | Reliability and recovery | 13/15 | 8.7 | WAL, serialization, online backups, restore drill and cancelable tasks. Lack of automatic retention/verification of backups. |
 | UI and truth | 10/10 | 10.0 | Separate loading/stale/empty; `—` for absences; declared truncation, UTC and final exposure. |
 | Security | 7/10 | 7.0 | Loopback, Host/Origin, body cap and writing. Missing session token and allowlist from dataset roots. |
-| Pruebas y mantenibilidad | 4/5 | 8,0 | 1045 tests verdes y contratos amplios. CI y dependencias no reflejan Python 3.14. |
-| **Total engineering** | **84/100** | **8.4/10** | Solid for supervised paper; It is not a production certificate. |
+| Testing and maintainability | 4/5 | 8.0 | 1045 green tests and broad contracts. CI and dependencies do not reflect Python 3.14. |
+| **Total engineering** | **84/100** | **8.4/10** | Solid for supervised paper; it is not a production certificate. |
 | Unattended live fitness | 25/100 | 2.5/10 | Paper-only, without venue, without reconciliation and without pilot. |
 | Demonstrated advantage | 30/100 | 3.0/10 | Short sample, negative P&L and validation rejected. |
 
 ## 3. Backtest and execution integrity
 
-### 3.1 Lo que estaba mal
+### 3.1 What was wrong
 
 A backtest is not a reproduction of the past: it is a simulation of decisions with information available at all times. The DSR and PBO literature shows that a broad parameter search can produce excellent in-sample results and negative out-of-sample results; The problem is not just “cheating”, but not counting how many strategies were tested [1][2]. The protocol of Arnott, Harvey and Markowitz requires recording all attempted models and variables, including failed ones, and warns that reusing a holdout after fitting makes it in-sample [23].
 
 Ezur already had valuable elements: versioned gates, UNFINISHED verdict when measurements are missing, dataset hashes, fixed seeds, stop-first on ambiguous bars and an experiment ledger. But the runtime had two bugs that invalidated those checks. A gap could create artificial positive P&L and volatility sizing used the closing of the entry candle. Correcting the UI alone would not have been enough: the book and the verdicts depended on those calculations.
 
-### 3.2 Correcciones aplicadas
+### 3.2 Fixes applied
 
 **Entry and exit gaps.** `ExecutionEngine._fill_plan` now calculates fill with slippage and rejects any model whose open is already on the other side of the stop. `_bracket_hit` first detects a stop gap and exits to `bar.open` with adverse slippage; not at the stop price already exceeded. A favorable target gap comes out to the best open. This eliminates the long entry 97.25 / stop 99.50 / profit +22.50 case that the review reproduced.
 
@@ -102,26 +102,26 @@ The synthetic dataset identity now hash generated timestamps and OHLCV, not the 
 
 The final review confirmed closure of significant findings and maintained the engineering grade at **8.4/10**. A watchdog that cancels pending orders during a total feed silence remains as a minor operational improvement; today they cannot be filled without a tick and the first tick stale cancels them before executing.
 
-### 3.4 Lo que falta
+### 3.4 What is missing
 
 The most important validation missing is an **independent validator**. Today backtest and paper share the same engine; that parity detects configuration divergence, but not a common error of semantics. The implement risk literature compares engines and recommends diversity of validators because precisely popular engines can diverge in costs, fill order, and scaling [21]. Ezur needs small fixtures with expected results calculated by hand or by a different engine: entry gap, stop and target in the same candle, target gap, slippage, commissions, manual close, session close and various accounting modes.
 
 There is also no complete trial ledger that automatically records every parameter, dataset, seed, and abandoned configuration. The current experiment ledger is a good basis, but it does not demonstrate that the entire search is accounted for. TimeSeriesSplit provides a chronological basis with `gap`, but does not purge overlapping information or replace a financial protocol [22][25].
 
-### 3.5 Watchdog de frescura y ciclo de vida
+### 3.5 Freshness watchdog and lifecycle
 
 The last review found that a completely silent feed left pending orders and `ok` quality until the next tick. Exchange documentation distinguishes three controls that should not be confused: transport liveness, data freshness, and sequence continuity. OKX requires ping if there are no messages for 30 seconds and reconnect if there is no pong [62]; Binance sends ping every 20 seconds and disconnects after one minute without pong [63]. These rules do not define the maximum age of a candle. NautilusTrader documents separate `on_quote()`/`on_bar()` timers and distinguishes `CONNECTED` from ready adapter [64]. Freqtrade separates `/pause`/`stopentry`, order cancellation and `/forceexit` [65].
 
-Ezur now implements a watchdog every 30 seconds that runs outside the candle callback. Your `stale` threshold remains the one already configured by the engine—15 minutes from the last candle, degraded from 3—and is considered a design decision, not a universal exchange rule. The watchdog:
+Ezur now implements a watchdog every 30 seconds that runs outside the candle callback. Its `stale` threshold remains the one already configured by the engine — 15 minutes from the last candle, degraded from 3 — and is considered a design decision, not a universal exchange rule. The watchdog:
 
 - Update `quality` and `staleness_ms` with the wall clock.
 - Cancel pending entry orders without inventing an exit price.
-- Mantiene stops y objetivos de posiciones abiertas.
+- Keeps stops and targets for open positions.
 - Publish the snapshot even if no ticks arrive.
-- Contiene excepciones para no morir silenciosamente.
+- Catches exceptions so it does not die silently.
 - Does not affect backtests or historical replays.
 
-The lifecycle was serialized with `_lifecycle_lock`. `start_task`, `refresh_task` and `stop_task` check the status before and after teardown, always under lock. A direct restart clears the sails so as not to duplicate history. Forced regression injects `stop()` during teardown and requires that the consumer counter not increase. The focused review rated this layer at **9.5/10**, with no critical or important findings in scope; The overall grade remains at **8.4/10** due to the audit, authentication and live debts that remain outside this layer.
+The lifecycle was serialized with `_lifecycle_lock`. `start_task`, `refresh_task` and `stop_task` check the status before and after teardown, always under lock. A direct restart clears the candles so as not to duplicate history. Forced regression injects `stop()` during teardown and requires that the consumer counter not increase. The focused review rated this layer at **9.5/10**, with no critical or important findings in scope; the overall grade remains at **8.4/10** due to the audit, authentication and live debts that remain outside this layer.
 
 Pending for a next iteration: incorporate transport heartbeat and sequence continuity when the OKX adapter exposes those events. The current watchdog protects candle freshness, not order book integrity.
 
@@ -129,11 +129,11 @@ Pending for a next iteration: incorporate transport heartbeat and sequence conti
 
 The freshness watchdog was not enough: if the feed returned with a current candle, an order created 16 minutes ago could be filled because the new data was already fresh. The operational literature separates **signal validity**, **order validity** and **reconciliation**. Freqtrade exposes `ignore_buying_expired_candle_after` and `unfilledtimeout.entry` [33]; Binance documents IOC/FOK as execution rules, not fresh signal guarantee [66]; NautilusTrader distinguishes `SUBMITTED`, `PENDING_CANCEL` and unknown outcomes [67][7].
 
-Ezur added a TTL of **120 seconds** for live pending orders. `ExecutionEngine.expire_pending` cancels before `on_bar`; the watchdog also checks it during silence. The clock uses a separate `armed_at` runtime from `created_ts`, because the OKX candle is already about a minute old when processing. Thus the TTL starts when arming, not when opening the sail. Backtests and replays are outside this policy.
+Ezur added a TTL of **120 seconds** for live pending orders. `ExecutionEngine.expire_pending` cancels before `on_bar`; the watchdog also checks it during silence. The clock uses a separate `armed_at` runtime from `created_ts`, because the OKX candle is already about a minute old when processing. Thus the TTL starts when arming, not when opening the candle. Backtests and replays are outside this policy.
 
 `stale_data` takes priority: if the feed is stale, the order is canceled by data, not by age. If the data is fresh but the order is old, the lock is `stale_order`, presented as a neutral hold and not as a risk alarm. A duplicate signal preserves the notice; a single and approved signal cleans it and creates a new order. The focused review rated this layer at **9.3/10**, with no critical or important findings.
 
-It remains a minor debt that the TTL is checked by polling - every tick and every 30 seconds - not by an exact deadline. It is safe for fills because every sail is double-checked before running. The event persistence already records the cancellation, but the order ID details and the immutable journal are still pending.
+It remains a minor debt that the TTL is checked by polling - every tick and every 30 seconds - not by an exact deadline. It is safe for fills because every candle is double-checked before running. The event persistence already records the cancellation, but the order ID details and the immutable journal are still pending.
 
 ### 3.7 Declared expiration of the signal
 
@@ -157,7 +157,7 @@ The validation of quantity increases and notional minimums is left out of this p
 
 Batch investigation confirms that the correct order is **round down and then validate**. OKX requires multiples of `lotSz` and `sz ≥ minSz` [69]; Binance requires `quantity % stepSize == 0` and `price × quantity ≥ minNotional` [70]; Nautilus separates size increment, batch and notional [71]; Lean uses `AdjustByLotSize` and minimum validation by brokerage [72][73].
 
-Ezur added integer `lot_size`—the internal motor units are integer—and optional `min_notional`. The risk applies budget, cap, soft brake, rounding by lot and finally notional. Never round up to redeem an order. `contract_size` is ​​explicit and required when `min_notional` is declared; The engine no longer infers a BTC multiplier from `tick_value / tick_size`. The operational profile does not declare that metadata because its unit semantics are still pending: the exposure report shows unknown instead of inventing a scale.
+Ezur added integer `lot_size`—the internal engine units are integer—and optional `min_notional`. The risk applies budget, cap, soft brake, rounding by lot and finally notional. Never round up to redeem an order. `contract_size` is ​​explicit and required when `min_notional` is declared; The engine no longer infers a BTC multiplier from `tick_value / tick_size`. The operational profile does not declare that metadata because its unit semantics are still pending: the exposure report shows unknown instead of inventing a scale.
 
 The notional is validated twice: with the last price at risk and with the **real fill** before opening exposure. This covers `next_open` and `signal_price`, long and short, including fallbacks. Rejections due to notional or gaps are counted only once per tick and are persisted with the fill model, candidate price, stop, target, notional, threshold, `contract_size`, order and signal. The execution block remains visible during that tick and is cleared on the next clear tick, even during warmup or no signal.
 
@@ -167,13 +167,13 @@ The final review of this layer found no critical findings. The overall grade rem
 
 ## 4. Risk, execution and promotion
 
-### 4.1 Controles actuales
+### 4.1 Current controls
 
 The `RiskManager` applies a deterministic sequence: emergency, pending order, open position, daily high, streak, drawdown, price, stop/target geometry, stop width, hourly window, daily loss, daily profit, cooldown and sizing. Each rejection carries a code and message; the UI translates the code and the snapshot maintains totals by reason.
 
 The review confirmed that the engine has no real broker route. `LiveFeed` is not implemented and `live_enabled=false`. `TradingEngine` rejects `mode="live"` if the adapter, confirmation and broker do not comply with `can_start()`. This is a strong mitigation: the product cannot confuse a simulated fill with a venue order by a simple label change.
 
-### 4.2 Endurecimiento aplicado
+### 4.2 Hardening applied
 
 - **Session:** a signal with `session.is_open=False` no longer creates an order, even if the risk clock allows the time.
 - **Blocks:** a geometry or size veto stops appearing when there is no new signal; cooldown, window and drawdown expire when their condition is no longer met.
@@ -188,7 +188,7 @@ The review confirmed that the engine has no real broker route. `LiveFeed` is not
 
 FINRA recommends mechanisms to quickly deactivate algorithms, limited size pilots, enhanced monitoring, and subsequent reconciliation [8]. The SEC describes automatic pre-trade controls for all computer-generated orders and rejects “scrambling” or “chase and cancel” strategies as a substitute for pre-routing blocks [30]. Ezur has emergency stop and reduce/block promotion, but lacks an adapter and a live pilot. NautilusTrader documents that an unknown result must remain in-flight for stream, query or reconciliation, and that fills are deduplicated by `trade_id` [7]. OKX documents that `clOrdId` is unique only among pending orders and that an accepted cancellation does not equate to terminal status [6]; Binance also documents that the client order ID is not permanent historical idempotency [29].
 
-That is why the correct verdict is: **keep paper-only**. Not activating live is not a UX deficiency; It is the control that prevents a simulation from becoming a real order without reconciliation.
+That is why the correct verdict is: **keep paper-only**. Not activating live is not a UX deficiency; it is the control that prevents a simulation from becoming a real order without reconciliation.
 
 The semantics of halt are also venue-specific. The EBS rules for FX Spot+ cancel Day Orders during a pause, reject new orders and allow cancellations [31]. A protective stop cannot be given as a survivor without modeling time-in-force and market status. Binance also requires depth buffer, REST snapshot and strict continuity of `pu`/`u`; if there is a sequence break, the client must restart from a new snapshot [32]. Quote freshness and clock skew remain separate controls. Freqtrade dry-run documents its own approaches – fills by volume, maximum slippage of 5%, limits that can be converted into market and open orders assumed without fill after reset – and therefore serves as a test, not as proof of real acknowledgments [33].
 
@@ -202,29 +202,29 @@ v2/v3 migrations previously deleted duplicates. Now they move them to `trade_arc
 
 Added `Store.backup`, which uses the SQLite online API. The documentation indicates that it produces a consistent copy and that concurrent writes can restart the copy [26]. The application creates a backup at startup when the base already exists and another every 24 hours; also copies the configuration. The drill on a disposable base passed `integrity_check`. This drill needs to be automated in CI and definition of retention, failure alerts and hash verification.
 
-### 5.2 Observabilidad
+### 5.2 Observability
 
 The event console is useful, but it is not complete telemetry or immutable evidence. OpenTelemetry recommends structured logs with stable schema and log–trace correlation [11]; NIST SP 800-92 recommends append-only access when possible, protected files with digests, and active testing of expected events [28]. Ezur retains 5,000 events and has no traces, latency metrics, or command journal. For local paper it is enough; for production no.
 
 Incident response should also be rehearsed. Google SRE separates command, operations, communication, and planning roles, and recommends preserving evidence [12]. Ezur doesn't need a large computer, but it does need a three-step runbook: stop, preserve workbook/config/logs, and restore a verified copy.
 
-### 5.3 Seguridad local
+### 5.3 Local security
 
 Loopback does not prevent a malicious website from calling `localhost`. FastAPI documents `TrustedHostMiddleware` as a defense against Host Header attacks [27]; Its documented scope is to validate Host, not authentication, CSRF or Origin. ASVS provides versioned requirements for designing, developing and testing applications and services [13]. Ezur added an ASGI guard that:
 
 - Host accepts loopback only; `testserver` only from the synthetic test client.
 - Requires that Origin, if it exists, has the same host as the request.
-- Rechaza `Sec-Fetch-Site: cross-site`.
-- Limita cuerpos HTTP a 1 MiB.
-- Redacta `alerts.webhook_url` en snapshots WebSocket.
+- Rejects `Sec-Fetch-Site: cross-site`.
+- Limits HTTP bodies to 1 MiB.
+- Redacts `alerts.webhook_url` in WebSocket snapshots.
 
 The API still has no session token. A malicious local process can call directly; a token also does not stop it if it can read memory, but it does prevent casual control and reinforces the mutation model. The pending recommendation is token per session plus journal append-only commands with ID, payload hash, status, result and timestamps.
 
-### 5.4 Recursos
+### 5.4 Resources
 
-Pagination, export, events, history, experiments and laboratory runs were limited. Backtests and comparisons share a `asyncio.Lock`, so only one CPU-heavy run runs at a time. Datasets must be CSV and are limited to 250 MiB; The hash is calculated by chunks. An allowlist of authorized directories is missing: the size limit prevents exhaustion, but not path authorization.
+Pagination, export, events, history, experiments and laboratory runs were limited. Backtests and comparisons share an `asyncio.Lock`, so only one CPU-heavy run runs at a time. Datasets must be CSV and are limited to 250 MiB; the hash is calculated in chunks. An allowlist of authorized directories is missing: the size limit prevents exhaustion, but not path authorization.
 
-## 6. UI: la fortaleza diferencial
+## 6. UI: the differential strength
 
 The “UI never lies” rule applies consistently:
 
@@ -235,7 +235,7 @@ The “UI never lies” rule applies consistently:
 - The 200-row table says that there **may** be priors, not that there definitely are.
 - Breakdown by hour, day, week and month declares the session clock.
 - A backtest with an open position at the end says it.
-- A position or marker without a label is named by type; It does not disappear into an invisible hole.
+- A position or marker without a label is named by type; it does not disappear into an invisible hole.
 - A normal position closure is presented as “no new entries for now”, not as a risk alarm.
 
 React recommends that Effects that fetch cancel or ignore irrelevant results [14]. Ezur uses `cancelled/alive` flags and prevents an old response from overwriting a new one. The basic accessibility check on the eight advanced views found no unnamed buttons/links, duplicate IDs, unlabeled inputs, or horizontal overflow.
@@ -246,7 +246,7 @@ The debt is minor: there is a lack of automated WCAG contrast tests, visible foc
 
 ### 7.1 NautilusTrader
 
-NautilusTrader is stronger in execution: it shares strategy and algorithm between backtest/live, covers venue semantics, reconciliation, cache and execution states. Its documentation also recognizes limits: unbounded queues, monitoring is turned off by default, and the runner does not automatically limit the feed or stop trading when crossing a threshold [7][19]. Ezur is simpler, more transparent and honest in the UI; It does not have its state machine or adapters. It is a local research terminal, not a Nautilus replacement.
+NautilusTrader is stronger in execution: it shares strategy and algorithm between backtest/live, covers venue semantics, reconciliation, cache and execution states. Its documentation also recognizes limits: unbounded queues, monitoring is turned off by default, and the runner does not automatically limit the feed or stop trading when crossing a threshold [7][19]. Ezur is simpler, more transparent and honest in the UI; it does not have its state machine or adapters. It is a local research terminal, not a Nautilus replacement.
 
 ### 7.2 Freqtrade
 
@@ -256,13 +256,13 @@ Freqtrade is the closest trading peer: configurable strategies, persistence, sto
 
 Lean is a modular event-driven platform for backtesting and live across multiple markets, with local CLI and containers. Its README requires tests for contributions [18]. Ezur is narrower and easier to audit; its own engine needs a separate validator. Lean is not automatically “more realistic”: QuantConnect's default paper trading does not model slippage and does not preserve the state of the algorithm after restarts [9], just two risks that Ezur does address.
 
-### 7.4 Backtrader y vectorbt
+### 7.4 Backtrader and vectorbt
 
 Backtrader and vectorbt are mainly research layers. Backtrader documents market fills, limits, stops and stop-limits, gaps and slippage; Their live guide with Interactive Brokers recommends testing on paper before production [3][16]. VectorBT community consumes mostly historical arrays; cross-validation, stop ladders and portfolio optimization are PRO features [17]. Ezur integrates engine, API, ledger and terminal, but this integration does not guarantee correctness: the diversity of engines is still necessary [21].
 
 ### 7.5 Hummingbot
 
-Hummingbot is aimed at CLOB/AMM, market making and multi-bot remote control. Its documentation shows paper trading, dashboard/API/Telegram and a `make doctor`, but also warns that a previous version published port 8000 on all interfaces [20]. It's a different use case. Ezur should not imitate his breadth; It should retain its directional focus and validation discipline.
+Hummingbot is aimed at CLOB/AMM, market making and multi-bot remote control. Its documentation shows paper trading, dashboard/API/Telegram and a `make doctor`, but also warns that a previous version published port 8000 on all interfaces [20]. It is a different use case. Ezur should not imitate its breadth; it should retain its directional focus and validation discipline.
 
 ### 7.6 Comparative conclusion
 
@@ -294,15 +294,15 @@ The strategy roadmap should be: register all trials, seal holdout, execute walk-
 - [ ] Chronological walk-forward with purge/seizure and bootstrap of blocks for drawdown/exposure.
 - [ ] Metrics and traces: tick latency, snapshots per second, WS queue depth, code rejections and failed backups.
 
-### P2 — mantenimiento
+### P2 — maintenance
 
-- [ ] CI con Python 3.14 y frontend; fijar dependencias/lockfile.
+- [ ] CI with Python 3.14 and frontend; pin dependencies/lockfile.
 - [ ] Tick size per instrument in multi-symbol simulated feeds.
 - [ ] Automatic retention and verification of backups; failure alerts.
-- [ ] Pruebas WCAG de contraste, foco y overlays.
-- [ ] Runbook de incidente y ensayo de kill switch/restore.
+- [ ] WCAG tests for contrast, focus and overlays.
+- [ ] Incident runbook and kill switch/restore drill.
 
-## 10. Preguntas abiertas y caveats
+## 10. Open questions and caveats
 
 1. **Who authorized the external quarantine of #3/#5?** It was not touched during this pass. The previous backup allows you to investigate it without modifying the current book.
 2. **Which adapter live would be used?** Without a response, the system should remain paper-only.
@@ -316,9 +316,9 @@ The strategy roadmap should be: register all trials, seal holdout, execute walk-
 
 There are three different questions behind any trading system and Ezur must answer them separately. The first is **does the code calculate what it says?** The second is **can it operate and recover without intervention?** The third is **does the strategy produce a net out-of-sample advantage?** A high score on the first does not answer the second, and neither answers the third. The 8.4/10 rating corresponds to the first with support from the second; the 2.5/10 of live and the 3.0/10 of edge prevent them from being confused.
 
-The ladder of evidence must be climbed in order. Unit tests test local rules; Integration tests test the contract between engine, store and API; the backtest tests behavior on historical data; an independent validator proves that the semantics of fills and costs are not a shared error; the paper with live data tests operation and persistence; A limited live pilot tests acknowledgements, latency, partials and reconciliation. Ezur has made good progress in the first three steps and has a foundation for the fourth, but he should not skip the last ones.
+The ladder of evidence must be climbed in order. Unit tests test local rules; Integration tests test the contract between engine, store and API; the backtest tests behavior on historical data; an independent validator proves that the semantics of fills and costs are not a shared error; the paper with live data tests operation and persistence; A limited live pilot tests acknowledgements, latency, partials and reconciliation. Ezur has made good progress in the first three steps and has a foundation for the fourth, but it should not skip the last ones.
 
-Parity between backtest and paper is useful, but limited. If both use the same `ExecutionEngine`, a gap error appears identical in both and parity celebrates it. That's why the independent validator is not an academic luxury: it is the only way to detect semantic errors that live in the core. Fixtures should be small, readable and with expected results written before executing. A different engine doesn't have to be a complete platform; can be an event-driven reference for twenty canonical cases.
+Parity between backtest and paper is useful, but limited. If both use the same `ExecutionEngine`, a gap error appears identical in both and parity celebrates it. That's why the independent validator is not an academic luxury: it is the only way to detect semantic errors that live in the core. Fixtures should be small, readable and with expected results written before executing. A different engine does not have to be a complete platform; it can be an event-driven reference for twenty canonical cases.
 
 Recovery should also be measured, not presumed. A backup exists, but if no one has restored it, its RTO or coverage is not known. The manual drilling of this pass is a good sign: the restored base opens, passes `integrity_check` and preserves operations and P&L. It remains to be converted into an automatic test and hash verification, failure and retention alerts added. A copy that is not restored is a file, not a recovery strategy.
 
@@ -351,10 +351,10 @@ The sample includes commercial crypto bots, open source projects, retail platfor
 | MultiCharts | Retail platform | Only their use of the TradeStation API was verified [40] | Official documentation 403; rest **Unverified** [43] | Cannot be qualified with sufficient evidence |
 | OctoBot | Python self-hosted | 15+ CCXT exchanges, grid/DCA/AI/TradingView, backtest on manual, paper and live instances [44] | Version 3.0 beta is WIP; very complex mechanisms may not fit | OctoBot wins in exchanges and visual UI; Ezur in gates and decision audit |
 | Jesse | Python/Rust, dashboard | Multi-symbol/timeframe, optimization, Monte Carlo, significance, `risk_to_qty` and many live paths [45] | Several premium exchanges, no backtest on some routes and Alpaca beta | Jesse is the closest technical peer; Ezur wins in UI honesty, Jesse in breadth live |
-| Superalgos | Visual Node/browser | Data mining, backtesting, paper/live, multi-servidor y nodos de stop [46] | Curva de aprendizaje alta; release 1.6.1 de 2024 pese a actividad reciente | Superalgos gana en flexibilidad visual; Ezur en simplicidad y foco |
-| Gekko | Node.js legacy | Strategy, paper/live and backtest plugins with fees/slippage [47] | Archived and not maintained since 2020 | He is not a production candidate in 2026 |
-| Zenbot | Node.js/MongoDB legacy | Simulation, paper/live and configurable stops [48] | Archived from 2022; README requires supervision and does not stop excessive losses | He is not a production candidate in 2026 |
-| Tribeca | TypeScript market making | Backtester, API, web and quoting/position controls [49] | Master of 2018, stack Node 7.8 and ALL; unconfirmed maintenance | Does not compete with the Ezur directional focus |
+| Superalgos | Visual Node/browser | Data mining, backtesting, paper/live, multi-server and stop nodes [46] | High learning curve; release 1.6.1 from 2024 despite recent activity | Superalgos wins in visual flexibility; Ezur in simplicity and focus |
+| Gekko | Node.js legacy | Strategy, paper/live and backtest plugins with fees/slippage [47] | Archived and not maintained since 2020 | It is not a production candidate in 2026 |
+| Zenbot | Node.js/MongoDB legacy | Simulation, paper/live and configurable stops [48] | Archived from 2022; README requires supervision and does not stop excessive losses | It is not a production candidate in 2026 |
+| Tribeca | TypeScript market making | Backtester, API, web and quoting/position controls [49] | Master from 2018, Node 7.8 stack and old components; maintenance unconfirmed | Does not compete with the Ezur directional focus |
 | 3Commas | Crypto SaaS | DCA with safety orders, TP/SL/trailing and optimizer; Stop can maintain or close positions [50] | Backtest limited to 30 days; semantics of halt distinct from flatten | 3Commas wins in ease/exchanges; Ezur in deep validation |
 | Cryptohopper | Crypto SaaS | Paper with real data and simulated backgrounds [51] | The recovered page does not set backtest, risk or kill switch | Cryptohopper wins in cloud product; Ezur in local transparency |
 | Gunbot | Local engine + browser | Backtest spot/futures with trades, drawdown, fees, exposure and ledger [52] | Does not reproduce latency, outages, future liquidity or slippage | Gunbot wins in markets; Ezur on declaring model limits |
@@ -368,7 +368,7 @@ The sample includes commercial crypto bots, open source projects, retail platfor
 | Alertatron | Execution of alerts | Many exchanges, Testnet, logs/PnL, stops and sizing [60] | History limited to 7/30/45 days; latency “<1 s” is vendor claim | Alertatron wins in connectivity; Ezur in research and provenance |
 | TradingView Webhooks | Alert Transport | POST with delivery status and registration [61] | It does not execute orders or backtest; 3 s timeout and may fail | TradingView is an input layer, not a full bot |
 
-### 13.1 Patrones que aparecen en la muestra
+### 13.1 Patterns in the sample
 
 **Crypto trading bots optimize breadth and ease.** 3Commas, Cryptohopper, Gunbot, HaasOnline, ProfitTrader and Autoview cover many exchanges and paper/live flows, but the reviewed documentation does not confirm an equivalent sealed holdout, walk-forward, Monte Carlo and promotion framework. This does not prove that it does not exist; it does prove that it cannot be assumed.
 
@@ -408,7 +408,7 @@ The recommendation remains not to imitate the feature count. The next gap that s
 18. QuantConnect. *Lean README*. https://github.com/QuantConnect/Lean#readme — Tier 1.
 19. NautilusTrader. *Live Trading*. https://nautilustrader.io/docs/latest/concepts/live/ — Tier 1.
 20. Hummingbot Foundation. *Documentation*. https://hummingbot.org/docs/ — Tier 1.
-21. Yin, Don; Miki, Takeshi; Lesnichenko, Vladislav; Gural, Vasyl. *Implementation Risk in Portfolio Backtesting*. arXiv:2603.20319, 2026. https://arxiv.org/html/2603.20319v1 — Tier 2, preprint no verificado.
+21. Yin, Don; Miki, Takeshi; Lesnichenko, Vladislav; Gural, Vasyl. *Implementation Risk in Portfolio Backtesting*. arXiv:2603.20319, 2026. https://arxiv.org/html/2603.20319v1 — Tier 2, unverified preprint.
 22. Hudson & Thames. *Chapter 7: Cross-Validation in Finance*. https://github.com/hudson-and-thames/example-notebooks/blob/main/Cross_validation/Chapter7_Cross_Validation.ipynb — Tier 2.
 23. Arnott, Rob; Harvey, Campbell; Markowitz, Harry. *A Backtesting Protocol in the Era of Machine Learning*. 2019. https://people.duke.edu/~charvey/Research/Published_Papers/P138_A_backtesting_protocol.pdf — Tier 1.
 24. Politis, Dimitris N.; Romano, Joseph P. *The Stationary Bootstrap*. 1994. https://users.ssc.wisc.edu/~bhansen/718/Politis%20Romano.pdf — Tier 1.
@@ -462,20 +462,20 @@ The recommendation remains not to imitate the feature count. The next gap that s
 72. QuantConnect Lean. *SymbolProperties.cs* and *BinanceBrokerageModel.cs*. https://raw.githubusercontent.com/QuantConnect/Lean/master/Common/Securities/SymbolProperties.cs ; https://raw.githubusercontent.com/QuantConnect/Lean/master/Common/Brokerages/BinanceBrokerageModel.cs — Tier 1, official source.
 73. QuantConnect Lean. *Key Concepts* and *OrderSizing.cs*. https://www.quantconnect.com/docs/v2/writing-algorithms/trading-and-orders/key-concepts ; https://raw.githubusercontent.com/QuantConnect/Lean/master/Common/Orders/OrderSizing.cs — Tier 1, official docs/source.
 
-## Extractos de fuentes
+## Source excerpts
 
 1. **Deflated Sharpe Ratio.** Adjusts significance by number and dispersion of trials, sample length, skewness and kurtosis. It does not repair leakage, bad data or unrealistic execution.
 2. **Probability of Backtest Overfitting.** CSCV estimates the probability that the in-sample winner falls below the out-of-sample median. It does not evaluate the correctness of the backtest nor does it replace a well-sealed holdout.
-3. **Backtrader slippage.** Distinguish market, limit, stop and stop-limit; The default slippage parameters can be zero and not all models change with the same configuration.
+3. **Backtrader slippage.** Distinguishes market, limit, stop and stop-limit; the default slippage parameters can be zero and not all models change with the same configuration.
 4. **SciPy bootstrap.** Provides percentual, basic and BCa intervals and RNG control. Coverage assumes random samples; it does not automatically preserve serial dependency.
 5. **Walk-forward preprint.** Use strict information, 34 quarters, next-open, costs, intervals and permutations. With 140 operations and p=0.34, it reports a non-significant result.
-6. **OKX API.** HMAC-SHA256 signatures, 30 second timestamp, limits per endpoint/user/instrument. `clOrdId` has uniqueness between slopes; cancel accepted is not terminal.
+6. **OKX API.** HMAC-SHA256 signatures, 30 second timestamp, limits per endpoint/user/instrument. `clOrdId` is unique only among pending orders; an accepted cancel is not terminal.
 7. **Nautilus execution.** Risk state machine, persistent unknown results, reconciliation and deduplication by `trade_id`.
 8. **FINRA 15-09.** Independent validation, segregated testing, limited pilots, monitoring, reconciliation and rapid deactivation.
-9. **QuantConnect paper.** Immediate and complete market orders, without slippage by default; Restarts do not preserve algorithm state.
+9. **QuantConnect paper.** Immediate and complete market orders, without slippage by default; restarts do not preserve algorithm state.
 10. **SQLite WAL.** WAL is persistent state and must accompany the database when copying it. `synchronous=FULL` and `NORMAL` have different guarantees against loss of power.
 11. **OpenTelemetry logs.** Structured logs with typed fields and automatic correlation with traces. It does not define retention or immutability.
-12. **Google SRE incidents.** Separate roles, living document and evidence preservation; practice through drills.
+12. **Google SRE incidents.** Separate roles, living document and evidence preservation; practice with drills.
 13. **OWASP ASVS.** Versioned requirements to design, develop and test applications and services.
 14. **React Effects.** The cleanup should abort or ignore fetch results that are no longer relevant.
 15. **Freqtrade basics.** Callbacks live approximately every five seconds versus backtest candle by candle; may cause differences.
@@ -492,7 +492,7 @@ The recommendation remains not to imitate the feature count. The next gap that s
 26. **SQLite backup.** Consistent online copy with short locks; Concurrent writes can restart the copy.
 27. **TrustedHostMiddleware.** Validates Host and returns 400; it is not authentication, CSRF or Origin validation.
 28. **NIST SP 800-92.** Append-only access when possible, files protected with digests and active log tests.
-29. **Binance spot API.** `newClientOrderId` is unique among open orders; It is not permanent historical idempotence and allows querying/cancelling by IDs.
+29. **Binance spot API.** `newClientOrderId` is unique among open orders; it is not permanent historical idempotence and allows querying/cancelling by IDs.
 30. **SEC market-access controls.** The controls apply to all orders, including computer-generated ones, and must block erroneous parameters before routing. It does not replace pre-trade blocking for subsequent cancellation.
 31. **EBS halt semantics.** During a halt, Day Orders are cancelled, matching rejects new orders and cancellations are still allowed. The semantics depend on the venue.
 32. **Binance local order book.** Buffer + REST snapshot + continuity `pu`/`u`; a sequence break forces a restart. The connection has ping/pong and a useful life of 24 hours.
@@ -501,18 +501,18 @@ The recommendation remains not to imitate the feature count. The next gap that s
 35. **Blueshift.** Python event-driven engine with backtest/live API, pipelines, orders and risk. Excludes HFT and warns about rogue code, corrupted feeds and connectivity.
 36. **Alpaca paper.** Same API as live, IEX data and random partials. It does not model impact, latency, queue, borrow or various fees; does not validate size against liquidity.
 37. **IBKR API.** REST/WebSocket, FIX and TWS API; 175 markets, advanced orders and drop copy. The page does not document a built-in backtester or configurable risk controls.
-38. **IBKR paper.** Top-of-book, sin deep book; VWAP/Auction/RFQ/Pegged no soportados y stops complejos se comportan distinto.
+38. **IBKR paper.** Top-of-book, no deep book; VWAP/Auction/RFQ/Pegged not supported and complex stops behave differently.
 39. **NinjaTrader.** Strategy Builder generates NinjaScript with inputs, outputs, stops, targets and filters; backtest, optimization and simulated forward. Warns overfitting and sim/live differences.
 40. **TradeStation.** EasyLanguage, backtesting, sandbox and multi-asset API for stocks, options and futures. Onboarding and latency/failures are documented risks.
-41. **MetaTrader 5.** Tester with real/generated ticks, delay, requotes, margins, forward and Journal; The trade-request history is documented in the visual tester's Toolbox. Limitations on pending orders and pip margin.
+41. **MetaTrader 5.** Tester with real/generated ticks, delay, requotes, margins, forward and Journal; the trade-request history is documented in the visual tester's Toolbox. Limitations on pending orders and pip margin.
 42. **cTrader.** cBots C#/Python, local/cloud execution, FX/CFD, OpenAPI and FIX. The guide confirms backtest/optimization, but does not detail audit/risk.
 43. **MultiCharts.** Only integration with TradeStation API was verified; the documentation itself returned 403.
 44. **OctoBot.** Python self-hosted, 15+ CCXT exchanges, visual/AI/TradingView strategies, paper and live; Integrated backtest is available in manual instances. Beta 3.0 is WIP.
 45. **Jesse.** Python/Rust, dashboard, multi-timeframe, optimization, Monte Carlo, significance and `risk_to_qty`; `risk_per_capital` uses whole percentages. Several features/exchanges are premium or beta.
-46. ​​**Superalgos.** Node/browser visual platform with data mining, backtest, paper/live, multi-server and stops. High learning curve and old stable release.
+46. **Superalgos.** Node/browser visual platform with data mining, backtest, paper/live, multi-server and stops. High learning curve and old stable release.
 47. **Gekko.** Backtest/paper/live with plugins and fees/slippage; the original repository is archived and unmaintained as of 2020, although maintained forks may exist.
 48. **Zenbot.** Simulation/paper/live and stops; archived since 2022 and the README requires supervision.
-49. **Tribeca.** Market making TypeScript con backtester, API y controles de quoting; master de 2018 y stack antiguo.
+49. **Tribeca.** TypeScript market making with backtester, API and quoting controls; master from 2018 and old stack.
 50. **3Commas.** DCA with safety orders, TP/SL/trailing, position limit and 30-day optimizer. Stop can maintain or close positions.
 51. **Cryptohopper paper.** Real data with simulated funds; one paper account and bots per exchange. The page does not set backtest/risk/kill switch.
 52. **Gunbot.** Backtest spot/futures with ledger, drawdown, fees and exposure. It does not reproduce latency, outages, future liquidity or slippage.
@@ -525,8 +525,8 @@ The recommendation remains not to imitate the feature count. The next gap that s
 59. **Capitalize.** Scenarios in natural language with backtest, simulation, sizing and stops. The execution depends on the broker; Fidelity is just signs.
 60. **Alertatron.** Run alerts on many exchanges with Testnet, stops, sizing and logs. Trading history is limited to 7/30/45 days per plan; alerts and charts have different retention. Latency is the vendor's claim.
 61. **TradingView webhooks.** POST transport of alerts with delivery status. It does not execute orders or backtest; 3 s timeout and possible failures.
-62. **OKX WebSocket.** If there is no data for 30 seconds, send ping; if there is no pong, error or reconnection. It's transportation liveness, not a threshold of sailing freshness.
-63. **Binance WebSocket.** Ping every 20 seconds, disconnection after one minute without pong; ticker/kline have documented cadences. A `U` jump requires dropping the local workbook and resynchronizing.
+62. **OKX WebSocket.** If there is no data for 30 seconds, send ping; if there is no pong, error or reconnection. It is transport liveness, not a candle freshness threshold.
+63. **Binance WebSocket.** Ping every 20 seconds, disconnection after one minute without pong; ticker/kline have documented cadences. A `U` jump requires dropping the local order book and resynchronizing.
 64. **Nautilus actors.** Independent market callback timers and alerts. `CONNECTED` indicates transport, not authentication, subscription replay, or adapter ready.
 65. **Freqtrade Telegram.** `/pause`/`stopentry` blocks new entries while managing open trades; cancel and `forceexit` are separate actions. The pause does not persist after restart.
 66. **Binance enums.** IOC tries to fill before expiration; FOK expires if it cannot be filled completely. They are execution rules, not signal validity.
@@ -535,4 +535,4 @@ The recommendation remains not to imitate the feature count. The next gap that s
 69. **OKX instruments.** `tickSz` is the minimum price increase; `lotSz` the quantity increase and `minSz` the minimum size. Options/events can use tick bands.
 70. **Binance filters.** `PRICE_FILTER` requires multiples of `tickSize`; `LOT_SIZE` requires multiples of `stepSize`; `MARKET_LOT_SIZE` defines separate rules for market.
 71. **Nautilus instruments.** `price_precision`/`size_precision` are maximum decimals; `price_increment`/`size_increment` are minimum steps. The RiskEngine does not automatically round or validate increments.
-72. **Lean SymbolProperties.** Tick, lot and order minimum live by symbol/market/type; The brokerage model validates a minimum of notional.
+72. **Lean SymbolProperties.** Tick, lot and order minimums depend on symbol/market/type; the brokerage model validates a minimum notional.

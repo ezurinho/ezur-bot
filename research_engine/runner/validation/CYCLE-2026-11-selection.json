@@ -339,7 +339,7 @@
       "4h_24_N48": 4,
       "1d_40_N20": 3
     },
-    "method": "CPCV (Lopez de Prado 2018), 10 bloques, 2 de test, purga 1"
+    "method": "CPCV (Lopez de Prado 2018), 10 blocks, 2 test, purge 1"
   },
   "psr": {
     "psr": 0.9681,

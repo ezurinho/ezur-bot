@@ -1,10 +1,10 @@
 {
   "id": "BTC-TREND-1H-DONCHIAN-20",
-  "name": "Donchian canal de 20 velas de 1 h",
+  "name": "20-candle Donchian channel at 1 h",
   "version": "1.0.0",
   "label": "1h_20_3_t3",
   "family": "trend",
-  "hypothesis": "La tendencia de BTC spot en 1 h conserva ventaja neta porque reduce la rotación 4x frente a 15 m. Entrada long-only en ruptura de canal con filtro SMA200, stop y trailing de ATR.",
+  "hypothesis": "BTC spot trend at 1 h keeps a net edge because it cuts turnover 4x versus 15 m. Long-only channel breakout entry with SMA200 filter, stop and ATR trailing stop.",
   "instrument": "BTCUSDT_SPOT",
   "timeframe_signal": "1h",
   "timeframe_context": null,
@@ -21,14 +21,14 @@
   },
   "entry": {
     "rule": "donchian_trend",
-    "long": "cierre > maximo de las 20 velas anteriores y cierre > SMA(200)",
+    "long": "close > max of the previous 20 candles and close > SMA(200)",
     "cooldown_bars": 0
   },
   "exit": {
     "stop": "3 * ATR(14)[t]",
     "target": "100.0 * R",
     "time_stop_bars": 1000000,
-    "trailing": "max(alto desde entrada) - 3 * ATR(14)"
+    "trailing": "max(high since entry) - 3 * ATR(14)"
   },
   "params": {
     "N": 20,
@@ -80,8 +80,8 @@
     "capacity_usd": 250000
   },
   "failure_modes": [
-    "la friccion de 1 h se come la prima de tendencia",
-    "el trailing de 3 ATR devuelve el beneficio en cada rango",
-    "el filtro SMA200 llega tarde y compra techos"
+    "1 h friction eats the trend premium",
+    "the 3 ATR trailing stop gives back the profit in every range",
+    "the SMA200 filter arrives late and buys tops"
   ]
 }

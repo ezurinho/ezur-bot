@@ -543,8 +543,8 @@
       "equity": 25107.61
     }
   ],
-  "note": "Curva de operaciones cerradas; la posición abierta el 2025-12-22 no está marcada a mercado.",
-  "source": "reconstruida con profiles/okx/config.json en f486c80; config c23982ad28bff55e; artefacto 6a599496fbf3a324",
+  "note": "Closed-trade curve; the position open on 2025-12-22 is not marked to market.",
+  "source": "rebuilt with profiles/okx/config.json at f486c80; config c23982ad28bff55e; artifact 6a599496fbf3a324",
   "metrics": {
     "trades": 132,
     "pnl_net": 107.61109663617617,

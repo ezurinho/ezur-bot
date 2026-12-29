@@ -3,7 +3,7 @@
 Everything a strategy can say lives in `server/strategy/`. The engine, the
 snapshot, API and interface don't care about your module: they solve it for `id`.
 
-## Contrato
+## Contract
 
 ```python
 class BaseStrategy(Protocol):
@@ -21,10 +21,10 @@ Three obligations and no freedom over the format:
 | Return | Rule |
 |---|---|
 | `Warmup.bars` | minimum number of candles per symbol; `"*"` = all configured |
-| `StrategyOutput.phases` | 0..n phases with `status` of the enum closed |
+| `StrategyOutput.phases` | 0..n phases with `status` from the closed enum |
 | `StrategyOutput.metrics` | dictionary key → `Metric` with `format` and `tone` of the enum |
 | `StrategyOutput.signal` | `None` or a signal with mandatory `stop_price` |
-| `StrategyOutput.zones` / `markers` | opcionales, `kind` del enum cerrado |
+| `StrategyOutput.zones` / `markers` | optional, `kind` from the closed enum |
 
 If a value does not fit into an enum, do not emit it: the snapshot rejects the message and
 breaks the WebSocket. There is no free text in the visual part.
@@ -45,7 +45,7 @@ class MyParams(BaseModel):
 
 class MyStrategy(BaseStrategy):
     id = "my_strategy"
-    name = "Mi estrategia"
+    name = "My strategy"
     version = "0.1.0"
     params_model = MyParams
 
@@ -60,14 +60,14 @@ class MyStrategy(BaseStrategy):
         if len(bars) < self.params.period + 1:
             return StrategyOutput(
                 state="warmup",
-                state_label="Calentando",
-                phases=[Phase(key="warmup", label="Calentamiento", status="active")],
+                state_label="Warming up",
+                phases=[Phase(key="warmup", label="Warmup", status="active")],
             )
         last = bars[-1]
-        phases = [Phase(key="scan", label="Escaneo", status="done", ts=last.t)]
-        metrics = {"close": Metric(label="Cierre", value=last.c, format="price")}
+        phases = [Phase(key="scan", label="Scanning", status="done", ts=last.t)]
+        metrics = {"close": Metric(label="Close", value=last.c, format="price")}
         return StrategyOutput(
-            state="scanning", state_label="Buscando", phases=phases, metrics=metrics
+            state="scanning", state_label="Searching", phases=phases, metrics=metrics
         )
 ```
 
@@ -86,24 +86,24 @@ Nothing else. `GET /api/strategy/schema` lists it, the settings tab
 shows its schematic, `PUT /api/config` hot swaps it and the graph draws
 your zones and markers without touching the frontend.
 
-## Reglas que el revisor va a comprobar
+## Rules the reviewer will check
 
 1. **Determinism**: same input, same output. Without `random`, without `now()`.
-   El tiempo viene en `md.clock`.
-2. **No hidden state between sessions**: If you save something, clear it when it changes
+   Time comes in `md.clock`.
+2. **No hidden state between sessions**: if you save something, clear it when it changes
    `md.session.id`.
 3. **No short data exceptions**: Check `len(bars)` before indexing.
 4. **Validated parameters**: `params_model` with `extra="forbid"` and `ge/le` ranges.
 5. **No infrastructure imports**: no `db`, `engine`, `api`. The plugin
-   no sabe que existe SQLite.
-6. **Assumed costs**: the commission and slippage are applied by the execution; not them
-   discounts within the signal.
+   does not know that SQLite exists.
+6. **Assumed costs**: the commission and slippage are applied by the execution; do not
+   discount them inside the signal.
 7. **Mandatory and positive stop**: a stop on the other side of the price is a signal
    invalid and rejected.
-8. **Maximum one signal per bar**, and one position at a time: the motor ignores
+8. **Maximum one signal per bar**, and one position at a time: the engine ignores
    signals while there is a pending position or order.
 
-## Probar
+## Testing
 
 ```bash
 # plugin units: signs on hand-built bars

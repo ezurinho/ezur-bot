@@ -62,7 +62,7 @@ Most of the OOS has no complete funding history. The conservative model charges 
 
 ## Kill criteria
 
-| Criterio | Estado | Detalle |
+| Criterion | Status | Detail |
 |---|---|---|
 | Minimum closed trades | pass | 206 of 40 |
 | OOS days | pass | 504 of 60 |

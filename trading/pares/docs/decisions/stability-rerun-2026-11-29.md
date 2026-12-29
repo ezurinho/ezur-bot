@@ -18,10 +18,10 @@ each IS window and the 3/5/8 sensitivity grid. The JSON from the previous run wa
 intact in `data/reports/stability_okx_perp_2023-01-01_41w.json`; the new one lives in
 the suffix `_universe.json`.
 
-## Resultado
+## Result
 
 41 windows, 23 declared, effective union of 21 symbols and first window of
-13. 13. Of 210 union combinations, 202 made it to the test family and 8 did not.
+13. Of 210 union combinations, 202 made it to the test family and 8 did not.
 54 different pairs passed; **none in ≥30%** of the 41 windows. The maximum is DOT–ARB,
 4/41 (9.8%) and 4/18 (22.2%) of the windows in which it was tested. SOL–ADA 1/41,
 AVAX–DOT 1/41, NEAR–UNI 0/41 and ETH–XRP 0/41. There were 29/41 windows without any
@@ -43,10 +43,10 @@ There is a known discrepancy in D4: the text says that `fraction` uses the denom
 `tested`, but the pre-universe JSON defines it over 41 windows. The closed
 pre-registration is not edited to correct it after seeing results. If the autopsy is
 archived, you must use the literal fields `windows`, `tested`, and `fraction`, or open a
-v2 with the corrected definition; The new study reports both fractions so that the
+v2 with the corrected definition; the new study reports both fractions so that the
 conclusion does not depend on that ambiguity.
 
-## Reproducibilidad
+## Reproducibility
 
 The new JSON stores `meta.evidence.run_id`, code, configuration and data hashes, and an
 entry in `docs/evidence/runs.jsonl`. The Markdown repeats the command and provenance.

@@ -355,7 +355,7 @@ a real sample exists, on the complete 10 M sample. It is not recalibrated on
 real sample, G6-E can only produce a conservative lower bound and does not
 authorize capital.
 
-### 4.4 Metrics that are published
+### 4.4 Published metrics
 
 - Fill rate by offset and by size.
 - Visible queue ahead and time until fill.

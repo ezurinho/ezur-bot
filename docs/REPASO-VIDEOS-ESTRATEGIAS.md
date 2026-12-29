@@ -5,13 +5,13 @@
 > worth turning it into a measurable hypothesis. None of the six strategies
 > has been tested in this repo; verdicts are on video evidence.
 >
-> **Fecha:** 2026-11-25.
+> **Date:** 2026-11-25.
 >
-> **Fuente:** transcripciones locales en `data/tmp_transcripts/<id>.wrapped.txt`
+> **Source:** local transcripts in `data/tmp_transcripts/<id>.wrapped.txt`
 > (ignored by git) and public YouTube metadata when they were
-> available. Two IDs did not return title in oEmbed; They are identified by ID.
+> available. Two IDs did not return a title in oEmbed; they are identified by ID.
 > Four of the six IDs share the same on-chain arbitration mechanism and are
-> review separately because the order is for six videos.
+> reviewed separately because the order is for six videos.
 
 ## How to use this document
 
@@ -23,11 +23,11 @@ Before writing a strategy, opening the lab, or copying a rule:
 3. If the first four pass but the last three fail, it remains as
    **hypothesis for research**, never as a candidate for a paper.
 4. Only if all seven have an answer does it become a spec and the
-   repo doors (`docs/PROTOCOLO_BACKTEST.md` and `docs/MEDICIONES.md`).
-5. En este repo, “probar” significa **paper trading**. `live_enabled` sigue en
-   `false`; no idea of ​​a video changes that.
+   repo gates (`docs/PROTOCOLO_BACKTEST.md` and `docs/MEDICIONES.md`).
+5. In this repo, “test” means **paper trading**. `live_enabled` stays
+   `false`; no video idea changes that.
 
-## El checklist de 7 preguntas
+## The 7-question checklist
 
 | # | Question | Minimum evidence to require | If the answer is no |
 |---|---|---|---|
@@ -41,7 +41,7 @@ Before writing a strategy, opening the lab, or copying a rule:
 
 ### Decision rule
 
-- **1–4 fallan:** descartar. No gastar tiempo en backtest.
+- **1–4 fail:** discard. Do not spend time on a backtest.
 - **1–4 pass, 5–7 fail:** save as hypothesis; measure before you believe.
 - **The seven pass:** write the spec and apply the repo gates.
 - **None of the six meets the seven.** The only one that leaves a hypothesis
@@ -83,60 +83,60 @@ Before writing a strategy, opening the lab, or copying a rule:
 `5i5lkg1vhlE`, `a2fCgb0wJag`, `atW53M8223I` and `rN7pXgjnam0` teach the same
 mechanism with different language, channel and minimum quantity:
 
-- Se observa el mempool de un DEX.
+- The mempool of a DEX is watched.
 - When a large pending purchase is detected, another transaction with more gas is sent
-  para adelantarse.
+  to get ahead.
 - It is then sold and the price difference is captured.
 
 **What they show:** a deployed contract, a connected wallet, the bot in the
 cloud for 24 hours and a balance upon return. In some versions the
-withdrawal; None of them show an income statement with commissions, gas,
-operaciones fallidas, drawdown o benchmark.
+withdrawal; none of them show an income statement with commissions, gas,
+failed trades, drawdown or benchmark.
 
-**What is missing:** there is no series of operations, nor comparison with a period
-above, nor competition analysis. The mechanism is a gas stroke and
-latency against other bots; The fact that the video calls it “arbitration” does not make it
-a stable advantage for a retailer. Furthermore, the contract is not audited in the
+**What is missing:** there is no series of trades, nor comparison with a period
+earlier, nor competition analysis. The mechanism is a gas and latency race
+against other bots; the fact that the video calls it “arbitrage” does not make it
+a stable advantage for a retail trader. Furthermore, the contract is not audited in the
 video, the wallet signs permissions and the money remains in the contract.
 
 **Verdict: DISCARD all four.** Not a strategy for this engine:
 requires mempool data, on-chain execution, and an audited contract; Nothing of the sort
 It's in repo. The only transferable learning is that the execution and
-costes importan, no que el bot gane.
+costs matter, not whether the bot wins.
 
-### Minara: marketplace de estrategias
+### Minara: strategy marketplace
 
 `qklXQosyZKI` does not teach its own bot: it teaches **Minara**, a platform with
 marketplace, “strategy studio”, backtests and execution. The figures that appear
 These are statements from the video, not independent measurements:
 
 - strategies with window returns of 5,700, 750 and 570 (the video does not clarify
-  the unity of the first two);
+  the unit of the first two);
 - an outstanding strategy with 5,500% total, 105% annual and 79% alpha;
 - the best with almost 26,000 operations;
-- the author himself acknowledges that the strategy has only been out of print for **three months**
-  sample and that there is not enough data to judge it;
+- the author himself acknowledges that the strategy has only been out of sample for **three months**
+  and that there is not enough data to judge it;
 - the author declares a collaboration/partnership with the platform.
 
 **What is missing:** the universe of strategies that were tested before teaching
-those three, the details of commissions and slippage, the independence of the backtest and
+  the details of commissions and slippage, the independence of the backtest and
 a sufficient OOS sample. A marketplace that orders by return is a
 survivorship bias factory.
 
 **Verdict: OBSERVE.** The platform can be used for research, but it is not
-neither a strategy nor a validation. The only thing that deserves to go to repo is the
-hypothesis that the author tests in passing: **buy the breakout of the 20 high
-days and exit under the 10-day minimum, long-only, without leverage**. That is
-You can measure here with daily data, costs, OOS cut and selection gates;
-The result of the video is not copied nor is its marketplace executed.
+  neither a strategy nor a validation. The only thing worth bringing to the repo is the
+  hypothesis that the author tests in passing: **buy the breakout of the 20-day high
+  and exit below the 10-day low, long-only, without leverage**. That
+  can be measured here with daily data, costs, OOS cut and selection gates;
+  the video result is not copied and its marketplace is not executed.
 
-### Opciones binarias: 500 → 2.922 en 14 minutos
+### Binary options: 500 → 2,922 in 14 minutes
 
 `wYmr5mKeUGo` teaches Pocket Option and “Tradeex AI” trading stocks (Tesla,
 Apple, Netflix, Boeing) on ​​a real account. The figures from the video itself:
 
-- 45 operaciones: 36 ganadas y 9 perdidas;
-- 80 % de acierto;
+- 45 trades: 36 winners and 9 losers;
+- 80% win rate;
 - average gain 105 and average loss 151;
 - the nine losses cost 1,356;
 - one stake was almost 40% of the initial balance;
@@ -144,9 +144,9 @@ Apple, Netflix, Boeing) on ​​a real account. The figures from the video itse
 - the method is explained on Telegram;
 - the author closes by saying that it can go “the other way around in the same way.”
 
-The arithmetic of the session adds up: `36 × 105 − 9 × 151 = 2.421`, which carries the
+The arithmetic of the session adds up: `36 × 105 − 9 × 151 = 2,421`, which carries the
 balance from 500 to 2,922. But the breakeven point with those payments is
-`151 / (105 + 151) ≈ 59 %` of success; 80% observed is a single session of
+`151 / (105 + 151) ≈ 59%` win rate; 80% observed is a single session of
 45 operations, with a stake that can liquidate the account in a streak. There is no
 OOS, no broker costs, no “real account” audit.
 
@@ -165,39 +165,39 @@ part of the problem, not a detail. The video says it at the end: it can go the o
 
 ## Quick tab before testing
 
-Copy this form and fill it out; If an answer is missing, the page is not opened.
-laboratorio.
+Copy this form and fill it out; if an answer is missing, the page is not opened in the
+  laboratory.
 
 ```text
-Estrategia:
+Strategy:
 Video/source:
 1. Mechanism and who pays:
 2. Why it still exists / capacity:
-3. Dataset, periodo, operaciones, OOS, benchmark:
+3. Dataset, period, trades, OOS, benchmark:
 4. Reproducible code/data/logs:
-5. Variantes probadas, PBO, DSR:
+5. Variants tested, PBO, DSR:
 6. Costs, liquidity, size, drawdown:
 7. Worst case, custody, regulation, incentives:
-Veredicto: DESCARTAR / OBSERVAR / RESEARCH / PAPER
+Verdict: DISCARD / OBSERVE / RESEARCH / PAPER
 ```
 
-## Annex: the doors of the repo
+## Annex: the gates of the repo
 
 A hypothesis that passes the checklist is not approved: it has to pass the same
-doors than any other configuration.
+gates than any other configuration.
 
-| Criterio | Umbral |
+| Criterion | Threshold |
 |---|---|
-| PF fuera de muestra | > 1 |
-| Operaciones fuera de muestra | ≥ 100 |
+| Out-of-sample PF | > 1 |
+| Out-of-sample trades | ≥ 100 |
 | Weighted cost per operation | < 0.25 R |
-| PF con coste duplicado | > 1 |
+| PF with doubled cost | > 1 |
 | Selection Cycle PBO | ≤ 0.2 |
 | Selection Cycle DSR | ≥ 0.95 |
 
 Furthermore, the development protocol requires minimum sample, drawdown, significance
 and concentration (`G4`, `G5`, `G6`, `G8`, `G11`). If an idea cannot measure these
-doors, it is not tested: it remains on the “interesting” list, which is not a
+gates, it is not tested: it remains on the “interesting” list, which is not a
 operational category.
 
-Referencias: `docs/PROTOCOLO_BACKTEST.md` y `docs/MEDICIONES.md`.
+References: `docs/PROTOCOLO_BACKTEST.md` and `docs/MEDICIONES.md`.

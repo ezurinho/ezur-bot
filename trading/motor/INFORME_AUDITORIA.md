@@ -52,7 +52,7 @@ Not everything is disposable. These parts are preserved in V4:
 The prompt assigns the AI ​​four incompatible tasks:
 
 ```
-investigar → generar → backtestear → evaluar
+research → generate → backtest → evaluate
 ```
 
 An LLM can write the specification of a strategy and reason about results. You **can't** calculate a Sharpe OOS, a PBO, or a Monte Carlo on 718,848 bars, and any prompt that asks you to do so gets one of three things: made-up numbers, numbers from another asset/period, or a negative. The instruction “if a piece of data is missing, declare `[DATA_UNAVAILABLE]`” doesn't fix anything: the model *doesn't know* what it's missing.
@@ -62,7 +62,7 @@ An LLM can write the specification of a strategy and reason about results. You *
 ```
 [AI]  strategy_spec.yml  ──►  [deterministic RUNNER]  ──►  result.json  ──►  [AI] audit
       (hypothesis, rules,          (backtest, CSCV,          (metrics,            (verdict with
-       params, costes,              DSR, bootstrap,           equity, trades,      evidencia citada
+       params, costs,               DSR, bootstrap,           equity, trades,      cited evidence
        data requirements)          WFA, stress)              hashes)              per field)
 ```
 
@@ -279,7 +279,7 @@ Sensitivity (same grid): with maker 2.07 bp/side, the net PF ranges from 0.72 to
 
 ### 5.2 Why: cost in R ∝ 1/stop distance
 
-|Settings|Medium Stop|Cost 10.14 bp in R|
+|Settings|Average Stop|Cost 10.14 bp in R|
 |---|---|---|
 |Trend 288 (ATR 1.5×)|0.403%|0.25R|
 |Momentum EMA 48/192|0.281%|0.36R|
@@ -290,7 +290,7 @@ A wider stop reduces the cost in R but also the frequency and size of the positi
 
 ### 5.3 High timeframes: the edge appears and the funding weighs
 
-Same motor, resampled data from the same 5m. Net PF = fees taker (10.14 bp) **+ real funding**.
+Same engine, resampled data from the same 5m. Net PF = fees taker (10.14 bp) **+ real funding**.
 
 |T.F.|Settings|Trades|gross PF|PF with fees| **PF with fees+funding**|sharpe|MDD|t-stat|
 |---|---|---|---|---|---|---|---|---|
@@ -363,15 +363,15 @@ Any 1–2% stops are executed well below the level in these episodes; The engine
 
 ```
 0. SPEC         → YAML validated against JSON Schema (typed params, no free text)
-1. DATOS        → descarga + checksum + chequeos de integridad + hash + cobertura
-2. COSTE        → coste_R = (2·fee + spread + impacto) / d_stop  +  funding_R
+1. DATA         → download + checksum + integrity checks + hash + coverage
+2. COST         → cost_R = (2·fee + spread + impact) / d_stop  +  funding_R
 3. BACKTEST     → 1 position, closed-bar, fill t+1, stop-first, gap at open
-4. SELECCIÓN    → CSCV/PBO with S=16 and a registry of ALL trials
+4. SELECTION    → CSCV/PBO with S=16 and a registry of ALL trials
 5. DEFLATION    → DSR with independent N (or N̂ by mean correlation) + HLZ haircut
 6. ROBUSTNESS   → ±10/20% perturbation (plateau), cost stress 1.5×/2× to break-even
 7. MONTE CARLO  → stationary bootstrap (blocks), 10,000 replicas, MDD and time underwater
 8. REGIME       → ex-ante segments with expanding quantiles (never over the whole history)
-9. WFA          → folds con ≥30 trades; si no se alcanza, el veredicto es INCONCLUSIVE
+9. WFA          → folds with ≥30 trades; if not reached, the verdict is INCONCLUSIVE
 10. BENCHMARK   → BTC B&H + alpha with CI; no benchmark means no verdict
 11. DRY-RUN     → 30-day smoke test + slippage distribution test + PF CI
 12. LIVE        → off by default, canary size, kill-switch, human decision
@@ -409,7 +409,7 @@ The **UNFINISHED** category is the most important novelty compared to V3: it all
 |Frequency|5m run|5m only if `cost_R` and rotation allow it; default 15m–4h for signal|
 |Power|«>100 trades»|Bootstrap CI + fold minimum + INCONCLUSIVE verdict|
 |Monte Carlo|IID on trades|Stationary bootstrap on P&L blocks|
-|sharpe|Undefined annualization|Diary, ×√365, with autocorrelation note (Lo 2002)|
+|sharpe|Undefined annualization|Daily, ×√365, with autocorrelation note (Lo 2002)|
 |Dry-run|30 days, 10% PF|Smoke test + distribution test + IC; human promotion|
 |Version|hash + timestamp|data hash, git SHA, spec hash, seed, environment|
 |Delivery|Free text|JSON Schema + render|
@@ -435,7 +435,7 @@ funding_R = side · Σ_{t_i ∈ (t_entry, t_exit]} f_i / d_stop
 
 ```
 f* = μ/σ² ;  f = c·f* ,  c ∈ (0,1]
-crecimiento ≈ c(2−c)·μ²/(2σ²) ;  volatilidad ≈ c·σ
+growth ≈ c(2−c)·μ²/(2σ²) ;  volatility ≈ c·σ
 ```
 
 **Sharpe and t-stat**
@@ -509,10 +509,10 @@ the fourth decimal. Everything else matches the digit.
 |Data integrity|declared in the seed|recalculated from file + `data_hash`|
 |t-stat OOS|did not exist (everything was in-sample)|calculated on the 20% reserved|
 |95%CI of PF OOS|only on the total|per section IS/OOS/reserve|
-|Stress 2×|Yeah|yes, plus **break-even cost** per bisection|
+|Stress 2×|yes|yes, plus **break-even cost** per bisection|
 |Plateau ±10%/±20%|No|yes, re-running the disturbed spec|
 |Alpha vs BTC with IC|No|yes, daily excess block bootstrap|
-|MDD vs budget|Yeah|Yeah|
+|MDD vs budget|yes|yes|
 |PBO/DSR/MinBTL/WFA|yes (at cycle level)|`null` + `missing_artifacts` → INCONCLUSIVE|
 
 The runner **does not** replace the cycle: PBO, DSR, MinBTL and WFA require the set of
@@ -522,9 +522,9 @@ verdict `APPROVED` remains impossible without them.
 ### Verification of the three specs
 
 ```
-BTC-TREND-1D  n=58     PF neto 1,683  CI95 [0,912; 2,685]  MDD −4,6%   break-even 269,5 pb RT
-BTC-TREND-4H  n=524    PF neto 1,055  CI95 [0,843; 1,276]  MDD −15,3%  break-even  17,7 pb RT
-BTC-MOM-5M    n=15102  PF neto 0,490  CI95 [0,472; 0,509]  MDD −100.0% without break-even
+BTC-TREND-1D  n=58     net PF 1.683  95% CI [0.912; 2.685]  MDD −4.6%   break-even 269.5 bp RT
+BTC-TREND-4H  n=524    net PF 1.055  95% CI [0.843; 1.276]  MDD −15.3%  break-even  17.7 bp RT
+BTC-MOM-5M    n=15102  net PF 0.490  95% CI [0.472; 0.509]  MDD −100.0% no break-even
 ```
 
 Economic reading of these three numbers: 4h and 5m die due to cost (break-even 17.7 bp vs.
@@ -548,17 +548,17 @@ same spec goes from `INCONCLUSIVE` to `REJECTED` with reason «null or negative 
 hold».
 - If the verdict sent by the runner (`runner_verdict`) differs from the recalculated one, the server
 responds with `conflict` and writes an event `audit` to the log. Nothing is corrected in silence.
-- Historical bullfights retain their verdict (append-only); the Runner view marks the
+- Historical runs retain their verdict (append-only); the Runner view marks the
 discrepancy on screen with the reason.
 
 ```
-registro: 201 verdict=REJECTED reason="alpha nulo o negativo frente a buy & hold" conflict=None
-          gates: 7 de registro + benchmark_alpha(-0,7284) + plateau(plano)
+record: 201 verdict=REJECTED reason="null or negative alpha vs buy & hold" conflict=None
+          gates: 7 from record + benchmark_alpha(-0.7284) + plateau(flat)
 ```
 
 ### E17. Four of the twelve gates could never be evaluated
 
-The runner left PBO, DSR, MinBTL and WFA in `null` and wrote down `missing_artifacts`. He was honest—not
+The runner left PBO, DSR, MinBTL and WFA in `null` and wrote down `missing_artifacts`. It was honest—no
 figures were invented—but it left the system in an alley: **no strategy could go beyond
 `INCONCLUSIVE`**, no matter how good it was, because three of those four gates are in
 `REJECT_ON_FAIL` and its absence was recorded as missing data forever.
@@ -631,7 +631,7 @@ With the corrected cut, a pattern appears that no aggregate metric showed:
 |5m EMA 12/48|0.27 / 0.55 / 0.78|0.30 / 0.47 / 0.82|
 
 The 4h is flat in volatility and **loses money in the lateral market** (PF 0.73 and 0.81) gaining it
-all in trend (1.83). His aggregate net PF of 1.055 is not a weak edge: it's a real edge
+all in trend (1.83). Its aggregate net PF of 1.055 is not a weak edge: it's a real edge
 offset by two regimes in which the rule should not operate. The 5m, on the other hand, loses in
 all sections: there is no regime that saves it, only cost.
 
@@ -716,9 +716,9 @@ No family approves 0.95, but the distance to the threshold is informative: 1d is
 money before comparing. The cost per operation, with 4,000 to 27,000 operations, eats up any
 intraday signal of this sample.
 
-### None of the 19 bats to buy and hold
+### None of the 19 beats buy and hold
 
-A PF of 1.68 says nothing about whether it was advisable to trade instead of buying the asset and waiting. He
+A PF of 1.68 says nothing about whether it was advisable to trade instead of buying the asset and waiting. The
 verifier now measures this excess in the out-of-sample section (60–80% of the interval), with
 block bootstrap.
 
@@ -774,7 +774,7 @@ noticed: the project had a file that could not be executed and no process checke
 type of error that only appears when someone tries to reproduce the work from scratch.
 
 **2. The artifacts cited one cycle and consumed another.** The three `result.json` said
-`cycle_id: CYCLE-2026-11` while their PBO/DSR figures came from `CYCLE-2026-11-selection`. He
+`cycle_id: CYCLE-2026-11` while their PBO/DSR figures came from `CYCLE-2026-11-selection`. The
 default of `--validation` was a fixed route (`CYCLE-2026-11.json`) and the interface showed the
 latest directory artifact; Nobody compared both things. An artifact that names a
 cycle different from the one that judged it is a traceability problem, not a format problem: it invalidates the field
@@ -804,13 +804,13 @@ The gate remains as a single command, with exit code for CI:
 
 ```
 $ python runner/verify_all.py
-  ok   sintaxis  9 py · 1 js
+  ok   syntax   9 py · 1 js
   ok   tests     49 tests, 1.964s OK
   ok   registry  19/19 runs reproduce exactly
   ok   gates      3 artifacts · 36 gates evaluated
-  ok   ciclo     CYCLE-2026-11-selection · data 80d6a6014eb92b23 · PBO 0.2381 · DSR 0.7917
+  ok   cycle     CYCLE-2026-11-selection · data 80d6a6014eb92b23 · PBO 0.2381 · DSR 0.7917
 
-5 de 5 comprobaciones pasan
+5 of 5 checks pass
 ```
 
 There is a third implicit finding: **none of this was detected by the tests**. The test suite covers the

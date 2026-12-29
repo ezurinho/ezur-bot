@@ -8,7 +8,7 @@
     "family": "trend"
   },
   "candidate": "15m_7_21_a10_ref7",
-  "candidate_source": "perfil",
+  "candidate_source": "profile",
   "candidate_detail": {
     "label": "15m_7_21_a10_ref7",
     "spec_id": "BTC-TREND-15M-SMA-REF",
@@ -21,7 +21,7 @@
     "universe_size": 5,
     "daily_observations": 194,
     "coverage_years": 0.99,
-    "limits_source": "perfil",
+    "limits_source": "profile",
     "stress_multiplier": 2.0,
     "dataset": {
       "path": "data\\btc_5m_spot_canonical.pkl",
@@ -178,7 +178,7 @@
     "skew": -0.2082,
     "kurtosis": 3.8959,
     "observations": 194,
-    "source": "universo completo"
+    "source": "full universe"
   },
   "dsr_pooled": {
     "dsr": 0.1681,
@@ -195,10 +195,10 @@
   "dsr_config": "15m_7_21_a10_ref7",
   "random_entries": {
     "available": false,
-    "reason": "una iteración no pudo colocar 134 operaciones (sin hueco para el calendario)",
+    "reason": "one iteration could not place 134 trades (no room in the calendar)",
     "actual_pf": 1.0016,
     "trades": 134,
-    "scope": "perfil"
+    "scope": "profile"
   },
   "minbtl": {
     "minbtl_years": 25208.52,
@@ -338,7 +338,7 @@
       "15m_7_55_a10_ref55": 3,
       "15m_5_21_a10_ref5": 2
     },
-    "method": "CPCV (Lopez de Prado 2018), 10 bloques, 2 de test, purga 1"
+    "method": "CPCV (Lopez de Prado 2018), 10 blocks, 2 test, purge 1"
   },
   "psr": {
     "psr": 0.5033,
@@ -346,7 +346,7 @@
     "sharpe_annual": 0.0113,
     "sr0_annual": 0.0,
     "observations": 194,
-    "method": "PSR (Bailey & Lopez de Prado 2012), sin ajuste por multiplicidad"
+    "method": "PSR (Bailey & Lopez de Prado 2012), without adjustment for multiplicity"
   },
   "stress": {
     "multiplier": 2.0,
@@ -436,15 +436,15 @@
     }
   },
   "caveats": [
-    "La procedencia (estrategia, dataset y candidato) forma parte del artefacto: la puerta rechaza un ciclo que no mida la misma estrategia y la misma fuente que la evidencia del perfil.",
-    "PBO y DSR son propiedades de este universo, no de una configuración suelta.",
-    "El DSR de la puerta se calcula dentro del grupo de variantes de cada hipótesis (el espacio de búsqueda real); el valor agrupado se incluye solo como contexto y suele ser más severo porque suma familias con signo opuesto.",
-    "El universo son vecindades paramétricas de las specs de referencia: si el investigador probó otras variantes fuera de esta lista, el PBO real es peor.",
-    "WFA elige de nuevo en cada fold, así que mide el procedimiento de selección, no la config ganadora del ciclo.",
-    "El PSR se reporta contra cero y sin deflactar: mide si hay habilidad, no si sobrevive a la multiplicidad. Por construcción es mayor que el DSR; no sustituye a la puerta.",
-    "La puerta de meseta (±20%) es un heurístico, no un test calibrado: la literatura reciente encuentra que la geometría de la meseta es un diagnóstico débil frente al PSR (Plateaus, Peaks and the PBO, 2025).",
-    "El estrés de costes re-ejecuta cada configuración con comisión, fees, medio spread y slippage multiplicados; no se estima desde el PnL base.",
-    "El trial ledger guarda cada spec, dataset, semilla y descarte; su reconstrucción vuelve a calcular PBO y DSR desde las series diarias y debe coincidir con las cifras de este artefacto. No cambia ninguna puerta.",
-    "La prueba de entradas aleatorias conserva stop, objetivo, unidades, número de operaciones y filtros de entrada; no simula los frenos de cuenta, que dependen de la secuencia. Es un contraste descriptivo, no una puerta."
+    "Provenance (strategy, dataset and candidate) is part of the artifact: the gate rejects a cycle that does not measure the same strategy and the same source as the profile evidence.",
+    "PBO and DSR are properties of this universe, not of a single configuration.",
+    "The gate DSR is calculated within the variant group of each hypothesis (the real search space); the pooled value is included only as context and is usually more severe because it adds families with opposite sign.",
+    "The universe is the parameter neighborhoods of the reference specs: if the researcher tried other variants outside this list, the real PBO is worse.",
+    "WFA chooses again in each fold, so it measures the selection procedure, not the cycle's winning config.",
+    "PSR is reported against zero and without deflation: it measures whether there is skill, not whether it survives multiplicity. By construction it is greater than DSR; it does not replace the gate.",
+    "The plateau gate (±20%) is a heuristic, not a calibrated test: recent literature finds that plateau geometry is a weak diagnostic against PSR (Plateaus, Peaks and the PBO, 2025).",
+    "Cost stress re-runs each configuration with commission, fees, half spread and slippage multiplied; it is not estimated from base PnL.",
+    "The trial ledger stores each spec, dataset, seed and discard; its reconstruction recalculates PBO and DSR from the daily series and must match the figures in this artifact. It does not change any gate.",
+    "The random-entry test keeps the stop, target, units, number of trades and entry filters; it does not simulate account brakes, which depend on the sequence. It is a descriptive contrast, not a gate."
   ]
 }

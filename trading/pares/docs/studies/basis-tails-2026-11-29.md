@@ -1,8 +1,8 @@
 # Basis on tails and large dislocations — separate evaluation
 
 **Date:** 2026-11-29. **Mode:** paper, `live_enabled=false`. **Status:** read-only
-exploratory diagnostics; **not** it is a strategy, a pre-registration or a confirmatory
-cohort. **The line is closed as an operable hypothesis**; The study remains as negative
+exploratory diagnostics; it is **not** a strategy, a pre-registration or a confirmatory
+cohort. **The line is closed as an operable hypothesis**; the study remains as negative
 evidence. It does not mix with the carry or the walk-forward of pairs.
 
 **Rules status.** None are pre-registered. The daily queue (2.5σ · 10 d) is a
@@ -20,13 +20,13 @@ The previous evaluation ruled out the **unconditional** rule of always being on 
 but left open the question of whether a conditional rule on large queues or dislocations
 can pay the **34 bp** round trip. The answer with current data is:
 
-- Daily queues:** **no**. The average convergence is too small compared to
+- **Daily queues:** **no**. The average convergence is too small compared to
 34 bp, even with thresholds of 2–3 robust deviations and horizons of 5–20 days.
-- Time dislocations with fixed horizon:** **there is no robust evidence of
-that cover 34 bp**. The 50 bp/8 h cell was chosen after seeing the grid, it depends on
+- **Time dislocations with fixed horizon:** **no**. There is no robust evidence
+that they cover 34 bp**. The 50 bp/8 h cell was chosen after seeing the grid, it depends on
 few events and outliers; the median holdout is negative and the implementable side
 without *borrow* has five events in almost four years.
-- Output by band or hour limit:** the 50 bp/±10 bp/24 h variant **does allow
+- **Exit by band or time cap:** the 50 bp/±10 bp/24 h variant **does allow a
 positive aggregate median** in the holdout (+8.17 bp) and with stressed cost (+4.17 bp),
 but it is not confirmation: the paired contrast by entry has a median of 0.0 bp (average
 +7.21 bp, 17/35 positive), the low side (33 of 35 events, requires *borrow*) remains at
@@ -48,7 +48,7 @@ The execution review of the 50–300 bp is documented separately in
 
 The probe evaluates **basis convergence only**: it does not use funding, it does not
 model *borrow* and it does not touch `src/pares/carry.py`, its pre-register or its
-collector. The 34 bp are four taker fills (30 bp) plus the slippage floor (4 bp); They
+collector. The 34 bp are four taker fills (30 bp) plus the slippage floor (4 bp); they
 do not include funding, borrowing or size impact. It is a test of the basis execution
 hurdle, not the carry.
 
@@ -58,12 +58,12 @@ hurdle, not the carry.
 daily observations (00:00 UTC).
 - Project quality gate over the 46 price series: **46/46 pass**;
 minimum coverage 99.994%, maximum gap 1 bar and 0% flat bars.
-- The extreme daily basis observed is −312.2 bp (TRX, 2026-10-31). The events
-larger ones were revised as clockwise dislocations; The historical book was measured
-separately in OKX, but there is no fills/queue model to confirm that they are executable
-to the slippage floor. The local volume/ADV is used only as a proxy in the [execution
-studio](basis-execution-2026-11-29.md) and the book in the [order studio
-book](basis-execution-book-2026-11-29.md).
+- The extreme daily basis observed is −312.2 bp (TRX, 2026-10-31). The larger
+events were reviewed as hourly dislocations; the historical book was measured
+separately on OKX, but there is no fills/queue model to confirm that they are executable
+at the slippage floor. The local volume/ADV is used only as a proxy in the [execution
+study](basis-execution-2026-11-29.md) and the book in the [order book
+study](basis-execution-book-2026-11-29.md).
 - Full window: 2023-01-01 to 2026-11-29. Retrospective holdout:
 2025-01-01 to 2026-11-29. It is neither a prospective OOS nor a pre-registration.
 
@@ -84,7 +84,7 @@ cells are 8 daily, 10 hourly and 2 band, listed with their deltas in
 | Grid | Affected cells | Largest absolute net median delta |
 |---|---:|---:|
 | Daily | 8 | 0.10 bp |
-| Schedule | 10 | 0.19 bp |
+| Hourly | 10 | 0.19 bp |
 | Band | 2 | 0.05 bp |
 
 The `source_sha256` identifies each snapshot; the published tables are still the
@@ -93,29 +93,29 @@ canonical snapshot and the current run is a reproduction, not a new source of tr
 ## Executability
 
 The execution review has its own studio:
-[basis-execution-2026-11-29.md](basis-execution-2026-11-29.md). Measure both legs, ADV
+[basis-execution-2026-11-29.md](basis-execution-2026-11-29.md). It measures both legs, ADV
 per leg, tick and slippage at $2k/$25k/$100k. The lake does not have L2, quotes or
-prints; A separate probe measures OKX's public historical order book and confirms that
+prints; a separate probe measures OKX's public historical order book and confirms that
 the cost is higher than the model
 ([basis-execution-book-2026-11-29.md](basis-execution-book-2026-11-29.md)). Their
 medians do not mix with those of the queuing rules.
 
 ## Rules evaluated
 
-The three families report with their complete grid; The probe does not freeze any as a
+The three families report with their complete grid; the probe does not freeze any as a
 confirmatory specification.
 
-1. 1. **Daily queue (exploratory, conventional).** Median and MAD of the 90 days
-**previous** (minimum 30), at the daily close of 00:00 UTC. Signal if `|z| >= 2,5`; You
+1. **Daily queue (exploratory, conventional).** Median and MAD of the 90 days
+**previous** (minimum 30), at the daily close of 00:00 UTC. Signal if `|z| >= 2.5`; you
 enter at the close of the next day and exit 10 days later. Direction towards the median:
 high basis → short basis; low basis → long basis. The 2.5σ · 10 d cell is conventional
 and is not pre-registered; the 2.0/2.5/3.0σ × 5/10/20 days grid is reported complete.
-2. 2. **Time displacement with fixed output (exploratory, post-hoc).** Signal yes
-`|basis| >= 50 pb` at closing time; You enter **open the following hour** and leave 8
+2. **Time dislocation with fixed exit (exploratory, post-hoc).** Signal if
+`|basis| >= 50 bp` at the close; enter at the **open of the following hour** and exit 8
 hours later. The direction is also towards zero.
-3. 3. **Time dislocation with exit by band or stop (exploratory,
-post-hoc).** Same signal and input. It is released in the **open after the first closing
-with `|basis| <= 10 pb`**, or in the 24-hour open if the band is not played. Band and
+3. **Time dislocation with exit by band or stop (exploratory,
+post-hoc).** Same signal and entry. It exits at the **open after the first close
+with `|basis| <= 10 bp`**, or at the 24-hour open if the band is not hit. Band and
 stop are conventional, not pre-registered; the 5/10/20 bp × 8/24/48 h grid and the
 35/40/50/75 bp entry thresholds are reported complete.
 
@@ -125,13 +125,13 @@ n of both sides. Both sides, high and low, are reported. The low side requires s
 spot/long perp and therefore *borrow*; the high side is long spot/short perp. None
 include funding.
 
-## Election status 50 bp · 8 h
+## Selection status 50 bp · 8 h
 
 The time cell was **not** frozen before looking at the results and has no
 pre-registration. The probe reports 4 thresholds × 3 horizons × 3 sides (36 cells) and
 the net mean increases monotonically with the threshold:
 
-| Threshold | 4h | 8am | 24 hours |
+| Threshold | 4 h | 8 h | 24 h |
 |---:|---:|---:|---:|
 | 35 bp | −22.27 (n=437) | −21.75 (n=378) | −22.14 (n=300) |
 | 40 bp | −13.45 (n=198) | −10.09 (n=171) | −10.68 (n=141) |
@@ -144,10 +144,10 @@ remain at −3.37 bp with 4 h.
 
 Two readings are supported by this table and the probe cannot separate them:
 
-- Plausible hypothesis:** large dislocations converge more than
-They are difficult to operate, and the monotonous gradient suggests this.
-- Selection:** the reported cell is the one with the lowest threshold with a positive mean in
-a grid with 36 cells; The gradient can also come from a few extreme events and from
+- **Plausible hypothesis:** large dislocations converge more than
+they cost to operate, and the monotone gradient suggests this.
+- **Selection:** the reported cell is the one with the lowest threshold with a positive mean in
+a grid of 36 cells; the gradient can also come from a few extreme events and from
 having chosen the cut after seeing the result.
 
 What the table does **not** support is confirmation. The 50 bp/8 h cell has a mean
@@ -157,7 +157,7 @@ bp with 40.9% positive. At 75 bp/8 h the sign test is nominally significant (23/
 0.001), but there are 28 events chosen after seeing the grid and the high side—the only
 one without *borrow*— has 2 events in the sample and 1 in the holdout (compared to 5 and
 3 at 50 bp/8 h). To treat any of these cells as a hypothesis would have required a new
-pre-registration, with the frozen cell and prospective data; It was not done and the
+pre-registration, with the frozen cell and prospective data; it was not done and the
 final revision closes the line.
 
 ## Results
@@ -174,7 +174,7 @@ Holdout 2025–2026, both sides: 417 events, gross +2.26 bp, net **−31.74 bp**
 −33.26 bp. Full sensitivity (2.0–3.0σ; 5–20 days) leaves the mean net between −33.2 and
 −31.7 bp. **No variant comes close to the hurdle.**
 
-### Time Dislocations
+### Hourly dislocations
 
 The following numbers describe the cell **post-hoc** 50 bp · 8 h. They are not a
 confirmatory result: the cell was chosen by its mean within the grid and that selection
@@ -195,7 +195,7 @@ rule.
 of winners is indistinguishable from a coin. The positive mean comes from the size of a
 few events, not the frequency.
 - In the 2025–2026 holdout, both sides: 44 events, average +12.38 bp but
-**median −13.14 bp**, only **40.9%** positive; The 5 best add up to 1,039.5 bp compared
+**median −13.14 bp**, only **40.9%** positive; the 5 best add up to 1,039.5 bp compared
 to a total of 544.5 bp (the rest −495.0 bp).
 - With the stress cost of 38 bp, the median net of the 50 bp/8 h rule is
 **−2.61 bp** and only 47.8% of the events remain positive.
@@ -205,11 +205,11 @@ part that keeps the question open, and is also what produces the cell selection.
 - The high side, which does not require *borrow*, has **5 events in almost four years**.
 The low side, with 64 events, would require short spot/*borrow*, not modeling.
 
-### Output by band or hour limit
+### Exit by band or time cap
 
 The 50bp rule with a fixed exit at 8h is not the only way to close the dislocation. This
 variant waits for the basis to return to a band of ±10 bp and exits in the following
-open; If it doesn't return within 24 hours, it goes to the top. Band and cap are an
+open; if it does not return within 24 hours, it exits at the time cap. Band and cap are an
 exploratory choice, not a pre-registration, and the grid is reported complete.
 
 | 50 bp · band 10 bp · 24 h cap | n | Average gross | Net 34 bp average | Median net | Positives |
@@ -217,16 +217,16 @@ exploratory choice, not a pre-registration, and the grid is reported complete.
 | Complete sample | 57 | +59.79 bp | +25.79 bp | **+15.24 bp** | 65.0% |
 | Holdout 2025–2026 | 35 | +62.68 bp | +28.68 bp | **+8.17 bp** | 51.4% |
 
-The holdout was already used for the fixed exit rule and is reused here; It is not a
+The holdout was already used for the fixed exit rule and is reused here; it is not a
 clean OOS. The aggregate median holdout remains at +8.17 bps after 34 bps, but the
 breakdown by side shows that the result is on the high side:
 
-| Side | n full | Medium full net | n holdout | Median net holdout | Positive holdout |
+| Side | n full | Median full net | n holdout | Median net holdout | Positive holdout |
 |---|---:|---:|---:|---:|---:|
 | High (without *borrow*) | 5 | +23.31 bp | 3 | +23.31 bp | 100% |
 | Low (with *borrow*) | 53 | +11.78 bp | 33 | −0.00 bp | 48.5% |
 
-The high side has only 3 events in the holdout; The low side, which is 94% of the events
+The high side has only 3 events in the holdout; the low side, which is 94% of the events
 and requires short spot/*borrow*, remains at median 0.0 bp and 48.5% positive. The
 typical improvement is not demonstrated on the implementable side without *borrow*, and
 the positive addition is not an operable signal.
@@ -246,7 +246,7 @@ average comes from the tail and from the band releasing the block earlier and al
 different entries.
 
 But the average is not robust. In the full sample, the top 5 total 1,177.2 bp of 1,470.3
-bp (80.1%); In the holdout, the top 5 add up to 1,139.7 bp compared to a total of
+bp (80.1%); in the holdout, the top 5 add up to 1,139.7 bp compared to a total of
 1,003.9 bp, so the rest add up to −135.9 bp. The best event contributes 681.5 bp and the
 worst loses 79.7 bp. The success rate is 18/35 (51.4%; bilateral sign test p ≈ 1.0),
 indistinguishable from a coin.
@@ -256,12 +256,12 @@ sample and **+24.68/+4.17 bp in the holdout**; the positives remain at 65.0% and
 The median withstands the stress, the average continues to depend on the tail: in the
 stressed holdout the top 5 add up to 1,119.7 bp out of a total of 863.9 bp.
 
-**Band and cap sensitivity.** Median net holdout, both sides, in pb:
+**Band and cap sensitivity.** Median net holdout, both sides, in bp:
 
-| Band | 8am | 24 hours | 48 hours |
+| Band | 8 h | 24 h | 48 h |
 |---:|---:|---:|---:|
-| 5 bp | −13,14 | +0.50 | −0.95 |
-| 10 bp | −13,14 | **+8.17** | +4.08 |
+| 5 bp | −13.14 | +0.50 | −0.95 |
+| 10 bp | −13.14 | **+8.17** | +4.08 |
 | 20 bp | −3.98 | −2.27 | +0.11 |
 
 Only four of the nine cells remain positive and the reported cell (10 bp, 24 h) is the
@@ -288,7 +288,7 @@ holdout; the fixed ones add 16/12 of the low side and the band 75/10/24, 12. Tha
 requires *borrow*; the 10/50/24 band retains 3 events on the high side. None are
 confirmation: all are post-hoc, with few events and no *borrow* model. Band 50 is not
 the only one nor the strongest: the fixed 50/8 has the same 3 high events with median
-+37.32 bp, better than +23.31 bp of the band; Compared to the 75 bp cells, the band
++37.32 bp, better than +23.31 bp of the band; compared to the 75 bp cells, the band
 retains 3 highs, but that does not make it a candidate. None of these cells are
 pre-registered: post-hoc selection and lack of fills/queue model close the line; the
 historical book was measured separately.
@@ -297,7 +297,7 @@ historical book was measured separately.
 
 The evaluation provides a useful negative result, not a candidate. The unconditional
 analysis already showed that the average amplitude of the basis (~5.3 bp) is six times
-smaller than the cost of 34 bp; The daily queues confirmed this (average net −32.55 bp
+smaller than the cost of 34 bp; the daily queues confirmed this (average net −32.55 bp
 and no variant near the hurdle). The hourly part does not find a robust rule either: the
 fixed cell 50 bp/8 h has a median of +1.39 bp and holdout −13.14 bp, and the band exit
 leaves +8.17 bp of aggregate median in the holdout, but not an improvement on the
@@ -318,7 +318,7 @@ that the floor is not a universal cost: the spot is the thin leg and the tick ex
 the floor in part of the events. The low side, which is 33/35 on the band and 40/43 in
 this sample, is already at 0.0 bp on the band; the high side has 3 events.
 
-| Cell (high side) | n high | Medium high | High balance |
+| Cell (high side) | n high | Median high | High balance |
 |---|---:|---:|---:|
 | fixed 50/8 | 3 | +37.32 bp | 71.32 bp |
 | band 10/50/24 | 3 | +23.31 bp | 57.31 bp |
@@ -331,14 +331,14 @@ support a pre-registration. Band 50 does not improve the side without *borrow*; 
 *borrow* and execution modeled, the baseline is 75/8 per sample size (17 events, 1
 high/16 low, equilibrium 80.77 bp); 75/24 and band 75 have slightly more than the median
 (13 events, balance 85.13/86.79 bp) but less sample. The closure is current, not
-permanent; There is no candidate now and no cells are pre-registered. The negative
-conclusion holds; the band's positive no.
+permanent; there is no candidate now and no cells are pre-registered. The negative
+conclusion holds; the band's positive does not.
 
 **Simpler alternative.** The defensible alternative is not to look for a rule: stick
 with the unconditional analysis and the basis as a risk metric. If you want to reopen
 the question, the minimum is a single frozen cell, an execution model (book/ADV/borrow),
 and a prospective sample; not another grid or another reused holdout. The probe is kept
-as an archived diagnosis; It is not expanded or used as a search engine.
+as an archived diagnosis; it is not expanded or used as a search engine.
 
 This study is the canonical source of the decision. The decision is to **adjust
 downwards**: keep the study as negative evidence and close the line as an operable
@@ -346,56 +346,56 @@ hypothesis; do not pre-register the band or the 75 bp cells.
 
 ## Reading
 
-1. 1. **Daily queues do not cover 34 bp.** The average convergence signal is
+1. **Daily queues do not cover 34 bp.** The average convergence signal is
 few bp; the cost is six times higher. Increasing the threshold or horizon does not
 change the sign.
-2. 2. **The fixed output at 8 hours does not cover the typical trade; band output improves
-the median added, but does not confirm an edge.** The 50 bp/8 h cell has median +1.39 bp
+2. **The fixed exit at 8 hours does not cover the typical trade; band exit improves
+the aggregate median, but does not confirm an edge.** The 50 bp/8 h cell has median +1.39 bp
 and holdout −13.14 bp. The 50 bp/±10 bp/24 h variant raises the median to +15.24 bp
 (holdout +8.17 bp) and keeps it positive with 38 bp (+4.17 bp), but the paired contrast
 per entry has a median of 0.0 bp, the low side (33 of 35 events) remains at 0.0 bp, the
-high side has 3 events, 51.4% correct, the mean depends of five events, the result
-disappears with entries of 35–40 bp and only four of nine band/top cells remain
+high side has 3 events, 51.4% correct, the mean depends on five events, the result
+disappears with entries of 35–40 bp and only four of nine band/cap cells remain
 positive. No pre-registration: post-hoc selection and lack of fills/queue model close
 the line; the historical book was measured separately.
-3. 3. **The result is not implementable as is.** The queuing probe does not
-used ADV; the execution patch adds a volume and tick proxy, but there is no fills/queue
+3. **The result is not implementable as is.** The queuing probe does not
+use ADV; the execution patch adds a volume and tick proxy, but there is no fills/queue
 model or *borrow*. The historical book was measured separately in the [order
-book](basis-execution-book-2026-11-29.md) study; The 4 bp floor is not a universal cost
+book](basis-execution-book-2026-11-29.md) study; the 4 bp floor is not a universal cost
 and both legs must be executed simultaneously.
 
-4. 4. **Edge is not declared nor a line is opened.** The band variant is not
+4. **No edge is declared and no line is opened.** The band variant is not
 pre-registration: 75 bp cells have a higher median in the holdout, but almost all of
 their results are on the low side with *borrow*, and none have a fills/queue model. The
-line is closed as an operable hypothesis; It is not added to carry or walk-forward.
+line is closed as an operable hypothesis; it is not added to carry or walk-forward.
 
 ## Decision
 
-- No** a queue basis rule is incorporated into the carry.
-- No** dislocation cells are pre-registered: the 50/±10/24 band and the
+- **No**: a queue basis rule is not incorporated into the carry.
+- **No**: dislocation cells are not pre-registered: the 50/±10/24 band and the
 75 bp cells are ruled out as candidates. Post-hoc selection, reused holdout, and lack of
 fills/queue model do not support pre-registration; the historical book was measured
 separately.
-- The execution review does not demonstrate executability**: the detail is in
-[running studio](basis-execution-2026-11-29.md); The historical book measures spread and
+- **The execution review does not demonstrate executability**: the detail is in
+[execution study](basis-execution-2026-11-29.md); The historical book measures spread and
 depth, but not fills/tail, so the 4 bp floor remains as a limit for a small and liquid
 trade, not as a confirmed cost.
 - Carry pre-registration is not modified nor is its cohort activated.
 - The basis is preserved as a risk metric and as a separate diagnosis.
-- The queue line is closed** as an operable hypothesis; the study is
+- **The queue line is closed** as an operable hypothesis; the study is
 preserved as negative evidence. The closure is current, not permanent. If reopened, the
 first cell to review is 75/8 (17 events, balance 80.77 bp), with run data
-(book/ADV/borrow) and a prospective sample; This grid is not pre-registered now and is
+(book/ADV/borrow) and a prospective sample; this grid is not pre-registered now and is
 not reused.
 
-## Playback
+## Reproduction
 
 ```bash
 ./.tools/uv run python tools/basis_tail_probe.py \
   --json docs/evidence/basis-tails-2026-11-29.json
 ```
 
-For playback with the current lake:
+For reproduction with the current lake:
 
 ```bash
 ./.tools/uv run python tools/basis_tail_probe.py \
@@ -415,11 +415,11 @@ confirmation. The JSON marks the fixed time cell with `design.hourly =
 the evidence to the version of the probe that generated it.
 
 The execution review has its own command and evidence in [the execution
-studio](basis-execution-2026-11-29.md).
+study](basis-execution-2026-11-29.md).
 
 The tail evidence `source_sha256` fixes the snapshot at 727,530 bars. The run with the
 current lake (727,852) reproduced the same 67 `hourly_both` events and the same 43
 filtered ones, without highs or lows; only the sensitivity grids and minimum coverage (n
-±1–3 and net median deltas of up to 0.19 bp) change. For the published issues, the
+±1–3 and net median deltas of up to 0.19 bp) change. For the published tables, the
 frozen snapshot is preserved; the current run is at
 [`basis-tails-2026-11-29-current.json`](../evidence/basis-tails-2026-11-29-current.json).

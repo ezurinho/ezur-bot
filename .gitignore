@@ -48,7 +48,7 @@ profiles/*/terminal.lock.owner
 profiles/*/health.json
 profiles/*/terminal.lock
 profiles/*/terminal.lock.owner
-# Empaquetado de escritorio: el venv de build y lo que producen PyInstaller e Inno.
+# Desktop packaging: the build venv and what PyInstaller and Inno produce.
 .build/
 dist_exe/
 dist_installer/
