@@ -119,7 +119,7 @@ def test_reset_cli_dry_run_changes_nothing(tmp_path, monkeypatch, capsys):
     )
     reset.main()
     out = capsys.readouterr().out
-    assert "Plan (nada modificado)" in out
+    assert "Plan (nothing changed)" in out
     assert db.exists()
 
 
@@ -138,7 +138,7 @@ def test_reset_cli_archives_when_confirmed(tmp_path, monkeypatch, capsys):
          "--backups", str(tmp_path / "backups"), "--yes"],
     )
     reset.main()
-    assert "Archivado en" in capsys.readouterr().out
+    assert "Archived to" in capsys.readouterr().out
     archived = list((tmp_path / "backups").rglob("terminal.db*"))
     assert archived
 

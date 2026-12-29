@@ -169,10 +169,10 @@ def evaluate(rate: pd.DataFrame, close: pd.DataFrame, quote: pd.DataFrame,
 def gates(summary: dict) -> dict:
     years = [v["ic1_mediana"] for v in summary["por_anio"].values()]
     return {
-        "F1 ic1 mediana >= 0,05": summary["ic1"]["mediana"] >= 0.05,
-        "F2 semanas positivas >= 60 %": summary["ic1"]["sem_semanas_positivas"] >= 0.60,
-        "F3 ic4 mediana >= 0,03": summary["ic4"]["mediana"] >= 0.03,
-        "F4 >= 3 anios con ic1 > 0": sum(1 for v in years if v > 0) >= 3,
+        "F1 ic1 median >= 0.05": summary["ic1"]["mediana"] >= 0.05,
+        "F2 positive weeks >= 60 %": summary["ic1"]["sem_semanas_positivas"] >= 0.60,
+        "F3 ic4 median >= 0.03": summary["ic4"]["mediana"] >= 0.03,
+        "F4 >= 3 years with ic1 > 0": sum(1 for v in years if v > 0) >= 3,
     }
 
 
@@ -194,20 +194,20 @@ def main() -> int:
         summary = evaluate(rate, close, quote, columns, min_adv, label)
         summary["puertas"] = gates(summary)
         results[label] = summary
-        print(f"\n== {label} · {summary['simbolos']}symbols ·{summary['semanas']} semanas")
-        print(f"  IC1 mediana {summary['ic1']['mediana']:+.4f} · positivas "
+        print(f"\n== {label} · {summary['simbolos']} symbols · {summary['semanas']} weeks")
+        print(f"  IC1 median {summary['ic1']['mediana']:+.4f} · positive "
               f"{summary['ic1']['sem_semanas_positivas']:.1%} · IC2 {summary['ic2']['mediana']:+.4f}"
               f" · IC4 {summary['ic4']['mediana']:+.4f}")
         print(f"per year{[(y, v['ic1_mediana']) for y, v in summary['por_anio'].items()]}")
         print(f"by regime{[(r, v['ic1_mediana']) for r, v in summary['por_regimen'].items()]}")
-        print(f"dispersion{summary['dispersion']['mediana_bp']} pb · autocorr "
-              f"{summary['dispersion']['autocorr_lag1_4']} · nivel autocorr "
+        print(f"dispersion{summary['dispersion']['mediana_bp']} bps · autocorr "
+              f"{summary['dispersion']['autocorr_lag1_4']} · level autocorr "
               f"{summary['nivel']['autocorr_lag1_4']}")
-        print(f"  puertas {summary['puertas']}")
+        print(f"  gates {summary['puertas']}")
 
     (OUT / "diagnostics.json").write_text(json.dumps(results, indent=2, ensure_ascii=False) + "\n",
                                           encoding="utf-8")
-    print(f"\nescrito {OUT / 'diagnostics.json'}")
+    print(f"\nwrote {OUT / 'diagnostics.json'}")
     return 0
 
 

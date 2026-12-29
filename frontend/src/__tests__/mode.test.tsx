@@ -99,7 +99,7 @@ describe("Sidebar by mode", () => {
   });
 });
 
-describe("vistas de principiante", () => {
+describe("beginner views", () => {
   it("the easy start shows a skeleton instead of inventing figures", async () => {
     // The history and price uploads are pending: the test looks at the
     // first render, and a failing promise afterward would only add act() noise.

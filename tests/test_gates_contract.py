@@ -126,7 +126,7 @@ def test_los_dos_lectores_obtienen_los_mismos_numeros():
     )
     loader = research_home / "runner" / "gates.py"
     if not loader.is_file():
-        pytest.skip(f"motor de estrategias no encontrado en {loader}")
+        pytest.skip(f"strategy engine not found at {loader}")
 
     script = "\n".join(
         [
@@ -162,4 +162,4 @@ def test_los_dos_lectores_obtienen_los_mismos_numeros():
     canonico = gates.research_thresholds()
     assert set(motor) == set(canonico), "the engine reads keys that the contract does not have (or the other way around)"
     for clave, valor in canonico.items():
-        assert motor[clave] == valor, f"{clave}: motor {motor[clave]} ≠ contrato {valor}"
+        assert motor[clave] == valor, f"{clave}: engine {motor[clave]} ≠ contract {valor}"

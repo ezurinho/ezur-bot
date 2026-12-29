@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { countCap, limitEntries } from "../utils";
 
-describe("limites apagados", () => {
+describe("limits off", () => {
   it("a stop at zero is read as no cap, not as a real maximum", () => {
     const rows = limitEntries({
       max_trades_per_day: 0,

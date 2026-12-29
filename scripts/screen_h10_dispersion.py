@@ -78,7 +78,7 @@ def _sha(path: Path) -> str:
 def load(panel_dir: Path = DATA) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     freeze_path = panel_dir / "freeze.json"
     if not freeze_path.is_file():
-        raise SystemExit(f"falta {freeze_path}: panel is not frozen")
+        raise SystemExit(f"missing {freeze_path}: panel is not frozen")
     freeze = json.loads(freeze_path.read_text(encoding="utf-8"))
 
     funding_path = panel_dir / "funding_daily.csv"
@@ -204,7 +204,7 @@ def screen(rate: pd.DataFrame, close: pd.DataFrame, quote: pd.DataFrame,
             "gross_usd": GROSS_USD,
             "per_side_usd": PER_SIDE_USD,
             "bar_usd_per_position": BAR_USD_PER_POSITION,
-            "bar_bp_formula": "30 * k  (37,50 USD dividido por 12.500 / k)",
+            "bar_bp_formula": "30 * k  (37,50 USD divided by 12.500 / k)",
             "max_per_side": max_per_side,
             "k_per_side": {
                 "min": int(frame["k_per_side"].min()),
@@ -253,9 +253,9 @@ def main() -> int:
     args = parser.parse_args()
 
     funding, perp, freeze = load(Path(args.panel_dir))
-    print(f"frozen panel:{freeze['symbols']}symbols,"
-          f"{freeze.get('funding_rows', freeze.get('rows'))} filas de funding, "
-          f"{freeze.get('perp_rows')} de velas")
+    print(f"frozen panel: {freeze['symbols']} symbols, "
+          f"{freeze.get('funding_rows', freeze.get('rows'))} funding rows, "
+          f"{freeze.get('perp_rows')} candle rows")
     is_rate_frame, close, quote = panels(funding, perp)
     cap = args.max_per_side if args.max_per_side > 0 else 10_000
     result = screen(is_rate_frame, close, quote, cap, args.start, args.end)
@@ -266,12 +266,12 @@ def main() -> int:
     target.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
 
     geometry = result["geometry"]
-    print(f"\ngeometry:{geometry['k_per_side']['median']} por lado · "
-          f"{geometry['notional_per_position_usd_median']}USD per position ·"
-          f"barra {result['bar_bp_applied']} pb (30 × k)")
-    print(f"{'PASA' if result['passed'] else 'NO PASA'}: mediana {result['median_bp']} pb "
-          f"frente a {result['bar_bp_applied']} pb · margen {result['margin_bp']['median']} pb · "
-          f"escrito {target}")
+    print(f"\ngeometry: {geometry['k_per_side']['median']} per side · "
+          f"{geometry['notional_per_position_usd_median']} USD per position · "
+          f"bar {result['bar_bp_applied']} bps (30 × k)")
+    print(f"{'PASS' if result['passed'] else 'FAIL'}: median {result['median_bp']} bps "
+          f"vs {result['bar_bp_applied']} bps · margin {result['margin_bp']['median']} bps · "
+          f"wrote {target}")
     return 0 if result["passed"] else 2
 
 

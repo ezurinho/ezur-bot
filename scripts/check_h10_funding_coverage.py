@@ -159,8 +159,8 @@ def verify_zip(symbol: str, month: str) -> dict:
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Cobertura de funding para deslistados")
-    parser.add_argument("--sample", type=int, default=6, help="ZIP a verificar por contenido")
+    parser = argparse.ArgumentParser(description="Funding coverage for delisted symbols")
+    parser.add_argument("--sample", type=int, default=6, help="ZIP to verify by content")
     parser.add_argument("--workers", type=int, default=16)
     parser.add_argument("--json", default="")
     args = parser.parse_args()
@@ -177,8 +177,8 @@ def main() -> int:
     usable = [r for r in delisted if r["funding_months"] >= 12]
     deep = [r for r in delisted if r["funding_months"] >= 24]
 
-    print(f"Con fichero en {REFERENCE_MONTH}: {len(active)}")
-    print(f"Sin fichero en {REFERENCE_MONTH} (deslistados o anteriores): {len(delisted)}")
+    print(f"With file in {REFERENCE_MONTH}: {len(active)}")
+    print(f"Without file in {REFERENCE_MONTH} (delisted or earlier): {len(delisted)}")
     print(f"of them with >= 12 months of funding:{len(usable)}")
     print(f"of them with >= 24 months of funding:{len(deep)}")
 
@@ -196,9 +196,9 @@ def main() -> int:
     checks = [verify_zip(r["symbol"], r["last_month"]) for r in to_verify]
     print("\nContent verification of the last month of each:")
     for check in checks:
-        ok = "ok" if check["checksum_ok"] else ("sin checksum" if not check["checksum_published"] else "FALLA")
+        ok = "ok" if check["checksum_ok"] else ("no checksum" if not check["checksum_published"] else "FAIL")
         print(
-            f"{check['symbol']:<18}{check['month']}  filas={check['rows']:<5} "
+            f"{check['symbol']:<18}{check['month']}  rows={check['rows']:<5} "
             f"{check['first_ts']} -> {check['last_ts']}  checksum={ok}"
         )
 
@@ -218,12 +218,12 @@ def main() -> int:
         target = Path(args.json)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-        print(f"\nEscrito {target}")
+        print(f"\nWrote {target}")
 
     if not usable:
         print("\nVERDICT: There are no rebuildable delists. H10 cannot be measured.")
         return 1
-    print(f"\nVEREDICTO: {len(usable)}delisted with >= 12 months of funding in Vision.")
+    print(f"\nVERDICT: {len(usable)} delisted with >= 12 months of funding in Vision.")
     return 0
 
 

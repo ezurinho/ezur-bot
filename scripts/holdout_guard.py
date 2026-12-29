@@ -42,27 +42,27 @@ def _unsealed() -> bool:
         return False
     if not SEAL_FILE.is_file():
         raise HoldoutSealed(
-            f"{SEAL_ENV}=1 pero falta {SEAL_FILE}: without signed pre-registration it does not open")
+            f"{SEAL_ENV}=1 but {SEAL_FILE} is missing: without signed pre-registration it does not open")
     return True
 
 
 def guard(frame: pd.DataFrame, column: str = "dt") -> pd.DataFrame:
     """Returns the frame if it does not touch the holdout; aborts if touched."""
     if column not in frame.columns:
-        raise KeyError(f"falta la columna {column!r}")
+        raise KeyError(f"missing column {column!r}")
     dates = pd.to_datetime(frame[column], utc=True)
     inside = (dates >= HOLDOUT_START) & (dates <= HOLDOUT_END)
     count = int(inside.sum())
     if count == 0:
         return frame
     if _unsealed():
-        print(f"NOTICE: open holdout with pre-registration{SEAL_FILE.name}; {count} filas",
+        print(f"NOTICE: open holdout with pre-registration {SEAL_FILE.name}; {count} rows",
               file=sys.stderr)
         return frame
     raise HoldoutSealed(
-        f"{count} filas dentro del holdout {HOLDOUT_START.date()}/{HOLDOUT_END.date()}. "
-        f"The section is sealed: a pre-registration hashed in{SEAL_FILE} "
-        f"y {SEAL_ENV}=1. It doesn't open to look.")
+        f"{count} rows inside the holdout {HOLDOUT_START.date()}/{HOLDOUT_END.date()}. "
+        f"The section is sealed: a pre-registration hashed in {SEAL_FILE} "
+        f"and {SEAL_ENV}=1. It does not open to look.")
 
 
 def seal_digest(path: Path) -> str:
@@ -76,7 +76,7 @@ def _self_test() -> int:
     try:
         guard(outside)
     except HoldoutSealed as error:
-        print(f"OK: detecta el holdout → {error}".split(".")[0])
+        print(f"OK: holdout detected → {error}".split(".")[0])
     else:
         print("FAILURE: holdout not detected")
         return 1
@@ -95,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
     path = Path(args[0])
     frame = pd.read_csv(path, parse_dates=["dt"])
     guard(frame)
-    print(f"OK: {path}does not touch the holdout ({len(frame)} filas)")
+    print(f"OK: {path} does not touch the holdout ({len(frame)} rows)")
     return 0
 
 

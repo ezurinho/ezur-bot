@@ -19,7 +19,7 @@ def _report(ok: bool, errors: list[ValidationIssue] | None = None) -> Validation
 def test_integrity_passes_with_a_clean_and_stable_dataset():
     outcome = integrity_outcome(_report(True), "a" * 64, "a" * 64)
     assert outcome.status == "pass"
-    assert "hash estable" in outcome.detail
+    assert "hash stable" in outcome.detail
 
 
 def test_integrity_fails_when_the_validator_reports_errors():
@@ -35,7 +35,7 @@ def test_integrity_fails_when_the_validator_reports_errors():
 def test_integrity_fails_when_the_hash_is_not_reproducible():
     outcome = integrity_outcome(_report(True), "a" * 64, "b" * 64)
     assert outcome.status == "fail"
-    assert "hash inestable" in outcome.detail
+    assert "hash unstable" in outcome.detail
 
 
 def test_measure_integrity_on_a_real_file(settings, tmp_path, synthetic_csv):

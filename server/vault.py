@@ -175,9 +175,9 @@ def spec_note(artifact: dict[str, Any]) -> tuple[str, str]:
 
     lines += [
         "",
-        "## Procedencia",
+        "## Provenance",
         "",
-        f"- barras: {_num(data.get('bars_signal'))} de {timeframe}, "
+        f"- bars: {_num(data.get('bars_signal'))} of {timeframe}, "
         f"{data.get('start')} → {data.get('end')}",
         f"- spec: `{identity_path(artifact)}`",
         f"- time of the run:{artifact.get('generated_at') or '—'}",
@@ -591,7 +591,7 @@ def lint_vault(out_dir: Path = VAULT) -> list[str]:
         for target in _LINK.findall(text):
             key = target.strip().lower()
             if key not in notes:
-                problems.append(f"enlace roto: [[{target}]] en {path.relative_to(out_dir)}")
+                problems.append(f"broken link: [[{target}]] in {path.relative_to(out_dir)}")
             else:
                 linked.add(key)
     for stem, path in notes.items():

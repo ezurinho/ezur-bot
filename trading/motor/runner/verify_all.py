@@ -224,15 +224,15 @@ def check_registry(check: Check) -> Check:
     if r.returncode != 0:
         # verify_registry writes the actionable cache error on stderr; the
         # progress line on stdout is not the failure reason.
-        line = next((ln for ln in reversed(r.stderr.splitlines()) if ("missing" in ln or "falta" in ln)), "")
+        line = next((ln for ln in reversed(r.stderr.splitlines()) if ("missing" in ln or "does not exist" in ln)), "")
         if not line:
-            line = next((ln for ln in r.stdout.splitlines() if "reproducen" in ln), r.stdout[-300:])
+            line = next((ln for ln in r.stdout.splitlines() if "reproduce" in ln), r.stdout[-300:])
         if not line.strip():
             # verify_registry reports a missing cache or a malformed spec on
             # stderr; keep the actionable last line instead of an empty failure.
             line = next((ln for ln in reversed(r.stderr.splitlines()) if ln.strip()), "")
         return check.fail(line.strip())
-    line = next((ln for ln in r.stdout.splitlines() if "reproducen" in ln), "")
+    line = next((ln for ln in r.stdout.splitlines() if "reproduce" in ln), "")
     check.detail = line.strip()
     return check
 
@@ -340,7 +340,7 @@ def check_cycle(check: Check) -> Check:
         if isinstance(art_dsr, (int, float)) and abs(art_dsr - dsr) > 1e-9:
             return check.fail(f"{path.name}: DSR {art_dsr} ≠ cycle {dsr}")
         if val.get("cycle_id") not in (None, cycle.get("cycle_id")):
-            return check.fail(f"{path.name}: cita {val['cycle_id']}")
+            return check.fail(f"{path.name}: cites {val['cycle_id']}")
 
     if not VERIFICATION.exists():
         return check.fail("missing runner/verification.json")

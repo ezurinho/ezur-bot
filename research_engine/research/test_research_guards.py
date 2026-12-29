@@ -52,7 +52,7 @@ def test_the_klines_loader_names_the_failure(monkeypatch, tmp_path):
 
 def test_the_pbo_needs_enough_observations():
     # With 4 rows and 10 blocks there are empty blocks: idxmax returns NaN and the
-    # indice lanzaba KeyError: nan en vez de decir que falta muestra.
+    # index raised KeyError: nan instead of saying the sample is missing.
     import numpy as np
 
     perf = pd.DataFrame(np.random.default_rng(0).random((4, 3)), columns=list("abc"))

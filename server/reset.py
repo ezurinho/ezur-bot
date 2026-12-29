@@ -89,10 +89,10 @@ def main() -> int:
 
     if args.dry_run or not args.yes:
         plan = plan_reset(args.db, args.config, args.backups)
-        print("Plan (nada modificado):")
+        print("Plan (nothing changed):")
         for item in plan["files"] or ["(no files to archive)"]:
             print(f"  - {item}")
-        print(f"  destino: {plan['destination']}")
+        print(f"  destination: {plan['destination']}")
         if not args.dry_run:
             print("Run with --yes to apply.")
         return 0
@@ -101,10 +101,10 @@ def main() -> int:
     if result.get("error"):
         print(f"Incomplete reset: {result['error']}", file=sys.stderr)
         if result.get("moved"):
-            print("Ya archivados: " + ", ".join(result["moved"]), file=sys.stderr)
+            print("Already archived: " + ", ".join(result["moved"]), file=sys.stderr)
         print("Close the bot and repeat; nothing is deleted without backup.", file=sys.stderr)
         return 1
-    print(f"Archivado en {result['destination']}: {len(result.get('moved', []))} archivos")
+    print(f"Archived to {result['destination']}: {len(result.get('moved', []))} files")
     return 0
 
 

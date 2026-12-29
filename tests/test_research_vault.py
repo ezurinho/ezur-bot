@@ -9,7 +9,7 @@ from server import vault
 ARTIFACT = {
     "spec_id": "BTC-X",
     "version": "1.0.0",
-    "name": "Prueba de nota",
+    "name": "Test note",
     "family": "trend",
     "verdict": "REJECTED",
     "generated_at": "2026-11-23T00:00:00+00:00",
@@ -63,8 +63,8 @@ def test_una_nota_por_artefacto_con_sus_numeros(tmp_path):
 
     assert "REJECTED" in note
     assert "pbo" in note and "0.238" in note
-    assert "0.817" in note  # PF neto
-    assert "runner/specs/x.json" in note  # procedencia
+    assert "0.817" in note  # net PF
+    assert "runner/specs/x.json" in note  # provenance
 
 
 def test_el_indice_enlaza_familias_marcos_y_bitacora(tmp_path):
@@ -86,12 +86,12 @@ def test_un_vault_recien_escrito_no_tiene_enlaces_rotos(tmp_path):
 
 def test_el_lint_ve_enlaces_rotos_y_huerfanas(tmp_path):
     out = _vault(tmp_path)
-    (out / "suelta.md").write_text("# suelta\n\n[[no-existe]]\n", encoding="utf-8")
+    (out / "loose.md").write_text("# loose\n\n[[no-such]]\n", encoding="utf-8")
 
     problems = vault.lint_vault(out)
 
-    assert any("enlace roto" in problem and "no-existe" in problem for problem in problems)
-    assert any("orphan note" in problem and "suelta" in problem for problem in problems)
+    assert any("broken link" in problem and "no-such" in problem for problem in problems)
+    assert any("orphan note" in problem and "loose" in problem for problem in problems)
 
 
 def test_el_margen_de_una_puerta_respeta_su_operador():

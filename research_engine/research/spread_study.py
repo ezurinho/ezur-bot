@@ -143,10 +143,10 @@ def main() -> int:
             m["symbol"], m["day"] = symbol, day
             results.append(m)
             if not m.get("plausible", False):
-                print(f"    IMPLAUSIBLE: {m.get('spread_bp')} bp — estimador no fiable")
+                print(f"    IMPLAUSIBLE: {m.get('spread_bp')} bp — unreliable estimate")
                 continue
             print(f"    {m['trades']:,} trades · spread {m['spread_bp']} bp "
-                  f"(medio {m['half_spread_bp']} bp) · tick {m['tick_bp']} bp")
+                  f"(mean {m['half_spread_bp']} bp) · tick {m['tick_bp']} bp")
 
     usable = [r for r in results if r.get("plausible")]
     if not usable:
@@ -161,8 +161,8 @@ def main() -> int:
                else "The assumption underestimates the cost and it must be raised")
 
     print()
-    print(f"spread mediano {round(med, 3)} bp · medio spread {round(med_half, 3)} bp · "
-          f"supuesto actual {assumed} bp · ratio ×{round(ratio, 2) if ratio else 'n/a'}")
+    print(f"median spread {round(med, 3)} bp · mean spread {round(med_half, 3)} bp · "
+          f"current assumption {assumed} bp · ratio ×{round(ratio, 2) if ratio else 'n/a'}")
     print(verdict)
 
     OUT.write_text(json.dumps({
@@ -181,7 +181,7 @@ def main() -> int:
             "The sample size is 4 days chosen per regimen, not a continuous series.",
         ],
     }, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"\nresultado  {OUT}")
+    print(f"\nresult: {OUT}")
     return 0
 
 

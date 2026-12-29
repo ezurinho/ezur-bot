@@ -51,7 +51,7 @@ def generate_session(
     out: list[Bar] = []
     for index in range(bars):
         if reference_price is None:
-            # Serie legacy: dos draws de mecha independientes y escala absoluta.
+            # Legacy series: two independent wick draws and absolute scale.
             drift = rng.gauss(0, tick_size * 2)
             high_wick = abs(rng.gauss(0, tick_size))
             low_wick = abs(rng.gauss(0, tick_size))

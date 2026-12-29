@@ -102,7 +102,7 @@ def test_check_cached_cachea_los_fallos_poco_tiempo():
     assert len(calls) == 1  # within two minutes of error
 
     update.check_cached("u", "0.1.0", clock=lambda: 1000.0 + 300, fetch=boom)
-    assert len(calls) == 2  # pasado ese margen se vuelve a intentar
+    assert len(calls) == 2  # after that interval it tries again
 
 
 def test_manifest_acepta_una_lista_y_coge_el_primero():

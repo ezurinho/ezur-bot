@@ -247,7 +247,7 @@ describe("closures in basic view", () => {
     expect(outlook).toContain("If it hits the stop it loses 240");
     expect(outlook).toContain("the target is at 1 R");
     expect(container.querySelector("[data-open-activity]")).toBeNull();
-    expect(screen.queryByText("Cerradas")).not.toBeInTheDocument();
+    expect(screen.queryByText("Closed trades")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("How it works")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Evolution of money")).not.toBeInTheDocument();
     expect(container.querySelector(".simple-bar")).toBeNull();

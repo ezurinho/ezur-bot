@@ -14,7 +14,7 @@ function universeCard(u) {
     <header><h3>Multi-asset universe</h3><span class="pill mid">${esc(u.label)}</span></header>
     <div class="card-body">
       <p class="prose">The same rule on ${(u.aggregate.symbols || []).length} perpetuals. Raw t rises because there are more trades, but the assets move together: the correlation adjustment brings it back to the starting point.</p>
-      <table class="table compact"><thead><tr><th>Activo</th><th>Trades</th><th>PF</th><th>Sharpe</th><th>t</th><th class="col-aux">MDD</th></tr></thead><tbody>${rows}</tbody></table>
+      <table class="table compact"><thead><tr><th>Asset</th><th>Trades</th><th>PF</th><th>Sharpe</th><th>t</th><th class="col-aux">MDD</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="cc-box wide">
         <div class="cc-head">Aggregate t and its correction</div>
         <div class="cc-row"><span class="cc-k">Aggregate, independent assets</span><span class="cc-v">${fnum(a.t_stat, 2)}</span><span class="cc-n">${fint(a.n)} trades · PF ${fnum(a.pf_net, 3)}</span></div>

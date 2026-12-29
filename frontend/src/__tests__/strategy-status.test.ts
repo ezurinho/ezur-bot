@@ -17,7 +17,7 @@ function snap(
     status,
     strategy: {
       id: "test",
-      name: "Strategy de prueba",
+      name: "Test strategy",
       version: "1.0.0",
       state: "scanning",
       state_label: "Searching",
@@ -49,7 +49,7 @@ describe("buildStrategyStatus", () => {
         phases: [
           phase("warmup", "Warmup", "29/23 candles"),
           phase("bias", "Bias", "short (59315.20 vs 59418.93)"),
-          phase("trigger", "Disparo", "without crossing", "pending"),
+          phase("trigger", "Trigger", "without crossing", "pending"),
         ],
       }),
     );
@@ -68,7 +68,7 @@ describe("buildStrategyStatus", () => {
     expect(reference.steps.map((step) => [step.key, step.title, step.detail])).toEqual([
       ["warmup", "Warmup", "29/23 candles"],
       ["bias", "Bias", "short (59315.20 vs 59418.93)"],
-      ["trigger", "Disparo", "without crossing"],
+      ["trigger", "Trigger", "without crossing"],
     ]);
     expect(reference.steps.map((step) => step.tone)).toEqual(["done", "done", "waiting"]);
     expect(reference.badgeTone).toBe("neutral");
@@ -106,7 +106,7 @@ describe("buildStrategyStatus", () => {
     const result = buildStrategyStatus(
       snap({
         phases: [
-          phase("trigger", "Disparo", "without crossing", "pending", {
+          phase("trigger", "Trigger", "without crossing", "pending", {
             missing: "SMA9/SMA21 cross",
           }),
           phase("bias", "Bias", "flat", "done"),
@@ -123,7 +123,7 @@ describe("buildStrategyStatus", () => {
       snap({
         phases: [
           { ...phase("warmup", "Warmup", "29/23 candles"), ts: "2026-11-28T14:00:00Z" },
-          { ...phase("trigger", "Disparo", "without crossing", "pending"), ts: "2026-11-28T15:30:00Z" },
+          { ...phase("trigger", "Trigger", "without crossing", "pending"), ts: "2026-11-28T15:30:00Z" },
         ],
       }),
     );
@@ -136,7 +136,7 @@ describe("buildStrategyStatus", () => {
     const result = buildStrategyStatus(
       snap({
         phases: [
-          phase("trigger", "Disparo", "without crossing", "pending", {
+          phase("trigger", "Trigger", "without crossing", "pending", {
             since: "2026-11-28T15:00:00Z",
             age_bars: 34,
             changes: 1,
@@ -178,22 +178,22 @@ describe("buildStrategyStatus", () => {
 
   it("The badge follows the phases and status, not just the engine", () => {
     const failed = buildStrategyStatus(
-      snap({ phases: [phase("trigger", "Disparo", "no entry", "failed")] }),
+      snap({ phases: [phase("trigger", "Trigger", "no entry", "failed")] }),
     );
     expect(failed.badgeTone).toBe("warn");
 
     const done = buildStrategyStatus(
-      snap({ phases: [phase("trigger", "Disparo", "lista", "done")] }),
+      snap({ phases: [phase("trigger", "Trigger", "ready", "done")] }),
     );
     expect(done.badgeTone).toBe("good");
 
     const paused = buildStrategyStatus(
-      snap({ phases: [phase("trigger", "Disparo", "no entry", "pending")] }, "paused"),
+      snap({ phases: [phase("trigger", "Trigger", "no entry", "pending")] }, "paused"),
     );
     expect(paused.badgeTone).toBe("warn");
 
     const error = buildStrategyStatus(
-      snap({ phases: [phase("trigger", "Disparo", "no entry", "pending")] }, "error"),
+      snap({ phases: [phase("trigger", "Trigger", "no entry", "pending")] }, "error"),
     );
     expect(error.badgeTone).toBe("bad");
   });
@@ -201,7 +201,7 @@ describe("buildStrategyStatus", () => {
   it("the validation chip leaves promotion and edge, without adding steps", () => {
     const rejected = buildStrategyStatus(
       snap(
-        { phases: [phase("trigger", "Disparo", "without crossing", "pending")] },
+        { phases: [phase("trigger", "Trigger", "without crossing", "pending")] },
         "running",
         { promotion: { required: true, passed: false, size_factor: 0.25 } },
       ),
@@ -216,7 +216,7 @@ describe("buildStrategyStatus", () => {
 
     const edge = buildStrategyStatus(
       snap(
-        { phases: [phase("trigger", "Disparo", "without crossing", "pending")] },
+        { phases: [phase("trigger", "Trigger", "without crossing", "pending")] },
         "running",
         { risk: { edge: { passes: false } } },
       ),

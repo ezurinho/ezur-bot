@@ -9,7 +9,7 @@ hashes**. Three measurements per symbol and day:
 
 - `rate`: sum of the day's rates. It is the real cost in fraction of the notional:
   Each event charges its fee, no matter how many there are.
-- `rate8h`: sum of `tasa × 8 / intervalo`. It is the H5 convention and **doubles the
+- `rate8h`: sum of `rate × 8 / interval`. It is the H5 convention and **doubles the
   funding of a symbol with an interval of 4 hours** (multiply each event by 2
   when there are also twice as many events).
 - `interval_h`: median of the day's intervals.
@@ -140,7 +140,7 @@ def main() -> int:
 
     events = pd.DataFrame(records)
     if events.empty:
-        raise SystemExit("sin eventos de funding")
+        raise SystemExit("no funding events")
     events["dt"] = pd.to_datetime(events["dt"], utc=True).dt.floor("D")
     events["rate8h"] = events["rate"] * 8.0 / events["interval_h"].clip(lower=1)
 

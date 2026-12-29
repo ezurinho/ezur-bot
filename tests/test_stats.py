@@ -86,7 +86,7 @@ def test_drawdown_is_measured_on_closed_equity():
 def test_drawdown_uses_the_marked_curve_when_given():
     trades = [_trade(0, 100.0)]
     # The close gains 100, but the curve reached 940 before recovering: the
-    # drawdown realizado seria 0.
+    # realized drawdown would be 0.
     stats = compute_stats(
         trades, initial_equity=1000.0, equity=[1100.0, 940.0, 1100.0]
     )

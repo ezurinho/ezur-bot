@@ -359,7 +359,7 @@ def _metrics(trades: pd.DataFrame, bars: pd.DataFrame) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Donchian 1h con fills maker modelados")
+    parser = argparse.ArgumentParser(description="Donchian 1h with modeled maker fills")
     parser.add_argument("--channel", type=int, default=240)
     parser.add_argument("--atr-k", type=float, default=4.0)
     parser.add_argument("--tp-r", type=float, default=2.0)
@@ -378,7 +378,7 @@ def main() -> None:
     entries = donchian_entries(bars, args.channel, args.atr_k)
     funding = fs.load_funding()
     print(
-        f"data 5m {len(df5):,} barras · 1h {len(bars):,} · {bars.ts.iloc[0]} -> {bars.ts.iloc[-1]}"
+        f"data 5m {len(df5):,} bars · 1h {len(bars):,} · {bars.ts.iloc[0]} -> {bars.ts.iloc[-1]}"
     )
     print(f"Donchian signs{args.channel}: {len(entries)}")
 
@@ -503,8 +503,8 @@ def main() -> None:
     args.out.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
     header = (
-        f"{'escenario':<20} {'fills':>6} {'fill%':>7} {'PF bruto':>9} "
-        f"{'PF neto':>8} {'exp R':>8} {'neto R':>9} {'fee R':>7} {'fund R':>7} {'MDD':>7}"
+        f"{'scenario':<20} {'fills':>6} {'fill%':>7} {'gross PF':>9} "
+        f"{'net PF':>8} {'exp R':>8} {'net R':>9} {'fee R':>7} {'fund R':>7} {'MDD':>7}"
     )
     print("\n" + header)
     for name, result in results.items():
@@ -517,11 +517,11 @@ def main() -> None:
             f"{m.get('fee_r', float('nan')):>7.4f} {m.get('funding_r', float('nan')):>7.4f} "
             f"{m.get('mdd', float('nan')):>7.2%}"
         )
-    print("\nPF neto IC95% (block bootstrap):")
+    print("\nNet PF 95% CI (block bootstrap):")
     for name, result in results.items():
         print(f"  {name:<20} {result['metrics'].get('pf_ci95')}")
     print("\nfills base:", results["maker_base"]["fills"])
-    print("resultado:", args.out)
+    print("result:", args.out)
 
 
 if __name__ == "__main__":

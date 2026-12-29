@@ -174,7 +174,7 @@ def run_walk_forward(
                         "closed": closed,
                     },
                     verdict=str(stats["validation"]["verdict"]),
-                    notes=f"ventana W{index + 1} {chunk[0]}..{chunk[-1]}",
+                    notes=f"window W{index + 1} {chunk[0]}..{chunk[-1]}",
                 )
                 recorded.append(entry["experiment_id"])
 
@@ -213,10 +213,10 @@ def _window_id(strategy_id: str, chunk: Sequence[date], bars: int) -> str:
 
 def format_report(report: dict[str, Any]) -> str:
     lines = [f"Walk-forward {report['strategy']}", ""]
-    lines.append("Ventanas:")
+    lines.append("Windows:")
     for window in report["windows"]:
         lines.append(
-            f"  W{window['window']}: {window['first_day']} .. {window['last_day']} ({window['days']} sesiones)"
+            f"  W{window['window']}: {window['first_day']} .. {window['last_day']} ({window['days']} sessions)"
         )
     lines.append("")
     lines.append("PARAMETERS WINDOWS OPS EXP AVERAGE WORST P&L CONSIST.")
@@ -280,7 +280,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
         print(format_report(report))
-        print(f"\nGuardado en {target}")
+        print(f"\nSaved to {target}")
     return 0
 
 

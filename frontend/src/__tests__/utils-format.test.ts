@@ -18,7 +18,7 @@ describe("formatValue", () => {
     expect(formatValue(0.43, "pct")).toBe(`${formatValue(0.43, "price")}%`);
   });
 
-  it("toFinite distingue ausente de cero", () => {
+  it("toFinite tells absent from zero", () => {
     // `Number(null)` is 0, and a null pnl_net would end up being painted as a tie.
     expect(toFinite(null)).toBeNull();
     expect(toFinite(undefined)).toBeNull();
@@ -41,7 +41,7 @@ describe("formatValue", () => {
     expect(qualityLabel("degraded")).toBe("late");
     expect(qualityLabel("stale")).toBe("stale");
     expect(qualityLabel("unknown")).toBe("no data");
-    expect(qualityLabel("raro")).toBe("raro");
+    expect(qualityLabel("weird")).toBe("weird");
   });
 
   it("The session phase is in English, and the unknown is preserved", () => {

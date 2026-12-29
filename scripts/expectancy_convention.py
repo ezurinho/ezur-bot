@@ -1,9 +1,9 @@
-"""Check that the hope in pb does not change any archived verdict.
+"""Check that the expectancy in bps does not change any archived verdict.
 
-The old gate asked for `esperanza > 0,05 R` per trade, with R = $250 fixed.
-In notional bp that is `125.000 / nocional` bp, so the bar was moving with
-the geometry: 40 bp with positions of 3,125 USD, 90 bp with 1,389 and 450 bp with 278.
-The new convention measures `neto / (operaciones · nocional)` and requires **40 bp**, which
+The old gate asked for `expectancy > 0.05 R` per trade, with R = $250 fixed.
+In notional bps that is `125.000 / notional` bps, so the bar was moving with
+the geometry: 40 bps with positions of 3,125 USD, 90 bps with 1,389 and 450 bps with 278.
+The new convention measures `net / (operations · notional)` and requires **40 bps**, which
 is the same 0.05 R in the reference geometry.
 
 Usage:
@@ -22,12 +22,12 @@ GATE_BP = 40.0          # 0.05 R on a position of 3,125 USD
 REFERENCE_NOTIONAL = 3_125.0
 
 FAMILIES = [
-    {"name": "H5 candidata", "notional": 3_125.0, "ops": 800, "net": 6029.43, "years": 1.83},
+    {"name": "H5 candidate", "notional": 3_125.0, "ops": 800, "net": 6029.43, "years": 1.83},
     {"name": "H5 raw", "notional": 3_125.0, "ops": 636, "net": 8342.50, "years": 1.83},
-    {"name": "H8 spread entre venues", "notional": 5_000.0, "ops": 34, "net": 80.10, "years": 1.83},
+    {"name": "H8 spread between venues", "notional": 5_000.0, "ops": 34, "net": 80.10, "years": 1.83},
     {"name": "H9 basis spot-perp", "notional": 3_125.0, "ops": 44, "net": -51.74, "years": 1.83},
     {"name": "H10 quintil (k=9)", "notional": 1_389.0, "ops": 9404, "net": 15_594.43, "years": 1.83},
-    {"name": "H10 k=4 (extremo)", "notional": 3_125.0, "ops": 1168, "net": 38_870.12, "years": 1.83},
+    {"name": "H10 k=4 (extreme)", "notional": 3_125.0, "ops": 1168, "net": 38_870.12, "years": 1.83},
 ]
 
 
@@ -60,17 +60,17 @@ def main() -> int:
                 (family["net"] / GROSS_USD) / family["years"] * 100, 2),
         }
         rows.append(row)
-        print(f"{row['familia']:24s} nocional {row['nocional']:7.0f}  "
-              f"R {row['esperanza_R']:+.5f}  pb {row['esperanza_bp']:+8.2f}  "
-              f"barra antigua {row['puerta_antigua_bp']:6.2f} pb  "
-              f"{'PASA' if old_pass else 'falla'} -> {'PASA' if new_pass else 'falla'}")
+        print(f"{row['familia']:24s} notional {row['nocional']:7.0f}  "
+              f"R {row['esperanza_R']:+.5f}  bps {row['esperanza_bp']:+8.2f}  "
+              f"old bar {row['puerta_antigua_bp']:6.2f} bps  "
+              f"{'PASS' if old_pass else 'fail'} -> {'PASS' if new_pass else 'fail'}")
 
-    print(f"\nveredictos que cambian: {flips}")
-    print(f"ancla: {GATE_BP:.0f}bp per operation = 0.05 R on{REFERENCE_NOTIONAL:.0f} USD")
+    print(f"\nverdicts that change: {flips}")
+    print(f"anchor: {GATE_BP:.0f}bps per operation = 0.05 R on {REFERENCE_NOTIONAL:.0f} USD")
     target = ROOT / "data" / "expectancy_convention.json"
     target.write_text(json.dumps({"gate_bp": GATE_BP, "filas": rows, "cambios": flips},
                                  indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"escrito {target}")
+    print(f"wrote {target}")
     return 0
 
 

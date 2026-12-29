@@ -20,7 +20,7 @@ def test_concurrent_writes_do_not_lose_transactions(tmp_path):
         try:
             for index in range(25):
                 store.insert_event("info", "test", f"{worker_id}-{index}")
-        except BaseException as error:  # noqa: BLE001 - se re-lanza en el hilo principal
+        except BaseException as error:  # noqa: BLE001 - re-raised in the main thread
             errors.append(error)
 
     threads = [threading.Thread(target=worker, args=(worker_id,)) for worker_id in range(4)]

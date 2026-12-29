@@ -251,7 +251,7 @@ export function PromotionCard({
       </div>
 
       <span className="promotion-cycle" title={promotion.cycle_path ?? undefined}>
-        Ciclo {promotion.cycle_id ?? "no id"} ·{""}
+        Cycle {promotion.cycle_id ?? "no id"} ·{""}
         {promotion.cycle_generated_at
           ? formatDateTime(promotion.cycle_generated_at)
           : "undated"}

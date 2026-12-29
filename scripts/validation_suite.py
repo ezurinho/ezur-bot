@@ -96,7 +96,7 @@ def shuffled_payoff(rate: pd.DataFrame, rng: np.random.Generator) -> pd.DataFram
 
 
 def noise_payoff(rate: pd.DataFrame, rng: np.random.Generator) -> pd.DataFrame:
-    """5 pb noise around zero, with the shape of the panel."""
+    """5 bps noise around zero, with the shape of the panel."""
     shape = rate.shape
     return pd.DataFrame(rng.normal(0.0, 5e-4, size=shape),
                         index=rate.index, columns=rate.columns)
@@ -110,7 +110,7 @@ def median_of(rate, close, quote, cap, start, end, payoff) -> float:
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Canarios y baseline nulo")
+    parser = argparse.ArgumentParser(description="Canaries and null baseline")
     parser.add_argument("--panel-dir", default=str(ROOT / "data" / "h10"))
     parser.add_argument("--permutations", type=int, default=50)
     parser.add_argument("--seed", type=int, default=20261127)
@@ -124,18 +124,18 @@ def main() -> int:
     rng = np.random.default_rng(args.seed)
 
     observed = median_of(rate, close, quote, cap, args.start, args.end, None)
-    print(f"observado: mediana {observed:.2f} pb")
+    print(f"observed: median {observed:.2f} bps")
 
     canary_a = canary_signal(rate)
-    print(f"signal canary:{canary_a['dias_comprobados']} lunes, "
-          f"same day{canary_a['max_diferencia_mismo_dia']:.2e}, "
-          f"day after{canary_a['max_diferencia_dia_siguiente']:.2e} → "
-          f"{'PASA' if canary_a['pasa'] else 'FALLA'}")
+    print(f"signal canary: {canary_a['dias_comprobados']} Mondays, "
+          f"same day {canary_a['max_diferencia_mismo_dia']:.2e}, "
+          f"day after {canary_a['max_diferencia_dia_siguiente']:.2e} → "
+          f"{'PASS' if canary_a['pasa'] else 'FAIL'}")
 
     noise = median_of(rate, close, quote, cap, args.start, args.end,
                       noise_payoff(rate, rng))
-    print(f"canario de ruido: mediana {noise:.2f} pb → "
-          f"{'PASA' if abs(noise) < 5 else 'FALLA'}")
+    print(f"noise canary: median {noise:.2f} bps → "
+          f"{'PASS' if abs(noise) < 5 else 'FAIL'}")
 
     nulls = []
     for index in range(args.permutations):
@@ -171,7 +171,7 @@ def main() -> int:
     target = Path(args.json) if args.json else Path(args.panel_dir) / "validation.json"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    print(f"escrito {target}")
+    print(f"wrote {target}")
 
     failed = not canary_a["pasa"] or abs(noise) >= 5
     return 1 if failed else 0

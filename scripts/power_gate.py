@@ -6,7 +6,7 @@ the available window, the pre-registration is rejected **before** measuring: it 
 As a result, it is an unviable design.
 
 The formula is that of the one-sided t test with correction for non-normality
-(Bailey & López de Prado, *The Sharpe Ratio Efficient Frontier*, 2012, §3):
+(Bailey & Lopez de Prado, *The Sharpe Ratio Efficient Frontier*, 2012, §3):
 
     n ≈ (z_{1-α} + z_{1-β})² · (1 − γ3·SR + (γ4−1)/4·SR²) / (SR − SR*)²
 
@@ -61,7 +61,7 @@ def required_episodes(edge: float, sigma: float, alpha: float = 0.05,
 def empirical_sigma_bp() -> tuple[float, int]:
     """Deviation of the captured weekly dispersion, as an upper bound."""
     if not SCREEN_JSON.is_file():
-        raise SystemExit(f"falta {SCREEN_JSON}")
+        raise SystemExit(f"missing {SCREEN_JSON}")
     payload = json.loads(SCREEN_JSON.read_text(encoding="utf-8"))
     # The JSON only saves a sample of 8 rows; The deviation is estimated from
     # interquartile range, which is robust to carry tails.
@@ -77,7 +77,7 @@ def report(edge_bp: float, sigma_bp: float, available: int | None,
     years = n / 52.0
     verdict = None
     if available is not None:
-        verdict = "PASA" if available >= n else "NO PASA"
+        verdict = "PASS" if available >= n else "FAIL"
     return {
         "edge_bp": edge_bp,
         "sigma_bp": sigma_bp,
@@ -106,17 +106,17 @@ def main() -> int:
     parser.add_argument("--power", type=float, default=0.80)
     parser.add_argument("--skew", type=float, default=0.0)
     parser.add_argument("--kurt", type=float, default=3.0)
-    parser.add_argument("--table", action="store_true", help="tabla de sensibilidad")
+    parser.add_argument("--table", action="store_true", help="sensitivity table")
     parser.add_argument("--json", default=None)
     args = parser.parse_args()
 
     sigma = args.sigma_bp
     if sigma is None:
         sigma, n_obs = empirical_sigma_bp()
-        print(f"sigma estimada de la oportunidad: {sigma:.1f} pb "
-              f"({n_obs} ventanas del cribado 2020-2026)")
-        print("is an upper bound for a market-neutral carry: the P&L of a"
-              "hedged position has less variance than opportunity\n")
+        print(f"sigma estimated from the opportunity: {sigma:.1f} bps "
+              f"({n_obs} screening windows 2020-2026)")
+        print("This is an upper bound for a market-neutral carry: the P&L of a "
+              "hedged position has less variance than the opportunity\n")
 
     if args.table:
         edges = (20.0, 40.0, 80.0, 120.0)
@@ -126,16 +126,16 @@ def main() -> int:
         for s in sigmas:
             row = [f"{required_episodes(e, s):>16.0f}" for e in edges]
             print(f"{s:>10.0f} pb" + "".join(row))
-        print("\nepisodios necesarios (α = 5 %, potencia = 80 %, retornos normales)")
+        print("\nepisodes needed (α = 5 %, power = 80 %, normal returns)")
         print("one year of weekly data gives 52 episodes; five years, 260")
         return 0
 
     result = report(args.edge_bp, sigma, args.available, args.alpha,
                     args.power, args.skew, args.kurt)
     print(json.dumps(result, indent=2, ensure_ascii=False))
-    if args.available is not None and result["verdict"] == "NO PASA":
-        print(f"\nNO PASA: hacen falta {result['episodes_needed']:.0f} episodios y "
-              f"hay {args.available}. Pre-registration is rejected before measuring.")
+    if args.available is not None and result["verdict"] == "FAIL":
+        print(f"\nDOES NOT PASS: {result['episodes_needed']:.0f} episodes are needed and "
+              f"there are {args.available}. Pre-registration is rejected before measuring.")
         return 2
     if args.json:
         Path(args.json).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

@@ -3350,7 +3350,7 @@ label {
 }
 
 /* ==========================================================================
-   Movimiento
+   Motion
    ========================================================================== */
 
 @keyframes draw-line {
@@ -3448,7 +3448,7 @@ label {
   }
 }
 
-/* ---- carril lateral deslizante ------------------------------------------- */
+/* ---- sliding side rail --------------------------------------------------- */
 
 /* Sticky already creates a container block for the rail: you don't touch `position` or the
    `top` of the fixed bar would scroll the entire column. */
@@ -3534,7 +3534,7 @@ label {
   background: transparent;
 }
 
-/* ---- botones vivos ------------------------------------------------------- */
+/* ---- live buttons -------------------------------------------------------- */
 
 .btn {
   position: relative;
@@ -3673,7 +3673,7 @@ label {
   color: var(--accent);
 }
 
-/* ---- avisos -------------------------------------------------------------- */
+/* ---- notices ------------------------------------------------------------- */
 
 .toast-stack {
   position: fixed;
@@ -3780,7 +3780,7 @@ label {
   animation: toast-timer linear forwards;
 }
 
-/* ---- paleta de comandos -------------------------------------------------- */
+/* ---- command palette ----------------------------------------------------- */
 
 .palette-backdrop {
   position: fixed;
@@ -3893,7 +3893,7 @@ label {
   margin-left: auto;
 }
 
-/* ---- formulario de alertas ----------------------------------------------- */
+/* ---- alert form ---------------------------------------------------------- */
 
 .alert-form {
   display: grid;
@@ -3924,7 +3924,7 @@ label {
   justify-self: start;
 }
 
-/* ---- atajos -------------------------------------------------------------- */
+/* ---- shortcuts ----------------------------------------------------------- */
 
 .shortcuts {
   height: fit-content;
@@ -4080,7 +4080,7 @@ label {
   font-size: 0.74rem;
 }
 
-/* ---- bajo el agua --------------------------------------------------------- */
+/* ---- underwater ---------------------------------------------------------- */
 
 .underwater-head {
   margin-top: 18px;
@@ -4209,7 +4209,7 @@ label {
   color: var(--bad);
 }
 
-/* ---- esqueletos ---------------------------------------------------------- */
+/* ---- skeletons ----------------------------------------------------------- */
 
 .skeleton {
   display: block;
@@ -4247,7 +4247,7 @@ label {
   margin-bottom: 18px;
 }
 
-/* ---- detalles del HUD ---------------------------------------------------- */
+/* ---- HUD details --------------------------------------------------------- */
 
 .hud-price {
   min-width: 78px;
@@ -4787,7 +4787,7 @@ label {
   border-bottom-color: transparent;
 }
 
-/* ---- primeros pasos ------------------------------------------------------ */
+/* ---- first steps --------------------------------------------------------- */
 
 .onboarding {
   display: flex;
@@ -5200,7 +5200,7 @@ button.badge-update:disabled {
   margin: 7px 0 0;
 }
 
-/* ---- la sala respira ----------------------------------------------------- */
+/* ---- the room breathes --------------------------------------------------- */
 
 /*
  * The mood layer is ambient, not information: it changes the temperature of
@@ -5514,7 +5514,7 @@ button.badge-update:disabled {
 
 
 
-/* ---- barra superior ------------------------------------------------------ */
+/* ---- top bar ------------------------------------------------------------- */
 
 .top-bar {
   border-bottom-color: color-mix(in srgb, var(--accent) 18%, var(--line));
@@ -5708,7 +5708,7 @@ button.badge-update:disabled {
   border-left-color: var(--line);
 }
 
-/* ---- reparto del periodo ------------------------------------------------- */
+/* ---- period breakdown ---------------------------------------------------- */
 
 .summary-balance {
   display: grid;
@@ -5896,7 +5896,7 @@ button.badge-update:disabled {
   }
 }
 
-/* ---- onboarding: briefing, no folleto ----------------------------------- */
+/* ---- onboarding: briefing, not a brochure ------------------------------- */
 
 .onboarding {
   position: relative;
@@ -5950,7 +5950,7 @@ button.badge-update:disabled {
   line-height: 1.5;
 }
 
-/* ---- tarjetas del modo essential ------------------------------------------- */
+/* ---- essential mode cards ------------------------------------------------ */
 
 .simple-cards {
   gap: 16px;

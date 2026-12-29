@@ -9,15 +9,15 @@ function Probe() {
     <div>
       <span data-testid="theme">{theme}</span>
       <span data-testid="choice">{choice}</span>
-      <span data-testid="accent">{accent ?? "ninguno"}</span>
+      <span data-testid="accent">{accent ?? "none"}</span>
       <button type="button" onClick={() => setAccent("#4c8dff")}>
-        azul
+        blue
       </button>
-      <button type="button" onClick={() => setAccent("rojo; background:url(x)")}>
-        roto
+      <button type="button" onClick={() => setAccent("red; background:url(x)")}>
+        broken
       </button>
       <button type="button" onClick={() => setAccent(null)}>
-        limpio
+        clean
       </button>
       <button type="button" onClick={() => setTheme("auto")}>
         auto
@@ -54,7 +54,7 @@ function renderProbe() {
   );
 }
 
-describe("acento del operador", () => {
+describe("operator accent", () => {
   beforeEach(() => {
     window.localStorage.clear();
     document.documentElement.removeAttribute("data-theme");
@@ -69,7 +69,7 @@ describe("acento del operador", () => {
 
   it("write accent as CSS variable and remember it", () => {
     renderProbe();
-    act(() => screen.getByText("azul").click());
+    act(() => screen.getByText("blue").click());
 
     expect(document.documentElement.style.getPropertyValue("--accent")).toBe("#4c8dff");
     expect(window.localStorage.getItem("ezur.accent")).toBe("#4c8dff");
@@ -78,11 +78,11 @@ describe("acento del operador", () => {
 
   it("ignore what is not a color", () => {
     renderProbe();
-    act(() => screen.getByText("roto").click());
+    act(() => screen.getByText("broken").click());
 
     expect(document.documentElement.style.getPropertyValue("--accent")).toBe("");
     expect(window.localStorage.getItem("ezur.accent")).toBeNull();
-    expect(screen.getByTestId("accent")).toHaveTextContent("ninguno");
+    expect(screen.getByTestId("accent")).toHaveTextContent("none");
   });
 
   it("reset removes the online variable instead of guessing the theme color", () => {
@@ -90,7 +90,7 @@ describe("acento del operador", () => {
     renderProbe();
     expect(document.documentElement.style.getPropertyValue("--accent")).toBe("#ff5c9a");
 
-    act(() => screen.getByText("limpio").click());
+    act(() => screen.getByText("clean").click());
 
     expect(document.documentElement.style.getPropertyValue("--accent")).toBe("");
     expect(window.localStorage.getItem("ezur.accent")).toBeNull();

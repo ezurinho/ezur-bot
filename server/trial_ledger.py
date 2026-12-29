@@ -263,7 +263,7 @@ def _matrix_from_trials(
             except (KeyError, TypeError, ValueError) as error:
                 raise TrialLedgerError(f"{label}: invalid daily point:{error}") from error
             if day in series:
-                raise TrialLedgerError(f"{label}: fecha diaria duplicate {day}")
+                raise TrialLedgerError(f"{label}: duplicate daily date {day}")
             series[day] = value
         points[label] = series
 
@@ -384,15 +384,15 @@ def format_report(report: dict[str, Any]) -> str:
         f"Cycle {report.get('cycle_id')}",
         f"Dataset {dataset.get('path')} · {dataset.get('rows')} candles · "
         f"{dataset.get('sha256')}",
-        f"Trials {report['trials']} · evaluados {report['evaluated']} · "
-        f"descartados {len(report['discarded'])}",
-        f"PBO {pbo.get('pbo')} · {pbo.get('n_splits')} particiones",
+        f"Trials {report['trials']} · evaluated {report['evaluated']} · "
+        f"discarded {len(report['discarded'])}",
+        f"PBO {pbo.get('pbo')} · {pbo.get('n_splits')} partitions",
         f"DSR {dsr.get('dsr')} · config {report['dsr_config']} · {dsr.get('source')}",
-        f"Seleccionado {report['selected']}",
+        f"Selected {report['selected']}",
     ]
     if report["discarded"]:
         lines.append(
-            "Descartados: "
+            "Discarded: "
             + ", ".join(
                 f"{item['label']} ({item['reason'] or 'no reason'})"
                 for item in report["discarded"]

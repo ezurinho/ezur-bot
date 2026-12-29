@@ -39,7 +39,7 @@ DEFAULT_SYMBOLS = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "XRPUSDT"]
 def load_symbol(symbol: str) -> tuple[pd.DataFrame, pd.DataFrame | None, dict]:
     kpath = MULTI / f"{symbol}_5m.pkl"
     if not kpath.exists():
-        raise SystemExit(f"falta {kpath}; ejecuta research/load_multi.py")
+        raise SystemExit(f"missing {kpath}; run research/load_multi.py")
     df = pd.read_pickle(kpath)
     fpath = MULTI / f"{symbol}_funding.pkl"
     fund = pd.read_pickle(fpath) if fpath.exists() else None
@@ -284,15 +284,15 @@ def main() -> int:
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
     print()
-    print(f"agregado  n={agg['n']}  PF {agg['pf_net']}  2x {agg['pf_stress']}  "
-          f"SR {agg['sharpe']}  t {agg['t_stat']} (ajustado {agg['t_stat_adjusted']})  "
+    print(f"aggregate n={agg['n']}  PF {agg['pf_net']}  2x {agg['pf_stress']}  "
+          f"SR {agg['sharpe']}  t {agg['t_stat']} (adjusted {agg['t_stat_adjusted']})  "
           f"MDD {agg['mdd']:.1%}")
-    print(f"correlation strategy{corr['mean_rho']} · condicional "
-          f"{corr['mean_rho_conditional']}· market{corr['mean_rho_market']}")
+    print(f"correlation strategy {corr['mean_rho']} · conditional "
+          f"{corr['mean_rho_conditional']} · market {corr['mean_rho_market']}")
     print(f"t adjusted by the largest of them ({corr['rho_used']}): "
           f"{agg['t_stat_adjusted']}" +
-          (f" · condicional {agg['t_stat_conditional']}" if agg["t_stat_conditional"] else ""))
-    print(f"\nresultado  {path}")
+          (f" · conditional {agg['t_stat_conditional']}" if agg["t_stat_conditional"] else ""))
+    print(f"\nresult  {path}")
     return 0
 
 

@@ -160,7 +160,7 @@ def main() -> None:
         # strategy_id, name, family, tf, entries/exits builder, hypothesis, rules, risks
         ("BTC-TREND-5M", "Donchian breakout 5m", "trend", "5m",
          "The fragmented institutional flow leaves persistence of returns on an hourly scale. A Donchian channel captures it with causal rules.",
-         "close[t] > max(high[t-N..t-1]) → long; close[t] < min(low[t-N..t-1]) → short. SL 1,5×ATR(14), TP 2R, time stop 288 barras.",
+         "close[t] > max(high[t-N..t-1]) → long; close[t] < min(low[t-N..t-1]) → short. SL 1,5×ATR(14), TP 2R, time stop 288 bars.",
          "At 5m the raw edge is ≈0 and the cost in R is 0.23–0.35: rotation dominates. Gap risk in settlement events."),
         ("BTC-MOM-5M", "EMA state momentum 5m", "momentum", "5m",
          "Short-term persistence due to meta-order execution and slow reaction of passive flow.",
@@ -168,7 +168,7 @@ def main() -> None:
          "The crossovers at 5m are noise dominated by bid-ask bounce; 658–2,211 trades/year."),
         ("BTC-MR-5M", "Z-score mean reversion 5m", "mean_reversion", "5m",
          "Overreaction of retail participants to price shocks, with subsequent reversion towards the mean.",
-         "z = (close−SMA(N))/σ(N); z < −2 → long, z > 2 → short. SL 2×ATR(14), TP 1R, time stop 48 barras.",
+         "z = (close−SMA(N))/σ(N); z < −2 → long, z > 2 → short. SL 2×ATR(14), TP 1R, time stop 48 bars.",
          "At this horizon the reversal is microstructural; The cost exceeds the signal. 2,322–4,039 trades/year."),
         ("BTC-ORB-5M", "Session opening-range breakout", "orb", "5m",
          "Documented intraday momentum in BTC: the return of the first half-hour predicts that of the last (Shen et al. 2022).",
@@ -176,7 +176,7 @@ def main() -> None:
          "Sessions set to UTC: DST shifts the actual opening. At 5m the cost (0.14–0.24R) continues to dominate."),
         ("BTC-TREND-4H", "Donchian breakout 4h", "trend", "4h",
          "Same persistence hypothesis, with less rotation: the cost per trade falls to 0.05R.",
-         "Donchian N∈{12,24,48} barras 4h. SL 2×ATR(14), TP 4R, time stop 20 barras.",
+         "Donchian N∈{12,24,48} bars 4h. SL 2×ATR(14), TP 4R, time stop 20 bars.",
          "358–836 trades in 6.8 years: PF CI remains wide; the Sharpe does not reach significance."),
         ("BTC-TREND-1D", "Donchian breakout 1d", "trend", "1d",
          "Time-series momentum in crypto documented at day-week horizons (Liu & Tsyvinski 2021).",
@@ -230,7 +230,7 @@ def main() -> None:
                 "artifacts": {"data_hash": data_hash[:16], "seed": 7, "source": "research/cache/study_results.json"},
                 "equity": m["equity"], "notes": "",
             })
-            add_event(f"{rid}: {m['n']} trades · PF neto {m['pf_net']:.3f} · veredicto {runs[-1]['verdict']}", rid)
+            add_event(f"{rid}: {m['n']} trades · net PF {m['pf_net']:.3f} · verdict {runs[-1]['verdict']}", rid)
 
     htf = [("4h", 12, 20), ("4h", 24, 20), ("4h", 48, 20),
            ("1d", 10, 90), ("1d", 20, 90), ("1d", 40, 90), ("1d", 55, 90), ("1d", 100, 90)]
@@ -254,12 +254,12 @@ def main() -> None:
             "artifacts": {"data_hash": data_hash[:16], "seed": 7, "source": "research/cache/funding_results.json"},
             "equity": m["equity"], "notes": "",
         })
-        add_event(f"{rid}: {m['n']} trades · PF neto {m['pf_net']:.3f} · funding {m['funding_r']:.3f}R · veredicto {runs[-1]['verdict']}", rid)
+        add_event(f"{rid}: {m['n']} trades · net PF {m['pf_net']:.3f} · funding {m['funding_r']:.3f}R · verdict {runs[-1]['verdict']}", rid)
 
     summary = json.loads((CACHE / "funding_results.json").read_text(encoding="utf-8"))["_summary"]
     wfa = json.loads((CACHE / "funding_results.json").read_text(encoding="utf-8"))["_wfa"]
     cycle = {
-        "id": "CYCLE-2026-11", "name": "Ciclo 2026-11 · Donchian multi-horizonte",
+        "id": "CYCLE-2026-11", "name": "Cycle 2026-11 · Donchian multi-horizon",
         "created_at": base, "pbo": summary["pbo"], "dsr": summary["dsr"]["dsr"],
         "dsr_threshold": 0.95, "sr_best": summary["best_sr"], "sr0": summary["dsr"]["sr0_ann"],
         "minbtl_years": round(summary["dsr"]["minbtl_years"], 2),

@@ -91,7 +91,7 @@ def main() -> int:
         page.wait_for_timeout(400)
         panel.screenshot(path=str(OUT))
         browser.close()
-    print(f"Listo: {OUT.relative_to(ROOT)}")
+    print(f"Done: {OUT.relative_to(ROOT)}")
     return 0
 
 

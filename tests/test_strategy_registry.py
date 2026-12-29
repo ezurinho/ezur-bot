@@ -131,7 +131,7 @@ def test_el_esquema_de_una_spec_incluye_la_spec_completa(tmp_path):
 
 
 def test_una_spec_cuyo_fichero_no_se_llama_como_el_id_sigue_cargando(tmp_path):
-    path = _write_spec(tmp_path / "specs", name="otro-nombre.json")
+    path = _write_spec(tmp_path / "specs", name="other-name.json")
     registry.register_spec("BTC-TREND-15M", path)
 
     strategy = registry.resolve_strategy("BTC-TREND-15M")

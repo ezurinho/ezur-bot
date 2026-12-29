@@ -16,7 +16,7 @@ slippage:
 
 borrow:
   # Only applies to short spot legs. With perp-perp the cost is 0 by construction.
-  assumed_daily_rate: 0.0002   # 0,02%/dia ~ 7,3% anual
+  assumed_daily_rate: 0.0002   # 0,02%/day ~ 7,3% annual
   source: assumed
 
 funding:

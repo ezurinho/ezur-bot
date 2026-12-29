@@ -87,7 +87,7 @@ def write_ico(path: Path, frames: list[Image.Image]) -> None:
         side = frame.width
         entries += struct.pack(
             "<BBBBHHII",
-            0 if side >= 256 else side,  # 0 significa 256
+            0 if side >= 256 else side,  # 0 means 256
             0 if side >= 256 else side,
             0,
             0,

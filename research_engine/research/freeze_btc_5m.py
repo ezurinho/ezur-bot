@@ -92,7 +92,7 @@ def _read_cache() -> pd.DataFrame:
         return _empty()
     frame = pd.read_pickle(CACHE)
     if "ts" not in frame.columns:
-        raise ValueError(f"{CACHE} no trae columna ts")
+        raise ValueError(f"{CACHE} has no ts column")
     frame["ts"] = pd.to_datetime(frame["ts"], utc=True)
     return frame
 
@@ -280,13 +280,13 @@ def freeze(end: date, *, quiet: bool = False, dry_run: bool = False) -> int:
 
     errors = []
     if report["duplicates"]:
-        errors.append(f"{report['duplicates']} duplicados")
+        errors.append(f"{report['duplicates']} duplicates")
     if report["gaps"]:
-        errors.append(f"{report['gaps']} huecos ({report['missing_bars']} velas)")
+        errors.append(f"{report['gaps']} gaps ({report['missing_bars']} candles)")
     if report["bad_ohlc"]:
-        errors.append(f"{report['bad_ohlc']}invalid OHLC candles")
+        errors.append(f"{report['bad_ohlc']} invalid OHLC candles")
     if report["stale"]:
-        errors.append(f"the last data{report['last']} no llega a {end}")
+        errors.append(f"the last data {report['last']} does not reach {end}")
     if errors:
         log("MISTAKE:" + "; ".join(errors) + "; frozen is not written", quiet=quiet)
         return 1
@@ -310,15 +310,15 @@ def freeze(end: date, *, quiet: bool = False, dry_run: bool = False) -> int:
     }
     _atomic_json(manifest, MANIFEST)
     log(
-        f"escrito {FROZEN.relative_to(ROOT)} sha256={manifest['sha256'][:16]} "
-        f"manifiesto={MANIFEST.relative_to(ROOT)}",
+        f"wrote {FROZEN.relative_to(ROOT)} sha256={manifest['sha256'][:16]} "
+        f"manifest={MANIFEST.relative_to(ROOT)}",
         quiet=quiet,
     )
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Congela BTC 5m desde research")
+    parser = argparse.ArgumentParser(description="Freeze BTC 5m from research")
     parser.add_argument(
         "--end",
         default=None,

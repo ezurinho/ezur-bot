@@ -20,6 +20,6 @@ describe("console time", () => {
   });
 
   it("do not invent a time if the brand is broken", () => {
-    expect(localStamp("basura")).toBe("");
+    expect(localStamp("garbage")).toBe("");
   });
 });

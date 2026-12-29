@@ -195,7 +195,7 @@ def deflated_sharpe(best_returns: np.ndarray, all_sr_daily: np.ndarray) -> dict:
     kurt = float(s.kurt()) + 3.0  # pandas returns excess kurtosis
     psr = _psr_from(sr, n, skew, kurt, sr0)
     if psr is None:
-        return {"dsr": None, "reason": "denominador no positivo (momentos degenerados)"}
+        return {"dsr": None, "reason": "non-positive denominator (degenerate moments)"}
     dsr = psr
     return {
         "dsr": round(float(dsr), 4),
@@ -213,7 +213,7 @@ def deflated_sharpe(best_returns: np.ndarray, all_sr_daily: np.ndarray) -> dict:
 def min_backtest_length(n_trials: int, sr_annual: float) -> dict:
     """Minimum Backtest Length in years (Bailey et al. 2014)."""
     if not sr_annual or sr_annual <= 0:
-        return {"minbtl_years": None, "reason": "Sharpe no positivo"}
+        return {"minbtl_years": None, "reason": "non-positive Sharpe"}
     years = 2.0 * math.log(max(n_trials, 2)) / (sr_annual ** 2)
     return {"minbtl_years": round(years, 2), "n_trials": int(n_trials),
             "sr_annual": round(sr_annual, 4)}
@@ -407,7 +407,7 @@ def cpcv(daily: pd.DataFrame, blocks: int = 10, test_blocks: int = 2,
         "median_oos_sr_daily": round(float(np.median(srs)), 5),
         "share_negative_oos": round(float((srs < 0).mean()), 4),
         "most_selected": pd.Series(chosen).value_counts().head(5).to_dict(),
-        "method": f"CPCV (Lopez de Prado 2018), {blocks} bloques, {test_blocks} de test, purga {purge}",
+        "method": f"CPCV (Lopez de Prado 2018), {blocks} blocks, {test_blocks} test blocks, purge {purge}",
     }
 
 
@@ -425,7 +425,7 @@ def probabilistic_sharpe(returns: np.ndarray, sr0_daily: float = 0.0) -> dict:
     kurt = float(s.kurt()) + 3.0
     psr = _psr_from(sr, n, skew, kurt, sr0_daily)
     if psr is None:
-        return {"psr": None, "reason": "denominador no positivo (momentos degenerados)"}
+        return {"psr": None, "reason": "non-positive denominator (degenerate moments)"}
     return {
         "psr": round(float(psr), 4),
         "sharpe_daily": round(sr, 4),
@@ -1034,7 +1034,7 @@ def run_selection_cycle(
                 print(
                     f"  {name:26s} x{stress_multiplier:g}  "
                     f"PF {stress_entry['pf_net']:.3f}  exp {stress_entry['exp_r']:+.3f} R  "
-                    f"{'sobrevive' if stress_entry['survives'] else 'no sobrevive'}"
+                    f"{'survives' if stress_entry['survives'] else 'does not survive'}"
                 )
 
         ledger.record_trial(
@@ -1065,7 +1065,7 @@ def run_selection_cycle(
         raise SystemExit("insufficient universe: at least 3 setups with trades needed")
 
     if not quiet:
-        print(f"matriz diaria {matrix.shape[0]}days ×{matrix.shape[1]} configuraciones")
+        print(f"daily matrix {matrix.shape[0]}days ×{matrix.shape[1]} configurations")
 
     pbo = cscv_pbo(matrix, blocks=blocks)
     sr_daily = {c: sharpe_daily(matrix[c].to_numpy()) for c in matrix.columns}
@@ -1320,7 +1320,7 @@ def run_selection_cycle(
             "The DSR of the door is calculated within the variant group of each"
             "hypothesis (the actual search space); the grouped value is included"
             "only as context and is usually more severe because it includes families with"
-            "signo opuesto.",
+            "opposite sign.",
             "The universe is parametric neighborhoods of the reference specs: if the"
             "researcher tested other variants outside of this list, the real PBO is worse.",
             "WFA chooses again on each fold, so measure the selection procedure,"

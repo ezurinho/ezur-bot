@@ -1043,15 +1043,15 @@ export function ConfigPage() {
                   kv("Minimum level", alerts.min_level ?? "—"),
                   // Without active channel the server does not return counters: 0
                   // I would believe that there were attempts and none came out.
-                  kv("Enviadas", alerts.sent ?? "—", "neutral", "number"),
+                  kv("Sent", alerts.sent ?? "—", "neutral", "number"),
                   kv(
-                    "Fallidas",
+                    "Failed",
                     alerts.failed ?? "—",
                     alerts.failed && alerts.failed > 0 ? "bad" : "neutral",
                     "number",
                   ),
                   kv(
-                    "Descartadas",
+                    "Dropped",
                     alerts.dropped ?? "—",
                     alerts.dropped && alerts.dropped > 0 ? "warn" : "neutral",
                     "number",
@@ -1164,7 +1164,7 @@ export function ConfigPage() {
               disabled={!alerts?.enabled || testing}
               data-alert-test
             >
-              {testing ? "Enviando…" : "Send test alert"}
+              {testing ? "Sending…" : "Send test alert"}
             </button>
             <span className="muted small">
               Deliver a real alert and respond if it arrived. A "queue" is not a test.

@@ -163,9 +163,9 @@ def run(rate: pd.DataFrame, close: pd.DataFrame, quote: pd.DataFrame,
         "puertas": {
             "ops >= 100": int(operations) >= 100,
             "PF > 1,10": (wins / losses if losses > 0 else 0) > 1.10,
-            "esperanza > 0,05 R": (net / operations / R_USD) > 0.05,
-            "coste < 0,25 R": (float(frame["cost"].sum()) / operations / R_USD) < 0.25,
-            "sin top-5 > 0": (net - top5) > 0,
+            "expectancy > 0.05 R": (net / operations / R_USD) > 0.05,
+            "cost < 0.25 R": (float(frame["cost"].sum()) / operations / R_USD) < 0.25,
+            "without top-5 > 0": (net - top5) > 0,
         },
     }
 
@@ -178,20 +178,20 @@ def main() -> int:
           f"({close.index.min().date()} / {close.index.max().date()})")
     results = {}
     configs = (
-        ("quintil sin filtro de liquidez", None, 0.0),
+        ("unfiltered liquidity quintile", None, 0.0),
         ("quintile with panel filter (5 M USD)", None, 5_000_000.0),
         ("k=4 on the filtered panel", 4, 5_000_000.0),
     )
     for label, per_side, min_adv in configs:
         results[label] = run(rate, close, quote, per_side, min_adv)
         result = results[label]
-        print(f"\n== {label} · {result['posiciones_por_lado_mediana']} por lado ==")
+        print(f"\n== {label} · {result['posiciones_por_lado_mediana']} per side ==")
         print(json.dumps({k: v for k, v in result.items() if k != "por_anio"}, indent=2, ensure_ascii=False))
         print(json.dumps(result["por_anio"], indent=2, ensure_ascii=False))
 
     target = DATA / "h5_on_h10.json"
     target.write_text(json.dumps(results, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"\nescrito {target}")
+    print(f"\nwrote {target}")
     return 0
 
 

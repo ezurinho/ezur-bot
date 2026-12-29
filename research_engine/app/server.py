@@ -151,7 +151,7 @@ def compute_gates(metrics: dict, costs: dict, max_mdd: float = 0.25, extra: dict
             gates["benchmark_alpha"] = g(round(float(extra["alpha_annual"]), 4), 0.0, ">",
                                           float(extra["alpha_annual"]) > 0.0)
         if extra.get("plateau_pass") is not None:
-            gates["plateau"] = g("plano" if extra["plateau_pass"] else "pico aislado",
+            gates["plateau"] = g("flat" if extra["plateau_pass"] else "isolated peak",
                                  "±20%", "=", bool(extra["plateau_pass"]))
         if extra.get("pbo") is not None:
             gates["pbo"] = g(round(float(extra["pbo"]), 4), 0.20, "≤",
@@ -167,13 +167,13 @@ def compute_gates(metrics: dict, costs: dict, max_mdd: float = 0.25, extra: dict
 
 def verdict_for(metrics: dict, gates: dict) -> tuple[str, str]:
     if metrics["pf_net"] <= 1.0 or not gates["cost_stress_2x"]["pass"] or not gates["mdd_budget"]["pass"]:
-        return "REJECTED", "PF neto, stress de costes o MDD fuera de presupuesto"
+        return "REJECTED", "net PF, cost stress or MDD outside budget"
     if gates.get("pbo", {}).get("pass") is False:
         return "REJECTED", "PBO out of threshold: selection does not distinguish signal from noise"
     if gates.get("dsr", {}).get("pass") is False:
         return "REJECTED", "DSR out of threshold: Sharpe does not survive adjustment by multiple tests"
     if gates.get("benchmark_alpha", {}).get("pass") is False:
-        return "REJECTED", "alpha nulo o negativo frente a buy & hold"
+        return "REJECTED", "zero or negative alpha versus buy & hold"
     if gates.get("plateau", {}).get("pass") is False:
         return "REJECTED", "performance concentrated in an isolated peak of parameters"
     if not (gates["trades"]["pass"] and gates["t_stat"]["pass"] and gates["pf_ci_low"]["pass"]):
@@ -386,7 +386,7 @@ class Handler(BaseHTTPRequestHandler):
                     art = json.loads(upath.read_text(encoding="utf-8"))
                     art["_file"] = str(upath.relative_to(ROOT)).replace("\\", "/")
                     universe.append(art)
-                except Exception:  # noqa: BLE001  (un artefacto roto no rompe la vista)
+                except Exception:  # noqa: BLE001  (a broken artifact does not break the view)
                     continue
         return {"results": sorted(results, key=lambda r: (r.get("spec_id") or "").lower()),
                 "specs": specs,
@@ -412,7 +412,7 @@ class Handler(BaseHTTPRequestHandler):
             return {"error": "body must be a JSON object"}, HTTPStatus.BAD_REQUEST
         missing = [k for k in ("strategy_id", "label", "metrics", "costs") if k not in body]
         if missing:
-            return {"error": f"faltan campos: {missing}"}, HTTPStatus.BAD_REQUEST
+            return {"error": f"missing fields: {missing}"}, HTTPStatus.BAD_REQUEST
         metrics = body["metrics"]
         if not isinstance(metrics, dict):
             return {"error": "metrics must be a JSON object"}, HTTPStatus.BAD_REQUEST
@@ -428,14 +428,14 @@ class Handler(BaseHTTPRequestHandler):
         con = connect(self.db)
         try:
             if not con.execute("SELECT 1 FROM strategies WHERE id=?", (body["strategy_id"],)).fetchone():
-                return {"error": "strategy_id desconocido"}, HTTPStatus.BAD_REQUEST
+                return {"error": "unknown strategy_id"}, HTTPStatus.BAD_REQUEST
             cycle_id = body.get("cycle_id", "CYCLE-2026-11")
             cyc = con.execute("SELECT * FROM cycles WHERE id=?", (cycle_id,)).fetchone()
             if not cyc:
-                return {"error": "cycle_id desconocido"}, HTTPStatus.BAD_REQUEST
+                return {"error": "unknown cycle_id"}, HTTPStatus.BAD_REQUEST
             run_id = f"{body['strategy_id']}-v{body.get('version', '1.0.1')}-{body['label']}"
             if con.execute("SELECT 1 FROM runs WHERE id=?", (run_id,)).fetchone():
-                return {"error": f"run ya registrada: {run_id} (append-only)"}, HTTPStatus.CONFLICT
+                return {"error": f"run already registered: {run_id} (append-only)"}, HTTPStatus.CONFLICT
 
             gates = compute_gates(metrics, costs, extra=body)
             verdict, reason = verdict_for(metrics, gates)
@@ -446,8 +446,8 @@ class Handler(BaseHTTPRequestHandler):
             runner_verdict = body.get("runner_verdict")
             conflict = None
             if runner_verdict and runner_verdict != verdict:
-                conflict = (f"discrepancia de veredicto en {run_id}: runner {runner_verdict} vs "
-                            f"record{verdict}(the runner evaluates 12 doors, the record"
+                conflict = (f"verdict mismatch in {run_id}: runner {runner_verdict} vs "
+                            f"record {verdict} (the runner evaluates 12 doors, the record "
                             f"{len(gates)})")
 
             con.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -458,7 +458,7 @@ class Handler(BaseHTTPRequestHandler):
                          json.dumps(body.get("equity", [])), body.get("notes", "")))
             con.execute("INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
                         (now(), body.get("actor", "runner"), "run", run_id,
-                         f"run registrada: PF neto {metrics['pf_net']} · veredicto {verdict}"
+                         f"run registered: net PF {metrics['pf_net']} · verdict {verdict}"
                          + (f" ({reason})" if reason else "")))
             if conflict:
                 con.execute("INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
@@ -486,7 +486,7 @@ class Handler(BaseHTTPRequestHandler):
                                "coverage_years", "wfa_min_trades", "validation_ref")
                    if k not in body]
         if missing:
-            return {"error": f"faltan campos: {missing}"}, HTTPStatus.BAD_REQUEST
+            return {"error": f"missing fields: {missing}"}, HTTPStatus.BAD_REQUEST
 
         try:
             pbo, dsr = float(body["pbo"]), float(body["dsr"])
@@ -500,7 +500,7 @@ class Handler(BaseHTTPRequestHandler):
         artifact = None
         path = (ROOT / ref).resolve()
         if not path.is_relative_to(ROOT) or not path.exists():
-            return {"error": f"validation_ref no encontrado: {ref}"}, HTTPStatus.BAD_REQUEST
+            return {"error": f"validation_ref not found: {ref}"}, HTTPStatus.BAD_REQUEST
         artifact = json.loads(path.read_text(encoding="utf-8"))
         checks = {
             "pbo": (artifact.get("pbo") or {}).get("pbo"),
@@ -519,7 +519,7 @@ class Handler(BaseHTTPRequestHandler):
         con = connect(self.db)
         try:
             if con.execute("SELECT 1 FROM cycles WHERE id=?", (body["id"],)).fetchone():
-                return {"error": f"ciclo ya registrado: {body['id']} (append-only)"}, HTTPStatus.CONFLICT
+                return {"error": f"cycle already registered: {body['id']} (append-only)"}, HTTPStatus.CONFLICT
             con.execute("INSERT INTO cycles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                         (body["id"], body["name"], now(), pbo, dsr, 0.95,
                          body.get("sr_best"), body.get("sr0"), minbtl, cover,
@@ -528,7 +528,7 @@ class Handler(BaseHTTPRequestHandler):
                          verdict, body.get("notes", "")))
             con.execute("INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
                         (now(), body.get("actor", "runner"), "cycle", None,
-                         f"ciclo {body['id']} registrado: PBO {pbo:.3f} · DSR {dsr:.3f} · "
+                         f"cycle {body['id']} registered: PBO {pbo:.3f} · DSR {dsr:.3f} · "
                          f"MinBTL {minbtl:.1f}a · WFA {wfa} trades/fold → {verdict}"))
             con.commit()
             return {"id": body["id"], "verdict": verdict,
@@ -544,19 +544,19 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(body, dict):
             return {"error": "body must be a JSON object"}, HTTPStatus.BAD_REQUEST
         if not isinstance(body.get("message"), str) or not body["message"].strip():
-            return {"error": "message requerido"}, HTTPStatus.BAD_REQUEST
+            return {"error": "message required"}, HTTPStatus.BAD_REQUEST
         # A misspelled kind must not be silently downgraded to `note`: an audit
         # that arrives as a note loses its meaning in the log.
         unknown = [k for k in body if k not in ("type", "actor", "run_id", "message")]
         if unknown:
-            return {"error": f"campos desconocidos: {unknown}; se espera 'type', no 'kind'"}, \
+            return {"error": f"unknown fields: {unknown}; expected 'type', not 'kind'"}, \
                 HTTPStatus.BAD_REQUEST
         kind = body.get("type", "note")
         if not isinstance(kind, str) or kind not in EVENT_TYPES:
             return {"error": f"invalid type:{kind!r}; valid:{sorted(EVENT_TYPES)}"}, \
                 HTTPStatus.BAD_REQUEST
         if kind == "run" and not body.get("run_id"):
-            return {"error": "un evento de tipo 'run' necesita run_id"}, HTTPStatus.BAD_REQUEST
+            return {"error": "a 'run' event needs run_id"}, HTTPStatus.BAD_REQUEST
         con = connect(self.db)
         try:
             cur = con.execute("INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",

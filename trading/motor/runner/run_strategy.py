@@ -1174,14 +1174,14 @@ def main() -> None:
         for label, m in (("all", m_all), ("IS", m_is), ("OOS", m_oos), ("reserve", m_res)):
             if m.get("n"):
                 print(f"  {label:8} n={m['n']:6d}  PF net {m['pf_net']:.3f}  "
-                      f"CI95 [{m['pf_ci95'][0]}; {m['pf_ci95'][1]}]  t={m['t_stat']:.2f}  "
+                      f"95% CI [{m['pf_ci95'][0]}; {m['pf_ci95'][1]}]  t={m['t_stat']:.2f}  "
                       f"MDD {m['mdd']:.1%}  Sharpe {m['sharpe']:.2f}")
         be = stress["breakeven_rt_bps"]
         print(f"stress 2x PF {stress['cost_2x']['pf']} · break-even "
               + (f"{be} bps RT" if be is not None else "does not reach PF 1.00 even at zero cost"))
         print(f"plateau {'OK' if plateau['pass'] else 'FAIL'}: "
               + ", ".join(f"{p['param']}{p['change']:+.0%}={p.get('pf_net')}" for p in plateau["points"]))
-        print(f"bench   alpha {bench.get('alpha_annual')} CI95 {bench.get('ci95')}")
+        print(f"bench   alpha {bench.get('alpha_annual')} 95% CI {bench.get('ci95')}")
         print(f"gates   {sum(1 for v in gates.values() if v['pass'] is True)} pass · "
               f"{len(failed)} fail · {sum(1 for v in gates.values() if v['pass'] is None)} no data")
         print(f"VERDICT {verdict}")

@@ -184,7 +184,7 @@ class ORBStrategy(BaseStrategy):
         output.signal = Signal(
             key=f"{session.id}:{side}:{_stamp(last.t)}",
             side=side,
-            reason=f"ORB breakout rango {range_n}",
+            reason=f"ORB breakout range {range_n}",
             ts=last.t,
             stop_price=round(stop_price, 4),
             target_price=round(target_price, 4),

@@ -90,10 +90,10 @@ def main() -> int:
         }
         record.update(decompose(group))
         out["por_anio"][str(year)] = record
-        print(f"{year}: {record['simbolos']:4d}short symbols{record['proporcion_corta']:.1%} · "
-              f"cash medio {record['cash_medio_bp']:7.2f}bp/day · disp cash{record['disp_cash_bp']:7.2f} · "
-              f"disp 8h-eq {record['disp_eq8h_bp']:7.2f} · entre-grupos {record.get('entre_pct')}% "
-              f"· disp 8h-solo {record.get('disp_8h_solo_bp')}")
+        print(f"{year}: {record['simbolos']:4d} short symbols {record['proporcion_corta']:.1%} · "
+              f"cash mean {record['cash_medio_bp']:7.2f} bps/day · cash disp {record['disp_cash_bp']:7.2f} · "
+              f"8h-eq disp {record['disp_eq8h_bp']:7.2f} · between-groups {record.get('entre_pct')}% "
+              f"· 8h-only disp {record.get('disp_8h_solo_bp')}")
 
     # Contrast within the same symbol in 2026.
     w26 = weeks[weeks["year"] == 2026]
@@ -123,11 +123,11 @@ def main() -> int:
     now = w26
     for label, group in (("2023-2025", base), ("2026", now)):
         eight = group[group["interval"] >= 8]["cash"] * 1e4
-        print(f"{label}: disp solo 8h {float(eight.std(ddof=1)):.2f} pb · "
-              f"disp total {float((group['cash'] * 1e4).std(ddof=1)):.2f} pb")
+        print(f"{label}: 8h-only disp {float(eight.std(ddof=1)):.2f} bps · "
+              f"total disp {float((group['cash'] * 1e4).std(ddof=1)):.2f} bps")
 
     OUT.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"\nescrito {OUT}")
+    print(f"\nwrote {OUT}")
     return 0
 
 

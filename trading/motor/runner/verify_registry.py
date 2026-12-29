@@ -311,8 +311,12 @@ def load_rows(db: Path, filt: str | None) -> list[dict]:
             # The marker is fixed text the audit event must carry; matching only
             # the longer explanation would stop working the day the wording
             # changes.
-            if e["run_id"] and ("registro defectuoso" in msg
-                               or "no reconstruible" in msg):
+            if e["run_id"] and (
+                "registro defectuoso" in msg
+                or "faulty record" in msg
+                or "no reconstruible" in msg
+                or "not reconstructible" in msg
+            ):
                 broken[e["run_id"]] = e["message"]
     finally:
         con.close()

@@ -64,7 +64,7 @@ def test_sin_venv_usa_el_python_actual(tmp_path, monkeypatch):
     assert research.interpreter(tmp_path) == sys.executable
 
 
-# --- plantilla y semillas ---------------------------------------------------
+# --- template and seeds -----------------------------------------------------
 
 
 def test_la_plantilla_prefiere_la_spec_de_tendencia(tmp_path):
@@ -87,7 +87,7 @@ def test_un_motor_sin_specs_lo_dice(tmp_path):
         research._base_template(home)
 
 
-# --- escritura y ledger -----------------------------------------------------
+# --- writing and ledger -----------------------------------------------------
 
 
 def test_write_variants_corrige_una_spec_vieja(tmp_path):
@@ -139,14 +139,14 @@ def test_pending_ignora_ficheros_ilegibles(tmp_path, monkeypatch):
     assert [path.stem for path in research.pending(home, [])] == ["a"]
 
 
-# --- veredictos -------------------------------------------------------------
+# --- verdicts ---------------------------------------------------------------
 
 
 def test_parse_verdict_lee_la_ultima_linea_util():
-    assert research._parse_verdict("ruido\nVERDICT APPROVED\n") == "APPROVED"
+    assert research._parse_verdict("noise\nVERDICT APPROVED\n") == "APPROVED"
     assert research._parse_verdict("  VERDICT REJECTED  ") == "REJECTED"
     assert research._parse_verdict("VERDICT ") is None
-    assert research._parse_verdict("sin veredicto") is None
+    assert research._parse_verdict("no verdict") is None
 
 
 def test_artifact_path_usa_id_y_version(tmp_path):
@@ -344,7 +344,7 @@ def test_el_cli_siembra_en_el_motor(tmp_path, capsys):
     code = research.main(["--home", str(home), "--seeds"])
 
     assert code == 0
-    assert "semillas:" in capsys.readouterr().out
+    assert "seeds:" in capsys.readouterr().out
     assert len(list((home / "runner" / "specs").glob("*.json"))) > 1
 
 
@@ -356,7 +356,7 @@ def test_el_cli_genera_variantes(tmp_path, capsys, monkeypatch):
     code = research.main(["--home", str(home), "--generate"])
 
     assert code == 0
-    assert "variantes:" in capsys.readouterr().out
+    assert "variants:" in capsys.readouterr().out
     assert list((tmp_path / "data" / "research" / "specs").glob("*.json"))
 
 
@@ -471,4 +471,4 @@ def test_el_cli_vault_escribe_la_memoria(tmp_path, capsys, monkeypatch):
 
     out = capsys.readouterr().out
     assert code == 0
-    assert "2 notas" in out
+    assert "2 notes" in out

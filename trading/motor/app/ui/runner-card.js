@@ -9,11 +9,11 @@ const RUNNER_GATES = [
   ["benchmark_alpha", "Alpha"], ["mdd_budget", "MDD"],
 ];
 
-const GATE_WORDS = { included: "Incluido", none: "Ausente", excluded: "Ausente", required: "oblig." };
+const GATE_WORDS = { included: "Included", none: "Absent", excluded: "Absent", required: "req." };
 
 function runGateValue(key, g) {
   if (g.value === null || g.value === undefined) return "—";
-  if (typeof g.value === "boolean") return g.value ? "Yeah" : "No";
+  if (typeof g.value === "boolean") return g.value ? "Yes" : "No";
   if (typeof g.value === "string") return GATE_WORDS[g.value] || g.value;
   if (key === "data_integrity") return `${fint(g.value)} gaps`;
   if (key === "mdd_budget") return `-${fpct(Math.abs(g.value))}`;
@@ -85,8 +85,8 @@ function runnerCard(r, spec) {
       <div class="grid-specs four">
         <div><div class="k">Family</div><div class="v">${esc(r.family)} · ${esc(r.data?.timeframe_signal)}</div></div>
         <div><div class="k">Signal bars</div><div class="v">${fint(r.data?.bars_signal)}</div></div>
-        <div><div class="k">Seed / entorno</div><div class="v" title="${esc(a.env || "")}">${fint(a.seed)}</div></div>
-        <div><div class="k">Generado</div><div class="v mono">${esc(String(r.generated_at || "").replace("T", " ").replace("Z", "").slice(0, 16))}</div></div>
+        <div><div class="k">Seed / environment</div><div class="v" title="${esc(a.env || "")}">${fint(a.seed)}</div></div>
+        <div><div class="k">Generated</div><div class="v mono">${esc(String(r.generated_at || "").replace("T", " ").replace("Z", "").slice(0, 16))}</div></div>
       </div>
 
       <div class="chips-gates">${RUNNER_GATES.map(([k, label]) => runGateChip(k, label, (r.gates || {})[k])).join("")}</div>
@@ -99,8 +99,8 @@ function runnerCard(r, spec) {
         <div><div class="k">Break-even</div><div class="v">${st.breakeven_rt_bps == null ? "—" : `${fnum(st.breakeven_rt_bps, 1)} bps RT`}</div></div>
         <div><div class="k">2× cost → PF</div><div class="v">${fnum(st.cost_2x?.pf, 3)}</div></div>
         <div><div class="k">Alpha annual</div><div class="v">${bm.alpha_annual == null ? "—" : fsigned(bm.alpha_annual * 100, 1) + "%"}</div></div>
-        <div><div class="k">IC95% alpha</div><div class="v mono" style="font-size:11.5px">${bm.ci95?.[0] == null ? "—" : `${fnum(bm.ci95[0] * 100, 1)}% … ${fnum(bm.ci95[1] * 100, 1)}%`}</div></div>
-        <div><div class="k">Plateau ±20%</div><div class="v">${pl.pass == null ? "pendiente" : pl.pass ? "plano" : "pico aislado"}</div></div>
+        <div><div class="k">Alpha 95% CI</div><div class="v mono" style="font-size:11.5px">${bm.ci95?.[0] == null ? "—" : `${fnum(bm.ci95[0] * 100, 1)}% … ${fnum(bm.ci95[1] * 100, 1)}%`}</div></div>
+        <div><div class="k">Plateau ±20%</div><div class="v">${pl.pass == null ? "pending" : pl.pass ? "flat" : "isolated peak"}</div></div>
       </div>
 
       ${drawable ? `<div class="runner-chart">${equityChart(eq, r.verdict === "APPROVED" ? "var(--ok)" : r.verdict === "INCONCLUSIVE" ? "var(--mid)" : "var(--bad)",`${r.spec_id} · ${r.data?.timeframe_signal}`)}</div>` : ""}
@@ -141,7 +141,7 @@ function regimeBlock(reg) {
       <span class="k">Market regime at entry</span>
       <span class="reg-flag ${reg.concentrated ? "bad" : (allLose ? "bad" : "ok")}">${allLose ? "no edge in any section" : reg.concentrated ? `concentrated: loses in ${Object.values(reg.losing_buckets || {}).flat().join(", ")}` : "the edge appears in all sections"}</span>
     </div>
-    ${axis("Volatilidad ATR/close", reg.volatility)}
+    ${axis("ATR/close volatility", reg.volatility)}
     ${axis("20-bar trend", reg.trend)}
   </div>`;
 }

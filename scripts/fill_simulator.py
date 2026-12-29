@@ -76,7 +76,7 @@ def main() -> int:
 
     path = Path(args.csv)
     if not path.is_file():
-        raise SystemExit(f"falta {path}: the simulator needs 1 minute candles")
+        raise SystemExit(f"missing {path}: the simulator needs 1 minute candles")
     frame = pd.read_csv(path, parse_dates=["ts"])
     result = simulate(frame, args.size_usd, args.side, args.participation)
     result.update({"csv": path.name, "lado": args.side,

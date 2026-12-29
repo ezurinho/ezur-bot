@@ -230,7 +230,7 @@ def main() -> None:
                 "artifacts": {"data_hash": data_hash[:16], "seed": 7, "source": "research/cache/study_results.json"},
                 "equity": m["equity"], "notes": "",
             })
-            add_event(f"{rid}: {m['n']} trades · PF neto {m['pf_net']:.3f} · veredicto {runs[-1]['verdict']}", rid)
+            add_event(f"{rid}: {m['n']} trades · Net PF {m['pf_net']:.3f} · verdict {runs[-1]['verdict']}", rid)
 
     htf = [("4h", 12, 20), ("4h", 24, 20), ("4h", 48, 20),
            ("1d", 10, 90), ("1d", 20, 90), ("1d", 40, 90), ("1d", 55, 90), ("1d", 100, 90)]
@@ -254,7 +254,7 @@ def main() -> None:
             "artifacts": {"data_hash": data_hash[:16], "seed": 7, "source": "research/cache/funding_results.json"},
             "equity": m["equity"], "notes": "",
         })
-        add_event(f"{rid}: {m['n']} trades · PF neto {m['pf_net']:.3f} · funding {m['funding_r']:.3f}R · veredicto {runs[-1]['verdict']}", rid)
+        add_event(f"{rid}: {m['n']} trades · Net PF {m['pf_net']:.3f} · funding {m['funding_r']:.3f}R · verdict {runs[-1]['verdict']}", rid)
 
     summary = json.loads((CACHE / "funding_results.json").read_text(encoding="utf-8"))["_summary"]
     wfa = json.loads((CACHE / "funding_results.json").read_text(encoding="utf-8"))["_wfa"]

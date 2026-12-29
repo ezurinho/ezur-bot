@@ -46,7 +46,7 @@ OUT_DIR = ROOT / "data" / "h10"
 CACHE = OUT_DIR / "cache"
 
 START = "2023-01"
-END = "2026-10"  # incluido
+END = "2026-10"  # included
 MAJORS = {
     "BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "XRPUSDT", "ADAUSDT", "DOGEUSDT",
     "AVAXUSDT", "LINKUSDT", "DOTUSDT", "LTCUSDT", "BCHUSDT", "TRXUSDT", "ATOMUSDT",
@@ -191,7 +191,7 @@ def build(symbols: list[str], workers: int) -> dict:
     month_list = months()
     jobs = [(kind, symbol, month) for symbol in symbols for month in month_list
             for kind in ("funding", "klines")]
-    print(f"{len(symbols)}symbols ×{len(month_list)} meses × 2 series = {len(jobs)} ficheros",
+    print(f"{len(symbols)} symbols × {len(month_list)} months × 2 series = {len(jobs)} files",
           flush=True)
 
     stats = {"downloaded": 0, "cached": 0, "missing": 0, "badsum": 0, "error": 0}
@@ -308,9 +308,9 @@ def main() -> int:
         ascii_only = [s for s in symbols if s.isascii() and s.isalnum()]
         dropped = len(symbols) - len(ascii_only)
         if dropped:
-            print(f"  {dropped}symbols outside [A-Z0-9] discarded", flush=True)
+            print(f"  {dropped} symbols outside [A-Z0-9] discarded", flush=True)
         symbols = ascii_only
-        print(f"{len(everything)}symbols in Vision;{len(symbols)} en el universo H10", flush=True)
+        print(f"{len(everything)} symbols in Vision; {len(symbols)} in the H10 universe", flush=True)
 
     build(symbols, args.workers)
     return 0

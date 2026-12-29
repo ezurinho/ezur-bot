@@ -143,7 +143,7 @@ def main() -> int:
             m["symbol"], m["day"] = symbol, day
             results.append(m)
             if not m.get("plausible", False):
-                print(f"    IMPLAUSIBLE: {m.get('spread_bp')} bp — estimador no fiable")
+                print(f"    IMPLAUSIBLE: {m.get('spread_bp')} bp — unreliable estimator")
                 continue
             print(f"    {m['trades']:,} trades · spread {m['spread_bp']} bp "
                   f"(medio {m['half_spread_bp']} bp) · tick {m['tick_bp']} bp")
@@ -157,12 +157,12 @@ def main() -> int:
     med_half = med / 2.0
     assumed = args.assumed_bp
     ratio = med_half / assumed if assumed else None
-    verdict = ("el supuesto es conservador" if med_half < assumed
+    verdict = ("the assumption is conservative" if med_half < assumed
                else "the assumption understates cost and must be raised")
 
     print()
-    print(f"spread mediano {round(med, 3)} bp · medio spread {round(med_half, 3)} bp · "
-          f"supuesto actual {assumed} bp · ratio ×{round(ratio, 2) if ratio else 'n/a'}")
+    print(f"median spread {round(med, 3)} bp · half spread {round(med_half, 3)} bp · "
+          f"current assumption {assumed} bp · ratio ×{round(ratio, 2) if ratio else 'n/a'}")
     print(verdict)
 
     OUT.write_text(json.dumps({

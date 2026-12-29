@@ -139,21 +139,21 @@ def _markdown(snapshot: dict[str, Any]) -> str:
     health = snapshot["health"]
     engine = health.get("engine") or {}
     ready = snapshot["ready"].get("payload") or {}
-    reasons = ", ".join(ready.get("reasons") or []) or "ninguno"
+    reasons = ", ".join(ready.get("reasons") or []) or "none"
     position = bot.get("position")
     position_text = "no position" if not position else json.dumps(position, ensure_ascii=False)
 
     lines = [
-        f"# Vigilancia AFK — {snapshot['ts']}",
+        f"# AFK surveillance — {snapshot['ts']}",
         "",
         "| Check | Value |",
         "|---|---|",
         f"| `/api/ready` | `{snapshot['ok']}` |",
-        f"| Razones | {reasons} |",
-        f"| Motor | `{engine.get('status')}` / `{engine.get('mode')}` |",
+        f"| Reasons | {reasons} |",
+        f"| Engine | `{engine.get('status')}` / `{engine.get('mode')}` |",
         f"| Feed | `{bot.get('provider')}` / `{bot.get('quality')}` |",
-        f"| Last candle | `{bot.get('last_bar_ts')}` (hace {bot.get('staleness_ms')} ms) |",
-        f"| Bloqueo | `{bot.get('block_reason')}` |",
+        f"| Last candle | `{bot.get('last_bar_ts')}` ({bot.get('staleness_ms')} ms ago) |",
+        f"| Block | `{bot.get('block_reason')}` |",
         f"| Position |{position_text} |",
         f"| Orders |{bot.get('orders')} |",
         f"| Watchdog | `{watchdog.get('running')}` (pid {watchdog.get('pid')}) |",
@@ -188,9 +188,9 @@ def write_report(snapshot: dict[str, Any], out_dir: Path) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Vigilancia AFK de solo lectura")
-    parser.add_argument("--once", action="store_true", help="un snapshot y sale")
-    parser.add_argument("--loop", action="store_true", help="repite hasta Ctrl+C")
+    parser = argparse.ArgumentParser(description="Read-only AFK surveillance")
+    parser.add_argument("--once", action="store_true", help="one snapshot and exit")
+    parser.add_argument("--loop", action="store_true", help="repeat until Ctrl+C")
     parser.add_argument(
         "--interval",
         type=float,
@@ -201,19 +201,19 @@ def main(argv: list[str] | None = None) -> int:
         "--out",
         type=Path,
         default=ROOT / "data" / "afk",
-        help="directorio del reporte",
+        help="report directory",
     )
     args = parser.parse_args(argv)
 
     if not args.once and not args.loop:
-        parser.error("usa --once o --loop")
+        parser.error("use --once or --loop")
     if args.interval < 30:
         parser.error("--interval cannot be less than 30 seconds")
 
     while True:
         snapshot = collect()
         path = write_report(snapshot, args.out)
-        state = "ok" if snapshot["ok"] else "revisar"
+        state = "ok" if snapshot["ok"] else "review"
         print(f"{snapshot['ts']} {state} -> {path}", flush=True)
         if args.once:
             return 0

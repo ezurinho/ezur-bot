@@ -216,7 +216,7 @@ function pipelineBar() {
     ${n.partial ? `<span class="mid"><i></i>${n.partial} partial</span>` : ""}
     ${n.missing ? `<span class="none"><i></i>${n.missing} pending</span>` : ""}
   </div>
-  <p class="foot-note">${pending.length ? `Missing: ${pending.join(", ")}.` : "Pipeline completo."}</p>`;
+  <p class="foot-note">${pending.length ? `Missing: ${pending.join(", ")}.` : "Pipeline complete."}</p>`;
 }
 
 function runRow(r) {

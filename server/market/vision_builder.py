@@ -175,7 +175,7 @@ def _validate_row(stamp: str, open_: str, high: str, low: str, close: str, volum
         parsed = datetime.fromisoformat(stamp)
         o, h, low_value, c, v = map(float, (open_, high, low, close, volume))
     except ValueError as error:
-        raise ValueError(f"fila mal formada en {stamp!r}: {error}") from error
+        raise ValueError(f"malformed row at {stamp!r}: {error}") from error
     if h < low_value or not (low_value <= o <= h and low_value <= c <= h):
         raise ValueError(f"Invalid OHLC in{stamp}: {open_},{high},{low},{close}")
     if v < 0:
@@ -454,8 +454,8 @@ def main() -> None:
         report=report,
     )
     print(
-        f"{result['path']} · {result['rows']} filas · "
-        f"dataset_id {result['dataset_id']} · manifiesto {result['manifest']}"
+        f"{result['path']} · {result['rows']} rows · "
+        f"dataset_id {result['dataset_id']} · manifest {result['manifest']}"
     )
 
 

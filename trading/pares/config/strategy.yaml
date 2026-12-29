@@ -49,7 +49,7 @@ risk:
   stops_budget: 8                 # 1,000 USD / 8 = 125 USD per trade
 
 kill:
-  max_drawdown_usd: 1000          # 5% sobre 20.000
+  max_drawdown_usd: 1000          # 5% of 20.000
   per_pair_drawdown_usd: 300
   min_net_cost_ratio: 2.0
   min_closed_trades: 40

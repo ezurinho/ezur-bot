@@ -295,13 +295,13 @@ def main() -> int:
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    print("Cobertura de funding")
+    print("Funding coverage")
     print(funding.to_string(index=False))
-    print("\nBasis diario")
+    print("\nDaily basis")
     print(basis.to_string(index=False))
-    print("\nCarry descriptivo (long spot / short perp)")
+    print("\nDescriptive carry (long spot / short perp)")
     print(carry.to_string(index=False))
-    print("\nResumen")
+    print("\nSummary")
     print(json.dumps({"basis_pooled": payload["basis_pooled"], "carry": payload["carry_summary"]}, indent=2, ensure_ascii=False))
     return 0
 

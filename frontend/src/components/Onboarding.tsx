@@ -51,7 +51,7 @@ export function Onboarding() {
         </div>
       </div>
       <button type="button" className="btn btn-ghost onboarding-close" onClick={dismiss}>
-        Entendido
+        Got it
       </button>
     </section>
   );

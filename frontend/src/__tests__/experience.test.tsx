@@ -9,7 +9,7 @@ import { Info } from "../components/Info";
 import { ThemePicker } from "../components/ThemePicker";
 import { Onboarding } from "../components/Onboarding";
 
-describe("temas", () => {
+describe("themes", () => {
   beforeEach(() => {
     window.localStorage.clear();
     delete document.documentElement.dataset.theme;
@@ -37,7 +37,7 @@ describe("temas", () => {
     expect(document.documentElement.dataset.theme).toBe("wraith");
   });
 
-  it("recuerda el tema elegido entre recargas", () => {
+  it("remembers the chosen theme across reloads", () => {
     window.localStorage.setItem("ezur.theme", "ember");
     render(
       <ThemeProvider>
@@ -97,7 +97,7 @@ describe("avisos", () => {
     const { push } = useToast();
     return (
       <button type="button" onClick={() => push({ title: "Engine stopped", tone: "good" })}>
-        lanzar
+        launch
       </button>
     );
   }
@@ -109,7 +109,7 @@ describe("avisos", () => {
       </ToastProvider>,
     );
     act(() => {
-      screen.getByRole("button", { name: "lanzar" }).click();
+      screen.getByRole("button", { name: "launch" }).click();
     });
     expect(screen.getByRole("status")).toHaveTextContent("Engine stopped");
   });
@@ -122,7 +122,7 @@ describe("avisos", () => {
       </ToastProvider>,
     );
     act(() => {
-      screen.getByRole("button", { name: "lanzar" }).click();
+      screen.getByRole("button", { name: "launch" }).click();
     });
     expect(screen.getAllByRole("status")).toHaveLength(1);
     act(() => {
@@ -139,7 +139,7 @@ describe("avisos", () => {
       </ToastProvider>,
     );
     act(() => {
-      screen.getByRole("button", { name: "lanzar" }).click();
+      screen.getByRole("button", { name: "launch" }).click();
     });
     act(() => {
       screen.getByRole("button", { name: "Close notice" }).click();
@@ -161,7 +161,7 @@ function mockMotion(reduce: boolean) {
   })) as unknown as typeof window.matchMedia;
 }
 
-describe("contadores animados", () => {
+describe("animated counters", () => {
   it("with reduced movement write the final value without animation", () => {
     mockMotion(true);
     render(<AnimatedNumber value={1234.5} />);
@@ -174,14 +174,14 @@ describe("contadores animados", () => {
     await waitFor(() => expect(screen.getByText("250")).toBeInTheDocument());
   });
 
-  it("arranca en el valor recibido, no en cero", () => {
+  it("starts at the received value, not at zero", () => {
     mockMotion(false);
     render(<AnimatedNumber value={98.5} />);
     expect(screen.getByText("99")).toBeInTheDocument();
   });
 });
 
-describe("explicaciones", () => {
+describe("explanations", () => {
   it("shows help text upon request", () => {
     render(<Info term="R" text="what you risk per operation" />);
     const dot = screen.getByRole("button", { name: /What is R/ });
@@ -192,13 +192,13 @@ describe("explicaciones", () => {
   });
 });
 
-describe("paleta de comandos", () => {
+describe("command palette", () => {
   const items: PaletteItem[] = [
-    { id: "a", label: "Start", group: "Vista", run: vi.fn() },
+    { id: "a", label: "Start", group: "View", run: vi.fn() },
     { id: "b", label: "Pause the engine", group: "Engine", hint: "paused", run: vi.fn() },
   ];
 
-  it("filtra por subcadena", () => {
+  it("filters by substring", () => {
     render(<CommandPalette open items={items} onClose={() => undefined} />);
     const input = screen.getByLabelText("Search view or action");
     fireEvent.change(input, { target: { value: "pau" } });
@@ -218,7 +218,7 @@ describe("paleta de comandos", () => {
     expect(run).toHaveBeenCalled();
   });
 
-  it("cerrada no renderiza nada", () => {
+  it("closed renders nothing", () => {
     const { container } = render(<CommandPalette open={false} items={items} onClose={() => undefined} />);
     expect(container).toBeEmptyDOMElement();
   });
@@ -341,7 +341,7 @@ describe("summary of the day in essential mode", () => {
     const { tradesSince } = await import("../pages/SimpleDashboard");
     const trades = [{ id: 1, closed_ts: "2026-11-24T01:10:00Z", pnl_net: 12 }];
     expect(tradesSince(trades, null)).toEqual([]);
-    expect(tradesSince(trades, "no-es-fecha")).toEqual([]);
+    expect(tradesSince(trades, "not-a-date")).toEqual([]);
   });
 
   it("separates commissions from the gross result", async () => {
@@ -461,7 +461,7 @@ describe("feed drop and return notices", () => {
   it("the first observation does not warn", async () => {
     const { stallNotice } = await import("../utils");
     expect(stallNotice(undefined, "stale", "stopped 20 min ago")).toBeNull();
-    expect(stallNotice(undefined, "live", "en vivo")).toBeNull();
+    expect(stallNotice(undefined, "live", "live")).toBeNull();
   });
 
   it("When stopping, it warns once, with the details of the stop", async () => {
@@ -472,22 +472,22 @@ describe("feed drop and return notices", () => {
     expect(notice?.detail).toContain("20 min");
   });
 
-  it("seguir parado no repite el aviso", async () => {
+  it("staying stopped does not repeat the notice", async () => {
     const { stallNotice } = await import("../utils");
     expect(stallNotice("stale", "stale", "stopped 40 min ago")).toBeNull();
   });
 
   it("on return it reports positively", async () => {
     const { stallNotice } = await import("../utils");
-    const notice = stallNotice("stale", "live", "en vivo");
+    const notice = stallNotice("stale", "live", "live");
     expect(notice?.tone).toBe("good");
     expect(notice?.title).toBe("The feed is back");
   });
 
   it("a short delay is not a crash", async () => {
     const { stallNotice } = await import("../utils");
-    expect(stallNotice("live", "lag", "retrasado 3 min")).toBeNull();
-    expect(stallNotice("lag", "live", "en vivo")).toBeNull();
+    expect(stallNotice("live", "lag", "late 3 min")).toBeNull();
+    expect(stallNotice("lag", "live", "live")).toBeNull();
   });
 });
 
@@ -658,7 +658,7 @@ describe("onboarding describes the actual engine", () => {
   it("When it reaches the limit it stops opening, it does not turn off the bot", () => {
     render(<Onboarding />);
     expect(screen.getByText(/stop opening trades/)).toBeInTheDocument();
-    expect(screen.queryByText(/se para/)).toBeNull();
+    expect(screen.queryByText(/it stops/)).toBeNull();
     expect(screen.getByText(/is not validated/)).toBeInTheDocument();
     expect(screen.getByText(/Statistics/)).toBeInTheDocument();
   });

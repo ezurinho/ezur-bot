@@ -829,7 +829,7 @@ def settle_shadow(
         entry = record["opened"]
         plan_data = entry.get("plan")
         if not isinstance(plan_data, dict):
-            pending.append({"id": record["id"], "reason": "plan ausente"})
+            pending.append({"id": record["id"], "reason": "missing plan"})
             continue
         oos_end_ms = int(plan_data["oos_end_ms"])
         venue = cfg.settings.primary_venue

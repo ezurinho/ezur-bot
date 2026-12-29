@@ -74,7 +74,7 @@ def check_syntax(check: Check) -> Check:
     bad = []
     for path in PY_FILES:
         if not path.exists():
-            bad.append(f"{path.name}: falta")
+            bad.append(f"{path.name}: missing")
             continue
         try:
             ast.parse(path.read_text(encoding="utf-8"))
@@ -101,9 +101,9 @@ def check_tests(check: Check) -> Check:
 def check_registry(check: Check) -> Check:
     r = _run([sys.executable, str(RUNNER / "verify_registry.py")], cwd=ROOT)
     if r.returncode != 0:
-        line = next((ln for ln in r.stdout.splitlines() if "reproducen" in ln), r.stdout[-300:])
+        line = next((ln for ln in r.stdout.splitlines() if "reproduce" in ln), r.stdout[-300:])
         return check.fail(line.strip())
-    line = next((ln for ln in r.stdout.splitlines() if "reproducen" in ln), "")
+    line = next((ln for ln in r.stdout.splitlines() if "reproduce" in ln), "")
     check.detail = line.strip()
     return check
 
@@ -128,17 +128,17 @@ def check_gates(check: Check) -> Check:
             missing.append(f"{path.name}: {', '.join(unknown)}")
     if missing:
         return check.fail(" · ".join(missing))
-    check.detail = f"{len(files)} artefactos · {total} puertas evaluadas"
+    check.detail = f"{len(files)} artifacts · {total} gates evaluated"
     return check
 
 
 def check_cycle(check: Check) -> Check:
     if not CANONICAL_CYCLE.exists():
-        return check.fail(f"falta {CANONICAL_CYCLE.name}")
+        return check.fail(f"missing {CANONICAL_CYCLE.name}")
     cycle = json.loads(CANONICAL_CYCLE.read_text(encoding="utf-8"))
     data_hash = (cycle.get("inputs") or {}).get("data_hash")
     if not data_hash:
-        return check.fail("el ciclo no declara data_hash")
+        return check.fail("the cycle does not declare data_hash")
 
     # The artifacts and the cycle must describe the same dataset.
     mismatched = []
@@ -146,9 +146,9 @@ def check_cycle(check: Check) -> Check:
         art = json.loads(path.read_text(encoding="utf-8"))
         art_hash = (art.get("data") or {}).get("sha256", "")[:16]
         if art_hash and art_hash != data_hash:
-            mismatched.append(f"{path.name} usa {art_hash}")
+            mismatched.append(f"{path.name} uses {art_hash}")
     if mismatched:
-        return check.fail(f"data_hash del ciclo {data_hash} ≠ " + " · ".join(mismatched))
+        return check.fail(f"cycle data_hash {data_hash} ≠ " + " · ".join(mismatched))
 
     # Every artifact that reads the cycle must agree with it.
     pbo = (cycle.get("pbo") or {}).get("pbo")
@@ -158,17 +158,17 @@ def check_cycle(check: Check) -> Check:
         val = art.get("validation") or {}
         art_pbo, art_dsr = val.get("pbo"), val.get("dsr")
         if isinstance(art_pbo, (int, float)) and abs(art_pbo - pbo) > 1e-9:
-            return check.fail(f"{path.name}: PBO {art_pbo} ≠ ciclo {pbo}")
+            return check.fail(f"{path.name}: PBO {art_pbo} ≠ cycle {pbo}")
         if isinstance(art_dsr, (int, float)) and abs(art_dsr - dsr) > 1e-9:
-            return check.fail(f"{path.name}: DSR {art_dsr} ≠ ciclo {dsr}")
+            return check.fail(f"{path.name}: DSR {art_dsr} ≠ cycle {dsr}")
         if val.get("cycle_id") not in (None, cycle.get("cycle_id")):
-            return check.fail(f"{path.name}: cita {val['cycle_id']}")
+            return check.fail(f"{path.name}: cites {val['cycle_id']}")
 
     if not VERIFICATION.exists():
-        return check.fail("falta runner/verification.json")
+        return check.fail("missing runner/verification.json")
     ver = json.loads(VERIFICATION.read_text(encoding="utf-8"))
     if (ver.get("data_hash") or "") != data_hash:
-        return check.fail(f"verification used{ver.get('data_hash')}")
+        return check.fail(f"verification used {ver.get('data_hash')}")
 
     # CPCV and PSR are reported next to the gate metrics. A missing CPCV block on
     # an artifact that predates it is tolerable; an inconsistent one is not.
@@ -179,7 +179,7 @@ def check_cycle(check: Check) -> Check:
         val = art.get("validation") or {}
         if cpcv.get("paths") and val.get("cpcv") is not None:
             if abs(float(val["cpcv"]) - float(cpcv["share_below_median"])) > 1e-9:
-                return check.fail(f"{path.name}: CPCV {val['cpcv']} ≠ ciclo {cpcv['share_below_median']}")
+                return check.fail(f"{path.name}: CPCV {val['cpcv']} ≠ cycle {cpcv['share_below_median']}")
 
     detail = (f"{cycle.get('cycle_id')} · data {data_hash} · "
               f"PBO {pbo} · DSR {dsr}")
@@ -205,32 +205,32 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8")
 
     checks = []
-    checks.append(check_syntax(Check("sintaxis")))
+    checks.append(check_syntax(Check("syntax")))
     checks.append(check_tests(Check("tests")))
     if args.quick:
-        checks.append(Check("record").skip("omitido con --quick"))
+        checks.append(Check("record").skip("skipped with --quick"))
     else:
         checks.append(check_registry(Check("record")))
-    checks.append(check_gates(Check("puertas")))
-    checks.append(check_cycle(Check("ciclo")))
+    checks.append(check_gates(Check("gates")))
+    checks.append(check_cycle(Check("cycle")))
 
     width = max(len(c.name) for c in checks)
     for c in checks:
-        mark = "omite" if c.skipped else ("ok   " if c.ok else "FALLA")
+        mark = "skip " if c.skipped else ("ok   " if c.ok else "FAIL ")
         print(f"  {mark} {c.name:<{width}}  {c.detail}")
     failed = [c for c in checks if not c.ok]
     skipped = [c for c in checks if c.skipped]
     print()
     if failed:
-        print(f"{len(failed)} de {len(checks)} comprobaciones fallan"
-              + (f" ({len(skipped)} omitidas)" if skipped else ""))
+        print(f"{len(failed)} of {len(checks)} checks fail"
+              + (f" ({len(skipped)} skipped)" if skipped else ""))
         return 1
     run = len(checks) - len(skipped)
     if skipped:
-        print(f"{run} de {len(checks)} comprobaciones pasan · {len(skipped)} omitida(s) con --quick")
+        print(f"{run} of {len(checks)} checks pass · {len(skipped)} skipped with --quick")
         print("warning: --quick did not re-execute logged runs")
     else:
-        print(f"{run} de {len(checks)} comprobaciones pasan")
+        print(f"{run} of {len(checks)} checks pass")
     return 0
 
 

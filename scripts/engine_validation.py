@@ -137,20 +137,20 @@ def main() -> int:
     print(f"panel:{prices.shape[1]}symbols,{len(prices)}days"
           f"({prices.index.min().date()}/{prices.index.max().date()})")
     observed = metrics(run_funding_xs(funding, prices).episodes)
-    print(f"observado: PF {observed['pf']} · esperanza {observed['esperanza_R']} R · "
-          f"{observed['episodios']} episodios")
+    print(f"observed: PF {observed['pf']} · expectancy {observed['esperanza_R']} R · "
+          f"{observed['episodios']} episodes")
 
     guard = canary(funding, prices)
-    print(f"canary: same day{guard['max_diferencia_mismo_dia']:.2e}, "
-          f"day after{guard['max_diferencia_dia_siguiente']:.2e}, "
-          f"episodios previos iguales {guard['episodios_previos_iguales']} → "
-          f"{'PASA' if guard['pasa'] else 'FALLA'}")
+    print(f"canary: same day {guard['max_diferencia_mismo_dia']:.2e}, "
+          f"day after {guard['max_diferencia_dia_siguiente']:.2e}, "
+          f"earlier episodes equal {guard['episodios_previos_iguales']} → "
+          f"{'PASS' if guard['pasa'] else 'FAIL'}")
 
     # Single funding leg: constant prices, same coverage as the panel.
     flat = prices.notna().astype(float).replace(0.0, np.nan)
     isolated = metrics(run_funding_xs(funding, flat).episodes)
-    print(f"only funding: net{isolated['neto']} · "
-          f"esperanza {isolated['esperanza_R']} R")
+    print(f"only funding: net {isolated['neto']} · "
+          f"expectancy {isolated['esperanza_R']} R")
 
     rng = np.random.default_rng(args.seed)
     null_a: list[float] = []
@@ -180,7 +180,7 @@ def main() -> int:
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     target = Path(args.json)
     target.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    print(f"escrito {target}")
+    print(f"wrote {target}")
     return 0 if guard["pasa"] else 1
 
 

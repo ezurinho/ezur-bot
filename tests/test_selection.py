@@ -142,7 +142,7 @@ def test_min_backtest_length_sin_sharpe_positivo():
     result = selection.min_backtest_length(5, -0.2)
 
     assert result["minbtl_years"] is None
-    assert "Sharpe no positivo" in result["reason"]
+    assert "non-positive Sharpe" in result["reason"]
 
 
 def test_min_backtest_length_crece_con_los_intentos():
@@ -223,7 +223,7 @@ def test_cpcv_recorre_todas_las_particiones_con_purga():
     assert 0.0 <= result["share_negative_oos"] <= 1.0
 
 
-# --- universo y CLI ---------------------------------------------------------
+# --- universe and CLI -------------------------------------------------------
 
 
 def test_bars_for_devuelve_el_cinco_minutos_tal_cual():
@@ -257,7 +257,7 @@ def test_bars_for_reexpresa_a_la_ventana_pedida():
 
 def test_load_universe_specs_avisa_de_las_que_faltan(tmp_path, capsys):
     assert selection.load_universe_specs(tmp_path) == []
-    assert "no encontrada" in capsys.readouterr().out.replace("not found at", "no encontrada")
+    assert "not found at" in capsys.readouterr().out
 
 
 def test_el_ciclo_falla_sin_el_dataset_congelado(tmp_path, monkeypatch):

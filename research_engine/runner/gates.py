@@ -25,9 +25,9 @@ def load(path: Path | str | None = None) -> dict:
     target = Path(path) if path is not None else GATES_FILE
     if not target.is_file():
         raise FileNotFoundError(
-            f"no encuentro el contrato de umbrales en {target}. "
-            f"Apunta {os.environ.get('EZUR_GATES_FILE', 'EZUR_GATES_FILE')} al "
-            f"config/gates.json del bot o define EZUR_BOT_HOME."
+            f"cannot find the threshold contract at {target}. "
+            f"Point {os.environ.get('EZUR_GATES_FILE', 'EZUR_GATES_FILE')} to the "
+            f"bot config/gates.json or set EZUR_BOT_HOME."
         )
     document = json.loads(target.read_text(encoding="utf-8"))
     if not isinstance(document, dict):

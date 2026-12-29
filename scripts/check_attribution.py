@@ -93,7 +93,7 @@ def offending_lines(text: str) -> list[Offence]:
     """Lines of the message that attribute the commit to another person or an AI.
 
     Covers the two forms that the tool's footer uses: co-author and
-    “Generated with <herramienta>” line, and any `Co-authored-by` that is not
+    “Generated with <tool>” line, and any `Co-authored-by` that is not
     be ezurinho. An issue that mentions the tool without attribution is not
     is rejected."""
     offences: list[Offence] = []
@@ -155,7 +155,7 @@ def main(argv: list[str] | None = None) -> int:
     source.add_argument(
         "--range",
         dest="revision_range",
-        help="rango de git rev-list, por ejemplo origin/master..HEAD",
+        help="git rev-list range, for example origin/master..HEAD",
     )
     source.add_argument(
         "--rev",

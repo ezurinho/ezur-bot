@@ -8,7 +8,7 @@ published, with explicit tolerances.
 Check:
 1. the hashes of the two panels against their `freeze.json`;
 2. that the screening on the frozen panel gives 80.51 bp;
-3. that the six families of the convention of hope continue with the same verdict;
+3. that the six families of the expectancy convention keep the same verdict;
 4. that the 2026 dispersion remains at 30.25 bp in cash and 189.49 in 8 hours;
 5. that the trial ledger chain is intact;
 6. that each published figure continues to match its JSON and its unit
@@ -40,7 +40,7 @@ def sha(path: Path) -> str:
 
 
 def check(name: str, ok: bool, detail: str) -> bool:
-    print(f"{'PASA' if ok else 'FALLA'}  {name}: {detail}")
+    print(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}")
     return ok
 
 
@@ -52,20 +52,20 @@ def check_panel(folder: Path) -> bool:
     ok_perp = sha(perp) == freeze["perp_sha256"]
     return check(f"hashes {folder.name}", ok_funding and ok_perp,
                  f"funding {'ok' if ok_funding else 'NO'} · "
-                 f"velas {'ok' if ok_perp else 'NO'}")
+                 f"candles {'ok' if ok_perp else 'NO'}")
 
 
 def run_json(script: str, json_path: Path, *args: str) -> dict | None:
     command = [PY, str(ROOT / "scripts" / script), "--json", str(json_path), *args]
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if not json_path.is_file():
-        print(f"  salida de {script}: {result.stdout[-300:]} {result.stderr[-300:]}")
+        print(f"  output from {script}: {result.stdout[-300:]} {result.stderr[-300:]}")
         return None
     return json.loads(json_path.read_text(encoding="utf-8"))
 
 
 # ---------------------------------------------------------------------------
-# Cifras publicadas contra su fuente
+# Published figures against their source
 # ---------------------------------------------------------------------------
 
 # The value is not written here: it is read from the JSON on each run. If the panel
@@ -75,11 +75,11 @@ def run_json(script: str, json_path: Path, *args: str) -> dict | None:
 FIGURAS = (
     ("H5 · majors", "data/h10/validation_h5.json", ("majors", "A"),
      ("docs/MEDICION-COSTE.md", "docs/ARCHIVO-H5.md")),
-    ("H10 · quintil sin filtro", "data/h10/validation_h5.json",
+    ("H10 · unfiltered quintile", "data/h10/validation_h5.json",
      ("h10_persistente", "quintil sin filtro"), ("docs/MEDICION-COSTE.md",)),
-    ("H10 · quintil con filtro 5M", "data/h10/validation_h5.json",
+    ("H10 · 5M filtered quintile", "data/h10/validation_h5.json",
      ("h10_persistente", "quintil con filtro"), ("docs/MEDICION-COSTE.md",)),
-    ("H10 · k=4 con filtro 5M", "data/h10/validation_h5.json",
+    ("H10 · k=4 with 5M filter", "data/h10/validation_h5.json",
      ("h10_persistente", "k=4 con filtro"), ("docs/MEDICION-COSTE.md",)),
 )
 
@@ -95,13 +95,13 @@ def _resolve(node, path):
             continue
         matches = [k for k in node if k == key or k.startswith(key + " ")]
         if len(matches) != 1:
-            raise KeyError(f"{key!r}: {len(matches)} claves coinciden en {list(node)[:6]}")
+            raise KeyError(f"{key!r}: {len(matches)} keys match in {list(node)[:6]}")
         node = node[matches[0]]
     return node
 
 
 def _es(value: float, decimals: int) -> str:
-    """Formato de los docs: 6.086,46."""
+    """Format used in docs: 6.086,46."""
     text = f"{value:,.{decimals}f}"
     return text.replace(",", "\x00").replace(".", ",").replace("\x00", ".")
 
@@ -125,7 +125,7 @@ def _hits(text: str, form: str):
 
 
 def _number(cell: str) -> float | None:
-    """Convierte «+24.589,97 USD» en 24589.97."""
+    """Convert “+24.589,97 USD” to 24589.97."""
     raw = re.sub(r"[^\d,.+-]", "", cell)
     if not any(ch.isdigit() for ch in raw):
         return None
@@ -156,9 +156,9 @@ def _figures_report() -> tuple[int, list[str]]:
         for doc in must:
             text = docs.get(ROOT / doc)
             if text is None:
-                issues.append(f"{doc}: falta el documento")
+                issues.append(f"{doc}: missing document")
             elif not any(_hits(text, form) for form in _forms(comp)):
-                issues.append(f"{doc}: no aparece {_es(comp, 2)} de {name}"
+                issues.append(f"{doc}: {_es(comp, 2)} does not appear for {name} "
                               "(outdated figure?)")
 
     # 2. Unit in prose, per line: if the line quotes the two figures of it
@@ -182,10 +182,10 @@ def _figures_report() -> tuple[int, list[str]]:
                 cue_patas = any(c in low for c in CUE_PATAS)
                 cue_comp = any(c in low for c in CUE_COMPUESTO)
                 if has_patas and cue_comp and not cue_patas:
-                    issues.append(f"{rel}:{number}: {_es(patas, 2)} es patas de {name}"
+                    issues.append(f"{rel}:{number}: {_es(patas, 2)} is the legs figure of {name} "
                                   "and the line calls it compound")
                 elif has_patas and not cue_patas and "neto" in low:
-                    issues.append(f"{rel}:{number}: {_es(patas, 2)} es patas de {name}"
+                    issues.append(f"{rel}:{number}: {_es(patas, 2)} is the legs figure of {name} "
                                   "and the line says 'net' without unit")
             inspected += mentions
 
@@ -212,8 +212,8 @@ def _figures_report() -> tuple[int, list[str]]:
                         continue
                     for name, patas, comp, _must in figures:
                         if abs(counted - patas) < 0.011 and abs(patas - comp) > 0.011:
-                            issues.append(f"{rel}:{j + 1}: columna «{label}» con "
-                                          f"{row[col]}, que es patas de {name}")
+                            issues.append(f"{rel}:{j + 1}: column «{label}» with "
+                                          f"{row[col]}, which is the legs figure of {name}")
                 j += 1
             i = j
 
@@ -224,15 +224,15 @@ def check_figures() -> bool:
     try:
         inspected, issues = _figures_report()
     except (KeyError, FileNotFoundError) as error:
-        return check("cifras publicadas", False, f"no se pudo leer la fuente: {error}")
+        return check("published figures", False, f"could not read the source: {error}")
     if inspected == 0:
-        return check("cifras publicadas", False, "no figure found in the docs")
-    detail = f"{inspected}cross families with JSON"
+        return check("published figures", False, "no figure found in the docs")
+    detail = f"{inspected} families cross-checked with JSON"
     if issues:
         detail += " · " + "; ".join(issues[:4])
         if len(issues) > 4:
-            detail += f" (+{len(issues) - 4}further)"
-    return check("cifras publicadas", not issues, detail)
+            detail += f" (+{len(issues) - 4} further)"
+    return check("published figures", not issues, detail)
 
 
 def main() -> int:
@@ -240,7 +240,7 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     import pandas as pd  # just to report versions
 
-    print(f"entorno: python {sys.version.split()[0]} · pandas {pd.__version__}")
+    print(f"environment: python {sys.version.split()[0]} · pandas {pd.__version__}")
     ok = True
     ok &= check_panel(ROOT / "data" / "h10")
     ok &= check_panel(ROOT / "data" / "h10ext")
@@ -252,8 +252,8 @@ def main() -> int:
         if payload is None:
             ok = False
         else:
-            ok &= check("cribado H10", abs(payload["median_bp"] - 80.51) < 0.01,
-                        f"{payload['median_bp']} pb (esperado 80,51)")
+            ok &= check("H10 screening", abs(payload["median_bp"] - 80.51) < 0.01,
+                        f"{payload['median_bp']} bps (expected 80,51)")
 
     convention = ROOT / "data" / "expectancy_convention.json"
     if convention.is_file():
@@ -262,11 +262,11 @@ def main() -> int:
         # It would be a false positive of the verification.
         changed = payload.get("cambios")
         rows = payload.get("filas") or []
-        ok &= check("hope convention",
+        ok &= check("expectancy convention",
                     changed == 0 and len(rows) == 6,
-                    f"{changed} de {len(rows)} veredictos cambian (esperado 0 de 6)")
+                    f"{changed} of {len(rows)} verdicts change (expected 0 of 6)")
     else:
-        ok = check("hope convention", False, "falta el JSON")
+        ok = check("expectancy convention", False, "missing JSON")
 
     dispersion = ROOT / "data" / "h10ext" / "dispersion.json"
     if dispersion.is_file():
@@ -276,18 +276,18 @@ def main() -> int:
                     and abs(year["disp_eq8h_bp"] - 189.49) < 0.05,
                     f"cash {year['disp_cash_bp']} · 8h {year['disp_eq8h_bp']}")
     else:
-        ok = check("scatter 2026", False, "falta el JSON")
+        ok = check("scatter 2026", False, "missing JSON")
 
     ledger = ROOT / "data" / "lab_ledger.jsonl"
     if ledger.is_file():
         result = subprocess.run([PY, str(ROOT / "scripts" / "lab_ledger.py"), "--verify"],
                                 cwd=ROOT, capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        ok &= check("ledger de ensayos", result.returncode == 0,
+        ok &= check("trial ledger", result.returncode == 0,
                     result.stdout.strip() or result.stderr.strip())
     else:
-        ok = check("ledger de ensayos", False, "falta data/lab_ledger.jsonl")
+        ok = check("trial ledger", False, "missing data/lab_ledger.jsonl")
 
-    print("\n" + ("ARCHIVO VERIFICADO" if ok else "THE FILE DOES NOT PLAY"))
+    print("\n" + ("ARCHIVE VERIFIED" if ok else "ARCHIVE FAILED"))
     return 0 if ok else 1
 
 

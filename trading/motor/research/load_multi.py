@@ -230,7 +230,7 @@ def main() -> int:
                          "bytes": kpath.stat().st_size,
                          "funding_events": 0, "funding_first": None, "funding_last": None})
         else:
-            print(f"  descargando {symbol}...", flush=True)
+            print(f"  downloading {symbol}...", flush=True)
             entry = build_symbol(symbol, args.start, args.end)
             if entry:
                 rows.append(entry)
@@ -264,7 +264,7 @@ def main() -> int:
         "common_window": win,
         "symbols": rows,
     }, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"\nmanifiesto {MANIFEST}")
+    print(f"\nmanifest {MANIFEST}")
     return 0 if not bad else 2
 
 

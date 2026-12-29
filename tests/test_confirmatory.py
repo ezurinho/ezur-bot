@@ -94,7 +94,7 @@ def test_verify_detects_edited_seal_file(tmp_path):
 
     lock = tmp_path / "lock.json"
     payload = json.loads(lock.read_text(encoding="utf-8"))
-    payload["protocol"] = "otro protocolo"
+    payload["protocol"] = "other protocol"
     lock.write_text(json.dumps(payload), encoding="utf-8")
 
     result = verify_seal(

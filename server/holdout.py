@@ -433,7 +433,7 @@ def _state_from_events(
     events: list[dict[str, Any]],
 ) -> tuple[str, dict[str, Any] | None, str]:
     if any(event.get("event") == "quarantined" for event in events):
-        return "QUARANTINED", _active_event(events), "ledger en cuarentena"
+        return "QUARANTINED", _active_event(events), "quarantined ledger"
     active = _active_event(events)
     if active is None:
         return ("READY" if _prereg_digest() and LOCK_FILE.is_file() else "SEALED"), None, ""

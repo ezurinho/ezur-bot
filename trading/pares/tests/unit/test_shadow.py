@@ -403,13 +403,13 @@ def test_settle_records_a_freeze_error(
     )
 
     def missing(*args, **kwargs):
-        raise ShadowError("freeze ausente")
+        raise ShadowError("missing freeze")
 
     monkeypatch.setattr("pares.shadow._verify_entry_freeze", missing)
     result = settle_shadow(cfg, config_dir=Path("config"), book_path=book)
     settlement = result["settled"][0]
     assert settlement["status"] == "error"
-    assert settlement["error"] == "freeze ausente"
+    assert settlement["error"] == "missing freeze"
     assert "freeze_manifest" not in settlement
 
 

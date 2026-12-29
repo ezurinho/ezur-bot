@@ -119,7 +119,7 @@ def test_el_transporte_real_hace_un_get_al_endpoint():
     received: list[tuple[str, str]] = []
 
     class Handler(BaseHTTPRequestHandler):
-        def do_GET(self) -> None:  # noqa: N802 - nombre impuesto por http.server
+        def do_GET(self) -> None:  # noqa: N802 - name required by http.server
             received.append((self.command, self.path))
             self.send_response(200)
             self.end_headers()

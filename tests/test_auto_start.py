@@ -135,7 +135,7 @@ def test_la_promocion_bloqueada_queda_visible_sin_arrancar(tmp_path, monkeypatch
 
 def test_el_fallo_de_autoarranque_queda_visible(tmp_path, monkeypatch):
     def boom(_engine):
-        raise RuntimeError("arranque roto")
+        raise RuntimeError("broken startup")
 
     monkeypatch.setattr(TradingEngine, "start", boom)
     app = server_main.create_app(
@@ -148,7 +148,7 @@ def test_el_fallo_de_autoarranque_queda_visible(tmp_path, monkeypatch):
         engine = app.state.engine
         assert engine.state.status == "stopped"
         assert engine.startup_block["code"] == "auto_start_failed"
-        assert "arranque roto" in engine.startup_block["message"]
+        assert "broken startup" in engine.startup_block["message"]
         body = client.get("/api/ready").json()
         assert body["startup_block"]["code"] == "auto_start_failed"
 

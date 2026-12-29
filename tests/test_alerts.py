@@ -104,7 +104,7 @@ def test_identical_messages_are_sent_once_inside_the_window():
     notifier = _notifier(capture, dedupe_window_s=60.0)
     try:
         for _ in range(5):
-            notifier.enqueue("warn", "risk", "bloqueado: max_trades_reached")
+            notifier.enqueue("warn", "risk", "blocked: max_trades_reached")
         _drain(notifier)
         assert len(capture.sent) == 1
         assert notifier.stats["deduped"] == 4
@@ -117,9 +117,9 @@ def test_dedupe_window_expires():
     now = [0.0]
     notifier = _notifier(capture, dedupe_window_s=10.0, clock=lambda: now[0])
     try:
-        notifier.enqueue("warn", "risk", "repetido")
+        notifier.enqueue("warn", "risk", "repeated")
         now[0] = 11.0
-        notifier.enqueue("warn", "risk", "repetido")
+        notifier.enqueue("warn", "risk", "repeated")
         _drain(notifier)
         assert len(capture.sent) == 2
     finally:
@@ -145,7 +145,7 @@ def test_retry_succeeds_on_the_second_attempt():
     capture = Capture(fail_times=1)
     notifier = _notifier(capture, max_retries=3)
     try:
-        notifier.enqueue("error", "execution", "reintento")
+        notifier.enqueue("error", "execution", "retry")
         _drain(notifier)
         assert notifier.stats["sent"] == 1
         assert notifier.stats["failed"] == 0
@@ -158,14 +158,14 @@ def test_full_queue_drops_and_counts():
     notifier = _notifier(capture, queue_size=1)
     # No worker: the queue is a plain buffer, so the second alert has nowhere to go.
     notifier._start = lambda: None  # type: ignore[method-assign]
-    notifier._queue.put_nowait(Alert("warn", "x", "ocupa la cola"))
-    assert notifier.enqueue("warn", "y", "no cabe") is False
+    notifier._queue.put_nowait(Alert("warn", "x", "fills the queue"))
+    assert notifier.enqueue("warn", "y", "does not fit") is False
     assert notifier.stats["dropped"] == 1
 
 
 def test_close_counts_pending_alerts_as_dropped():
     notifier = _notifier(Capture())
-    notifier._queue.put_nowait(Alert("warn", "x", "pendiente"))
+    notifier._queue.put_nowait(Alert("warn", "x", "pending"))
     notifier.close()
     assert notifier.stats["dropped"] == 1
 
@@ -307,7 +307,7 @@ def test_a_local_failure_does_not_prevent_the_webhook(tmp_path: Path):
     # A file where the parent directory should go: creating the JSONL fails
     # really, without depending on special machine permissions.
     blocked_parent = tmp_path / "not-a-directory"
-    blocked_parent.write_text("ocupado", encoding="utf-8")
+    blocked_parent.write_text("busy", encoding="utf-8")
     capture = Capture()
     notifier = WebhookNotifier(
         "http://example.test/hook",
@@ -339,8 +339,8 @@ def test_system_and_feed_transitions_bypass_dedupe():
         for category in ("system", "feed"):
             for _ in range(2):
                 assert notifier.enqueue("warn", category, "same transition") is True
-        assert notifier.enqueue("warn", "risk", "repetido") is True
-        assert notifier.enqueue("warn", "risk", "repetido") is False
+        assert notifier.enqueue("warn", "risk", "repeated") is True
+        assert notifier.enqueue("warn", "risk", "repeated") is False
         _drain(notifier)
         assert len(capture.sent) == 5
         assert notifier.stats["deduped"] == 1
@@ -454,7 +454,7 @@ def test_webhook_posts_json_over_a_real_socket():
     received: list[dict] = []
 
     class Handler(BaseHTTPRequestHandler):
-        def do_POST(self) -> None:  # noqa: N802 - nombre impuesto por http.server
+        def do_POST(self) -> None:  # noqa: N802 - name required by http.server
             length = int(self.headers["Content-Length"])
             received.append(json.loads(self.rfile.read(length).decode("utf-8")))
             self.send_response(204)
@@ -498,7 +498,7 @@ def test_send_now_reports_failure_instead_of_lying():
     capture = Capture(fail_times=5)
     notifier = _notifier(capture, max_retries=1)
 
-    result = notifier.send_now("warn", "test", "prueba")
+    result = notifier.send_now("warn", "test", "test")
 
     assert result["sent"] is False
     assert "webhook" in result["reason"]
@@ -818,7 +818,7 @@ def test_start_sends_the_previous_session_summary_once(tmp_path: Path, monkeypat
             closed_ts=datetime(2026, 1, 13, 16, 0, tzinfo=timezone.utc),
             pnl_gross=10.0,
             pnl_net=10.0,
-            signal_key="ayer",
+            signal_key="yesterday",
         )
     )
     # A book with no curve or state is not a new base: rebuild it first, as the
@@ -826,7 +826,7 @@ def test_start_sends_the_previous_session_summary_once(tmp_path: Path, monkeypat
     equity.apply(
         store.path,
         Settings().risk.initial_capital,
-        backup_dir=tmp_path / "copias",
+        backup_dir=tmp_path / "copies",
     )
     engine = TradingEngine(
         Settings(), store, feed=None, strategy=NullStrategy(), notifier=notifier
@@ -930,16 +930,16 @@ def test_las_transiciones_del_feed_avisan_una_sola_vez(tmp_path: Path, monkeypat
     try:
         engine._check_live_freshness()  # baseline: ok
         engine.state.last_bar_ts = now - timedelta(minutes=5)
-        engine._check_live_freshness()  # degradado
-        engine._check_live_freshness()  # no repite
+        engine._check_live_freshness()  # degraded
+        engine._check_live_freshness()  # does not repeat
         _drain(notifier)
         assert len(capture.sent) == 1
 
         engine.state.last_bar_ts = now - timedelta(minutes=20)
-        engine._check_live_freshness()  # obsoleto
+        engine._check_live_freshness()  # stale
         engine.state.last_bar_ts = now
-        engine._check_live_freshness()  # recuperado
-        engine._check_live_freshness()  # no repite
+        engine._check_live_freshness()  # recovered
+        engine._check_live_freshness()  # does not repeat
         _drain(notifier)
 
         assert [item["category"] for item in capture.sent] == ["feed", "feed", "feed"]

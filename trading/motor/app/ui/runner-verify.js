@@ -15,13 +15,13 @@ function verifyCard(v) {
     // A defective row has no diffs (nothing was compared) and no verdict: a
     // missing field must not take the whole view down with it.
     const diffs = (r.diffs || []).join(" · ");
-    const status = r.ok === true ? "reproduce" : r.ok === false ? "discrepa" : "omite";
+    const status = r.ok === true ? "reproduces" : r.ok === false ? "differs" : "skipped";
     return `
     <tr${r.ok === false ? ' class="bad"' : r.ok === null ? ' class="muted"' : ""}>
       <td class="mono nowrap" title="${esc(r.id)}">${esc(label)}</td>
       <td class="num">${fint(r.trades)}</td>
       <td class="num mono">${pfCell}</td>
-      <td title="${esc(diffs || (r.ok === null ? "registro defectuoso documentado" : ""))}">${status}</td>
+      <td title="${esc(diffs || (r.ok === null ? "documented defective record" : ""))}">${status}</td>
     </tr>`;
   }).join("");
   const bench = v.benchmark || {};
@@ -36,7 +36,7 @@ function verifyCard(v) {
       return `
     <tr>
       <td class="mono nowrap" title="${esc(r.id)}">${esc(r.id.split(/-v[\d.]+-/).pop())}</td>
-      <td class="num mono ${a >= 0 ? "pos" : "neg"}" title="IC95 [${fnum(ci[0] * 100, 0)}%, ${fnum(ci[1] * 100, 0)}%]">${fsigned(a * 100, 1)}%</td>
+      <td class="num mono ${a >= 0 ? "pos" : "neg"}" title="95% CI [${fnum(ci[0] * 100, 0)}%, ${fnum(ci[1] * 100, 0)}%]">${fsigned(a * 100, 1)}%</td>
       <td class="num mono faint col-aux">[${fnum(ci[0] * 100, 0)}, ${fnum(ci[1] * 100, 0)}]</td>
       <td class="num mono ${(vmRow.alpha_annual ?? -1) >= 0 ? "pos" : "neg"}">${vmRow.alpha_annual == null ? "—" : fsigned(vmRow.alpha_annual * 100, 1) + "%"}</td>
       <td>${vTag}</td>

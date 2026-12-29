@@ -408,7 +408,7 @@ class RegistryUniverse(unittest.TestCase):
 
     def setUp(self):
         if not self.DB.exists():
-            self.skipTest("sin app/registry.db")
+            self.skipTest("no app/registry.db")
 
     def test_every_registered_run_becomes_a_spec(self):
         import sqlite3  # noqa: PLC0415
@@ -473,10 +473,10 @@ class ProjectIntegrity(unittest.TestCase):
         """A result.json must not cite a different cycle than the one it read."""
         out = self.ROOT / "runner" / "out"
         if not out.is_dir():
-            self.skipTest("sin artefactos")
+            self.skipTest("no artifacts")
         artifacts = sorted(out.glob("*.json"))
         if not artifacts:
-            self.skipTest("sin artefactos")
+            self.skipTest("no artifacts")
         for path in artifacts:
             art = json.loads(path.read_text(encoding="utf-8"))
             val = art.get("validation") or {}
@@ -490,9 +490,9 @@ class ProjectIntegrity(unittest.TestCase):
     def test_event_endpoint_rejects_misspelled_type(self):
         """`kind` instead of `type` used to be silently stored as a note."""
         server = (self.ROOT / "app" / "server.py").read_text(encoding="utf-8")
-        self.assertIn("campos desconocidos", server)
+        self.assertIn("unknown fields", server)
         self.assertIn("EVENT_TYPES", server)
-        self.assertIn("no 'kind'", server, "the message must name the correct field")
+        self.assertIn("not 'kind'", server, "the message must name the correct field")
 
 
 class HealthPayload(unittest.TestCase):
@@ -530,7 +530,7 @@ class RecordMeasurements(unittest.TestCase):
 
     def test_dedupe_key_is_the_message_prefix(self):
         src = (Path(__file__).resolve().parent / "verify_registry.py").read_text(encoding="utf-8")
-        self.assertIn('startswith("alpha medido")', src)
+        self.assertIn('startswith(("alpha medido", "alpha measured"))', src)
 
 
 class CrossValidation(unittest.TestCase):
@@ -666,8 +666,8 @@ class PortfolioAndSizing(unittest.TestCase):
                                 "max_gross_leverage": 2.0})
         trades = self._trades(bars, spec)
         f = rs.vol_factors(bars, trades, spec)
-        self.assertTrue((f >= 0.5 - 1e-12).all(), "el piso de 0,5 no se respeta")
-        self.assertTrue((f <= 2.0 + 1e-12).all(), "el cap de apalancamiento no se respeta")
+        self.assertTrue((f >= 0.5 - 1e-12).all(), "the 0.5 floor is not respected")
+        self.assertTrue((f <= 2.0 + 1e-12).all(), "the leverage cap is not respected")
 
     def test_vol_factors_scale_up_in_quiet_markets(self):
         """Low realised vol must produce a multiplier above 1, which is the whole point."""

@@ -57,8 +57,8 @@ def test_measured_gates_replace_the_placeholders():
     report = evaluate_gates(
         _stats(),
         measured={
-            "G8": GateOutcome(id="G8", description="Costes duplicados", status="pass"),
-            "G2": GateOutcome(id="G2", description="Determinismo", status="pass"),
+            "G8": GateOutcome(id="G8", description="Duplicate costs", status="pass"),
+            "G2": GateOutcome(id="G2", description="Determinism", status="pass"),
         },
     )
     by_id = {outcome.id: outcome for outcome in report.outcomes}
@@ -78,7 +78,7 @@ def test_without_measured_gates_nothing_is_invented():
 def test_a_failing_measured_gate_rejects_the_strategy():
     report = evaluate_gates(
         _stats(),
-        measured={"G8": GateOutcome(id="G8", description="Costes duplicados", status="fail")},
+        measured={"G8": GateOutcome(id="G8", description="Duplicate costs", status="fail")},
     )
     assert report.verdict == "RECHAZADA"
     assert "G8" in report.failed

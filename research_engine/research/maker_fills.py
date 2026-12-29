@@ -50,7 +50,7 @@ class MakerFillConfig:
 
     def __post_init__(self) -> None:
         if not 0.0 <= self.queue_fraction < 1.0:
-            raise ValueError("queue_fraction debe estar en [0, 1)")
+            raise ValueError("queue_fraction must be in [0, 1)")
         if self.order_notional_usd <= 0:
             raise ValueError("order_notional_usd must be positive")
         if self.max_wait_bars < 1:
@@ -58,9 +58,9 @@ class MakerFillConfig:
         if self.adverse_rebound_bps < 0:
             raise ValueError("adverse_rebound_bps cannot be negative")
         if not 0.0 <= self.rebound_penalty <= 1.0:
-            raise ValueError("rebound_penalty debe estar en [0, 1]")
+            raise ValueError("rebound_penalty must be in [0, 1]")
         if not 0.0 < self.min_fill_fraction <= 1.0:
-            raise ValueError("min_fill_fraction debe estar en (0, 1]")
+            raise ValueError("min_fill_fraction must be in (0, 1]")
 
 
 @dataclass(frozen=True)

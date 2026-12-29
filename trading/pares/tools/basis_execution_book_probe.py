@@ -1417,7 +1417,7 @@ def main() -> int:
             encoding="utf-8",
         )
 
-    print("Eventos")
+    print("Events")
     print(
         json.dumps(
             {
@@ -1433,14 +1433,14 @@ def main() -> int:
     )
     block = payload["summary"]["all"]
     print("Spread total bp", json.dumps(block["spread_bp"]["total"]))
-    print("Profundidad entry 10 bp", json.dumps(block["depth"]["10"]["entry_bottleneck_usd"]))
+    print("Entry depth 10 bps", json.dumps(block["depth"]["10"]["entry_bottleneck_usd"]))
     print("Slippage entry total bp", json.dumps(block["entry_total_bp"]))
     print("Round-trip proxy bp", json.dumps(block["round_trip_proxy_bp"]))
     print("Net round-trip proxy bp", json.dumps(block["net_round_trip_proxy_bp"]))
     print("Model comparison", json.dumps(block["model_comparison"]))
-    print("Calidad", json.dumps(block["quality"]))
+    print("Quality", json.dumps(block["quality"]))
     if args.json:
-        print(f"Evidencia: {args.json}")
+        print(f"Evidence: {args.json}")
     return 0
 
 

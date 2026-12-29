@@ -8,7 +8,7 @@ from tests.conftest import NOW
 
 
 def _phase(status: PhaseStatus = "pending", key: str = "trigger") -> Phase:
-    return Phase(key=key, label="Disparo", status=status)
+    return Phase(key=key, label="Trigger", status=status)
 
 
 def test_age_counts_signal_bars_in_the_current_status() -> None:

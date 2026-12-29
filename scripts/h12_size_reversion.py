@@ -150,7 +150,7 @@ def fetch_klines(symbol: str, day: str, cache: Path) -> dict[int, dict[str, floa
     target = cache / f"{symbol}-1m-{day}.zip"
     if not target.exists() or target.stat().st_size == 0:
         url = BINANCE_URL.format(symbol=symbol, date=day)
-        print(f"  descargando {url}", file=sys.stderr)
+        print(f"  downloading {url}", file=sys.stderr)
         with urllib.request.urlopen(url, timeout=60) as response:
             blob = response.read()
         target.write_bytes(blob)
@@ -159,7 +159,7 @@ def fetch_klines(symbol: str, day: str, cache: Path) -> dict[int, dict[str, floa
     with zipfile.ZipFile(target) as zf:
         names = [n for n in zf.namelist() if n.endswith(".csv")]
         if len(names) != 1:
-            raise RuntimeError(f"{target}: {len(names)} CSV dentro del zip")
+            raise RuntimeError(f"{target}: {len(names)} CSV files inside the zip")
         with zf.open(names[0]) as raw:
             text = io.TextIOWrapper(raw, encoding="utf-8")
             for line in text:
@@ -188,8 +188,8 @@ def measure(
     missing = [m for m in needed if m not in bars]
     if missing:
         raise RuntimeError(
-            f"{event['symbol']} {event['utc']}: faltan {len(missing)} minutos "
-            f"(p.ej. {utc(missing[0] * 60_000)})"
+            f"{event['symbol']} {event['utc']}: missing {len(missing)} minutes "
+            f"(e.g. {utc(missing[0] * 60_000)})"
         )
 
     entry = bars[minute]
@@ -322,8 +322,8 @@ def main() -> int:
     per_symbol = load_liquidations(args.liquidations)
     events = build_catalog(per_symbol)
     print(
-        f"minutos-disparo Binance BTC/ETH >=10 M: {len(events)} "
-        f"({sum(1 for e in events if e['primary'])} clusters tras 30 min)"
+        f"Binance BTC/ETH trigger minutes >=10 M: {len(events)} "
+        f"({sum(1 for e in events if e['primary'])} clusters after 30 min)"
     )
 
     days = sorted(
@@ -418,7 +418,7 @@ def main() -> int:
     }
     out = args.outdir / "size_reversion.json"
     out.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"\nescrito {out}")
+    print(f"\nwrote {out}")
     return 0
 
 

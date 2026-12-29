@@ -330,7 +330,7 @@ def test_sin_promocion_en_modo_reduce_arranca_a_menor_tamano(tmp_path, monkeypat
     assert app.state.configured_settings.risk.risk_per_trade_pct == 1.0
     # The engine has to be born with the effective copy: if the RiskManager is
     # builds before shrinking, snapshot lies and actual size
-    # sigue siendo el configurado.
+    # stays at the configured value.
     assert app.state.engine.risk.config.risk_per_trade_pct == 0.25
     assert app.state.engine.builder.settings.risk.risk_per_trade_pct == 0.25
     # Event should count 1.00 -> 0.25, not 0.25 -> 0.06: if written
@@ -435,7 +435,7 @@ def test_la_puerta_exige_la_investigacion_y_deja_escritos_los_frenos():
     eviden = {
         **EVIDENCE,
         # The old footprint no longer rules: if the research coincides, the adjustment
-        # de frenos no invalida the evidence.
+        # does not invalidate the evidence.
         "config_hash": "0" * 16,
         "research_hash": research_fingerprint(settings),
         "profile_hash": "f" * 16,

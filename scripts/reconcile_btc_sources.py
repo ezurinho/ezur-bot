@@ -51,9 +51,9 @@ def _read_1m() -> pd.DataFrame:
     one["ts"] = pd.to_datetime(one["ts"], utc=True)
     one = one.sort_values("ts").set_index("ts")
     if one.index.duplicated().any():
-        raise SystemExit("1m spot tiene timestamps duplicados")
+        raise SystemExit("1m spot has duplicate timestamps")
     if one.isna().any().any():
-        raise SystemExit("1m spot tiene nulos")
+        raise SystemExit("1m spot has nulls")
     return one
 
 
@@ -129,8 +129,8 @@ def align_2025(one: pd.DataFrame) -> tuple[dict, dict, dict]:
             "p05": float(ratio.quantile(0.05)),
             "p95": float(ratio.quantile(0.95)),
             "note": (
-                "the volumes belong to different markets; there is not a"
-                "factor constante que los haga intercambiables"
+                "the volumes belong to different markets; there is no "
+                "constant factor that makes them interchangeable"
             ),
         },
     }
@@ -138,7 +138,7 @@ def align_2025(one: pd.DataFrame) -> tuple[dict, dict, dict]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Reconcilia spot y futuros BTC")
+    parser = argparse.ArgumentParser(description="Reconcile BTC spot and futures")
     parser.add_argument(
         "--force",
         action="store_true",
@@ -147,7 +147,7 @@ def main() -> int:
     args = parser.parse_args()
 
     if OUT_5M.exists() and not args.force:
-        raise SystemExit(f"{OUT_5M}already exists; use --force only if you want to redo it")
+        raise SystemExit(f"{OUT_5M} already exists; use --force only if you want to redo it")
     if not all(path.exists() for path in (SPOT_1M, SPOT_15M, FUTURES_5M, FUTURES_MANIFEST)):
         raise SystemExit("one or more sources are missing in data/")
 
@@ -165,8 +165,8 @@ def main() -> int:
             "path": str(SPOT_15M.relative_to(ROOT)),
             "market": "Binance Spot BTCUSDT",
             "evidence": (
-                "BTC_15m_2025.csv == remuestreo 15m de BTC_1m_binance.csv y "
-                "subconjunto exacto de BTC_15m_binance.csv"
+                "BTC_15m_2025.csv == 15m resample of BTC_1m_binance.csv and "
+                "exact subset of BTC_15m_binance.csv"
             ),
             "raw_source": "data.binance.vision spot monthly 1m klines",
             "sha256": _sha256(SPOT_15M),
@@ -188,13 +188,13 @@ def main() -> int:
             "last": bars["ts"].iloc[-1].isoformat(),
             "sha256": _sha256(OUT_5M),
             "symbol_alias": (
-                f"{SYMBOL_ALIAS}: alias interno que declaran las cinco specs; "
+                f"{SYMBOL_ALIAS}: internal alias declared by the five specs; "
                 "prices and volume are Binance Spot"
             ),
         },
         "decision": (
-            "use Binance Spot 1m as single source – profile uses your grid"
-            "15m and the cycle its grid 5m; the futures pickle remains as"
+            "use Binance Spot 1m as single source – profile uses its 15m grid "
+            "and the cycle its 5m grid; the futures pickle remains as "
             "reconciliation reference"
         ),
         "fifteen_minute_match_max_abs": differences,

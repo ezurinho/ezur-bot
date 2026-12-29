@@ -628,7 +628,7 @@ def run_study(
             strategy_sharpe=strategy_sharpe,
             fill_delay=1,
             stop_ms=active_end,
-            progress=lambda done, total: notify("nulo pares", done, total),
+            progress=lambda done, total: notify("null pairs", done, total),
         )
         null_all = run_null(
             windows,
@@ -644,7 +644,7 @@ def run_study(
             entry_probs=_entry_probs(base),
             fill_delay=1,
             stop_ms=active_end,
-            progress=lambda done, total: notify("nulo total", done, total),
+            progress=lambda done, total: notify("null total", done, total),
         )
     else:
         null_pairs = empty_null(
@@ -1165,7 +1165,7 @@ def render_markdown(payload: dict[str, object]) -> str:
         "",
         "## Kill criteria",
         "",
-        "| Criterio | Estado | Detalle |",
+        "| Criterion | Status | Detail |",
         "|---|---|---|",
     ]
     for check in kill["checks"]:

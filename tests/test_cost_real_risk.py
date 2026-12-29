@@ -39,7 +39,7 @@ def test_cost_metrics_uses_each_trade_risk_not_the_budget():
         SimpleNamespace(entry_price=100.0, stop_price=99.5, units=100, fees=10.0),
     ]
     metrics = cost_metrics(trades, EXECUTION, budget=100.0, max_units=100)
-    # Riesgos: 100 $ y 50 $; costes: 0,10 R y 0,20 R.
+    # Risks: 100 USD and 50 USD; costs: 0.10 R and 0.20 R.
     assert metrics["trades"] == 2
     assert metrics["avg_risk_per_trade"] == pytest.approx(75.0)
     assert metrics["avg_stop_ticks"] == pytest.approx(75.0)

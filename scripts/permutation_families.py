@@ -2,7 +2,7 @@
 
 Each family has its motor and its signal data, so the permutation applies
 about what acts as a signal, never about the strategy's P&L series (the
-Sharpe and hope are invariant to the order of returns: that null would be
+Sharpe and expectancy are invariant to the order of returns: that null would be
 degenerate).
 
 - **H6 (TSMOM)**: the signal comes from the price itself. **returns are shuffled
@@ -22,7 +22,7 @@ The question is not “is the benefit significant?” —all three lose—but
 "Is the verdict distinguishable from noise?": if the observed falls within the
 nullity, the file is held in the door, not in evidence of damage.
 
-p-values ​​use +1 correction, `(1 + #{nulo ≥ observado}) / (N + 1)`;
+p-values ​​use +1 correction, `(1 + #{null ≥ observed}) / (N + 1)`;
 `proporcion_peores` is something else—the fraction of permutations below the
 observed—and should not be read as p.
 
@@ -188,9 +188,9 @@ def main() -> int:
             (1 + int((values >= observed_r).sum())) / (len(values) + 1), 4)
         results["H6"]["diferencia_observado_nulo_R"] = round(
             float(observed_r - values.mean()), 4)
-        print(f"H6 observado {observed_r} R · p unilateral "
-              f"{results['H6']['p_unilateral']} · mejor que el {worse * 100:.0f} % · "
-              f"diferencia vs nulidad {results['H6']['diferencia_observado_nulo_R']} R")
+        print(f"H6 observed {observed_r} R · one-sided p "
+              f"{results['H6']['p_unilateral']} · better than {worse * 100:.0f} % · "
+              f"difference vs null {results['H6']['diferencia_observado_nulo_R']} R")
         if args.diagnostico_demean:
             clean = np.array([run_h6(shuffle_returns(prices, rng, demean=True))["esperanza_R"]
                               for _ in range(args.diagnostico_demean)])
@@ -199,8 +199,8 @@ def main() -> int:
                 "media_R": round(float(clean.mean()), 4),
                 "p50_R": round(float(np.median(clean)), 4),
             }
-            print(f"H6 arithmetic demean (diagnosis) mean"
-                  f"{results['H6']['diagnostico_demean']['media_R']} R · mediana "
+            print(f"H6 arithmetic demean (diagnosis) mean "
+                  f"{results['H6']['diagnostico_demean']['media_R']} R · median "
                   f"{results['H6']['diagnostico_demean']['p50_R']} R")
 
     if args.family in ("all", "H7"):
@@ -214,7 +214,7 @@ def main() -> int:
         null = [run_h7(shuffle_columns(ratio, rng), close, notional, funding)["esperanza_R"]
                 for _ in range(args.permutations)]
         results["H7"] = summarise("H7", observed, null)
-        print(f"H7 observado {observed['esperanza_R']} R · "
+        print(f"H7 observed {observed['esperanza_R']} R · "
               f"p = {results['H7']['p_valor_dos_colas']}")
 
     if args.family in ("all", "H8"):
@@ -224,7 +224,7 @@ def main() -> int:
         null = [run_h8(shuffle_columns(funding, rng), prices)["esperanza_R"]
                 for _ in range(args.permutations)]
         results["H8"] = summarise("H8", observed, null)
-        print(f"H8 observado {observed['esperanza_R']} R · "
+        print(f"H8 observed {observed['esperanza_R']} R · "
               f"p = {results['H8']['p_valor_dos_colas']}")
 
     if args.family in ("all", "H9"):
@@ -247,9 +247,9 @@ def main() -> int:
         results["H9"]["nulidad_solo_funding"] = funding_summary["nulidad"]
         results["H9"]["p_value_only_funding"] = funding_summary["p_valor_dos_colas"]
         results["H9"]["solo_funding"] = isolated
-        print(f"H9 observado {observed['esperanza_R']}R · funding only"
+        print(f"H9 observed {observed['esperanza_R']} R · funding only "
               f"{isolated['esperanza_R']} R · p (basis+funding) = "
-              f"{results['H9']['p_valor_dos_colas']}· p (funding only) ="
+              f"{results['H9']['p_valor_dos_colas']} · p (funding only) = "
               f"{results['H9']['p_value_only_funding']}")
 
     print(json.dumps(results, indent=2, ensure_ascii=False))
@@ -257,7 +257,7 @@ def main() -> int:
     payload = json.loads(target.read_text(encoding="utf-8")) if target.is_file() else {}
     payload.update(results)
     target.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"escrito {target}")
+    print(f"wrote {target}")
     return 0
 
 

@@ -28,7 +28,7 @@ def _write_source(path: Path, rows: list[tuple]) -> Path:
     return path
 
 
-# --- cubos ------------------------------------------------------------------
+# --- buckets ----------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -88,7 +88,7 @@ def test_resample_sin_filas_devuelve_rango_vacio(tmp_path):
     assert result["first"] is None and result["last"] is None
 
 
-# --- directorio y escritura -------------------------------------------------
+# --- directory and writes ---------------------------------------------------
 
 
 def test_el_directorio_sale_del_entorno(tmp_path, monkeypatch):
@@ -267,7 +267,7 @@ def test_el_cli_agrega_un_fichero(tmp_path, monkeypatch, capsys):
 
     datasets.main()
 
-    assert "1 filas" in capsys.readouterr().out
+    assert "1 rows" in capsys.readouterr().out
 
 
 def test_el_cli_delega_la_descarga_de_binance_vision(tmp_path, monkeypatch, capsys):
@@ -298,7 +298,7 @@ def test_el_cli_delega_la_descarga_de_binance_vision(tmp_path, monkeypatch, caps
     datasets.main()
 
     assert seen["months"] == ["2026-01", "2026-02"]
-    assert "1 filas" in capsys.readouterr().out
+    assert "1 rows" in capsys.readouterr().out
 
 
 def test_el_cli_descarga_del_venue(tmp_path, monkeypatch, capsys):
@@ -323,7 +323,7 @@ def test_el_cli_descarga_del_venue(tmp_path, monkeypatch, capsys):
     datasets.main()
 
     out = capsys.readouterr().out
-    assert "filas" in out
+    assert "rows" in out
 
 
 def test_cli_pull_without_candles_exits_one_and_says_to_retry(

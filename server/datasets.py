@@ -232,13 +232,13 @@ def main() -> None:
             report=report,
         )
         print(
-            f"{result['path']} · {result['rows']} filas · {result['first']} -> {result['last']}"
+            f"{result['path']} · {result['rows']} rows · {result['first']} -> {result['last']}"
         )
         return
 
     if args.command == "resample":
         result = resample(args.source, args.out, args.rule)
-        print(f"{result['path']} · {result['rows']} filas · {result['first']} -> {result['last']}")
+        print(f"{result['path']} · {result['rows']} rows · {result['first']} -> {result['last']}")
         return
 
     settings = load_settings(args.config)
@@ -250,7 +250,7 @@ def main() -> None:
         raise SystemExit(1) from error
     with path.open(encoding="utf-8") as handle:
         rows = sum(1 for _ in handle) - 1
-    print(f"{path} · {rows} filas · {len(settings.instruments.enabled)} instrumentos")
+    print(f"{path} · {rows} rows · {len(settings.instruments.enabled)} instruments")
 
 
 if __name__ == "__main__":

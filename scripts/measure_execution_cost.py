@@ -1,7 +1,7 @@
 """Actual execution cost model (see docs/PRE-REGISTRO-COSTE.md).
 
-Sample OKX SWAP books per ADV bucket, measure cost per side in pb a
-four order sizes, sets it as `a + b·sqrt(S/ADV)` and calculates the order ceiling.
+Sample OKX SWAP books per ADV bucket, measure cost per side in bps at
+four order sizes, fit it as `a + b·sqrt(S/ADV)` and calculate the order ceiling.
 capacity. The spread of the unbooked tranche is estimated with Corwin-Schultz on the
 frozen monthly candles.
 
@@ -192,7 +192,7 @@ def main() -> int:
         listed = [s for s in in_bucket if s.replace("USDT", "") in ctvals]
         chosen = listed[:SAMPLE_PER_BUCKET]
         sample[name] = chosen
-        print(f"{name}: {len(in_bucket)} en cubeta, {len(listed)} en OKX, muestreo {len(chosen)}")
+        print(f"{name}: {len(in_bucket)} in bucket, {len(listed)} in OKX, sampled {len(chosen)}")
         for symbol in chosen:
             inst = f"{symbol.replace('USDT', '')}-USDT-SWAP"
             costs = book_costs(inst, ctvals.get(symbol.replace("USDT", ""), 1.0))
@@ -261,10 +261,10 @@ def main() -> int:
             by_bucket[name]["cs_mediana_bp"] = round(float(np.median(cs_bucket)), 3)
 
     gates = {
-        "G1 libros validos >= 60": len(books) >= 60,
+        "G1 valid books >= 60": len(books) >= 60,
         "G2 r2 >= 0.50": bool(model.get("r2") is not None and model["r2"] >= 0.5),
-        "G3 mae <= 8 pb": bool(model.get("mae") is not None and model["mae"] <= 8.0),
-        "G4 monotonia 12.5k > 500": all(
+        "G3 mae <= 8 bps": bool(model.get("mae") is not None and model["mae"] <= 8.0),
+        "G4 monotonicity 12.5k > 500": all(
             (by_bucket[n].get("coste_12500", {}).get("mediana", 0) >
              by_bucket[n].get("coste_500", {}).get("mediana", 0))
             for n in by_bucket if by_bucket[n]["libros"] >= 8

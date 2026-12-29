@@ -162,14 +162,14 @@ def probabilistic_sharpe(returns: np.ndarray, sr0_daily: float = 0.0) -> dict:
     r = np.asarray(returns, dtype=float)
     n = r.size
     if n < 30:
-        return {"psr": None, "reason": "menos de 30 observaciones"}
+        return {"psr": None, "reason": "fewer than 30 observations"}
     sr = sharpe_daily(r)
     s = pd.Series(r)
     skew = float(s.skew())
     kurt = float(s.kurt()) + 3.0
     psr = _psr_from(sr, n, skew, kurt, sr0_daily)
     if psr is None:
-        return {"psr": None, "reason": "denominador no positivo (momentos degenerados)"}
+        return {"psr": None, "reason": "non-positive denominator (degenerate moments)"}
     return {
         "psr": round(float(psr), 4),
         "sharpe_daily": round(sr, 4),
@@ -255,8 +255,8 @@ def cpcv(daily: pd.DataFrame, blocks: int = 10, test_blocks: int = 2,
         "median_oos_sr_daily": round(float(np.median(srs)), 5),
         "share_negative_oos": round(float((srs < 0).mean()), 4),
         "most_selected": pd.Series(chosen).value_counts().head(5).to_dict(),
-        "method": (f"CPCV (Lopez de Prado 2018), {blocks} bloques, {test_blocks} de test, "
-                   f"purga {purge}"),
+        "method": (f"CPCV (Lopez de Prado 2018), {blocks} blocks, {test_blocks} test blocks, "
+                   f"purge {purge}"),
     }
 
 
@@ -273,7 +273,7 @@ def deflated_sharpe(best_returns: np.ndarray, all_sr_daily: np.ndarray) -> dict:
     r = np.asarray(best_returns, dtype=float)
     n = r.size
     if n < 30:
-        return {"dsr": None, "reason": "menos de 30 observaciones"}
+        return {"dsr": None, "reason": "fewer than 30 observations"}
 
     sr = sharpe_daily(r)
     var_sr = float(np.var(all_sr_daily, ddof=1)) if all_sr_daily.size > 1 else 0.0
@@ -289,7 +289,7 @@ def deflated_sharpe(best_returns: np.ndarray, all_sr_daily: np.ndarray) -> dict:
     kurt = float(s.kurt()) + 3.0  # pandas returns excess kurtosis
     psr = _psr_from(sr, n, skew, kurt, sr0)
     if psr is None:
-        return {"dsr": None, "reason": "denominador no positivo (momentos degenerados)"}
+        return {"dsr": None, "reason": "non-positive denominator (degenerate moments)"}
     dsr = psr
     return {
         "dsr": round(float(dsr), 4),
@@ -307,7 +307,7 @@ def deflated_sharpe(best_returns: np.ndarray, all_sr_daily: np.ndarray) -> dict:
 def min_backtest_length(n_trials: int, sr_annual: float) -> dict:
     """Minimum Backtest Length in years (Bailey et al. 2014)."""
     if not sr_annual or sr_annual <= 0:
-        return {"minbtl_years": None, "reason": "Sharpe no positivo"}
+        return {"minbtl_years": None, "reason": "non-positive Sharpe"}
     years = 2.0 * math.log(max(n_trials, 2)) / (sr_annual ** 2)
     return {"minbtl_years": round(years, 2), "n_trials": int(n_trials),
             "sr_annual": round(sr_annual, 4)}
@@ -589,14 +589,14 @@ def main() -> None:
             "The DSR of the door is calculated within the variant group of each"
             "hypothesis (the actual search space); the grouped value is included"
             "only as context and is usually more severe because it includes families with"
-            "signo opuesto.",
+            "opposite sign.",
             "The universe is parametric neighborhoods of the reference specs: if the"
             "researcher tested other variants outside of this list, the real PBO is worse.",
             "WFA chooses again on each fold, so measure the selection procedure,"
             "not the cycle winning config.",
             "The PSR is reported against zero and without deflation: it measures whether there is ability, not whether"
             "survives multiplicity. By construction it is greater than the DSR; No"
-            "sustituye a la puerta.",
+            "It does not replace the gate.",
             "The plateau gate (±20%) is a heuristic, not a calibrated test: the"
             "Recent literature finds that plateau geometry is diagnostic"
             "weak against PSR (Plateaus, Peaks and the PBO, 2025).",
@@ -616,14 +616,14 @@ def main() -> None:
     print(f"DSR     {f(dsr.get('dsr'))}  (≥ 0,95)  · {dsr.get('source')}: best yearly SR "
           f"{f(dsr.get('sharpe_annual'), 2)} vs SR0 {f(dsr.get('sr0_annual'), 2)} in "
           f"{dsr.get('trials')} trials")
-    print(f"MinBTL  {f(mbtl.get('minbtl_years'), 1)}years (≤{f(years, 1)} disponibles)")
-    print(f"WFA     {wfa.get('min_trades_per_fold')}minimum trades/fold"
-          f"({wfa.get('total_oos_trades')} OOS en {args.folds} folds, "
-          f"PF agregado {f(wfa.get('oos_pf_aggregate'))})")
-    print(f"CPCV    {cp.get('paths')}paths chosen under the median OOS in"
-          f"{f(cp.get('share_below_median'))} de ellos · SR OOS medio "
+    print(f"MinBTL  {f(mbtl.get('minbtl_years'), 1)} years (≤ {f(years, 1)} available)")
+    print(f"WFA     {wfa.get('min_trades_per_fold')} minimum trades/fold "
+          f"({wfa.get('total_oos_trades')} OOS in {args.folds} folds, "
+          f"aggregate PF {f(wfa.get('oos_pf_aggregate'))})")
+    print(f"CPCV    {cp.get('paths')} paths chosen under the median OOS in "
+          f"{f(cp.get('share_below_median'))} of them · mean OOS SR "
           f"{f(cp.get('mean_oos_sr_daily'), 4)}/day")
-    print(f"PSR     {f(psr.get('psr'))} contra cero (sin deflactar; SR anual "
+    print(f"PSR     {f(psr.get('psr'))} against zero (undeflated; annual SR "
           f"{f(psr.get('sharpe_annual'), 2)})  ·  DSR {f(dsr.get('dsr'))} con {dsr.get('trials')} trials")
     try:
         shown = path.relative_to(ROOT)
@@ -633,7 +633,7 @@ def main() -> None:
 
     if args.register:
         reg = {
-            "id": args.cycle, "name": "Ciclo " + args.cycle.split("-")[-1] + "· selection 3 families",
+            "id": args.cycle, "name": "Cycle " + args.cycle.split("-")[-1] + " · selection 3 families",
             "pbo": pbo.get("pbo"), "dsr": dsr.get("dsr"),
             "minbtl_years": mbtl.get("minbtl_years"),
             "coverage_years": round(float(years), 2),

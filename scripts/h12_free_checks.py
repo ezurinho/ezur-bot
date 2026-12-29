@@ -224,7 +224,7 @@ def binomial_sf(k: int, n: int, p: float) -> float:
 
 
 def binomial_percentile(n: int, p: float, q: float) -> int:
-    """Menor k con P(X <= k) >= q."""
+    """Smallest k with P(X <= k) >= q."""
     acc = 0.0
     for k in range(n + 1):
         acc += math.comb(n, k) * p**k * (1 - p) ** (n - k)
@@ -418,7 +418,7 @@ def main() -> int:
             f"{g['p_fills_ge_20_given_10']:.3f} {g['p_joint']:.3f}"
         )
     print(f"\np5 fills (10 events, 50%): {p5_fills}; median: {p50_fills}")
-    print(f"escrito {out}")
+    print(f"wrote {out}")
     return 0
 
 

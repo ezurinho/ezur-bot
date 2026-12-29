@@ -609,13 +609,13 @@ def main() -> int:
 
     print()
     print(f"aggregate n={agg['n']}  PF {agg['pf_net']}  2x {agg['pf_stress']}  "
-          f"SR {agg['sharpe']}  t {agg['t_stat']} (ajustado {agg['t_stat_adjusted']})  "
+          f"SR {agg['sharpe']}  t {agg['t_stat']} (adjusted {agg['t_stat_adjusted']})  "
           f"MDD {agg['mdd']:.1%}")
     print(f"strategy correlation {corr['mean_rho']} · conditional "
           f"{corr['mean_rho_conditional']} · market {corr['mean_rho_market']}")
     print(f"t adjusted by the largest of them ({corr['rho_used']}): "
           f"{agg['t_stat_adjusted']}" +
-          (f" · condicional {agg['t_stat_conditional']}" if agg["t_stat_conditional"] else ""))
+          (f" · conditional {agg['t_stat_conditional']}" if agg["t_stat_conditional"] else ""))
     if top:
         print(f"top contributor {top['symbol']} {top['net_r']:+.1f} R of the split book")
     if worst:

@@ -274,7 +274,7 @@ class RiskManager:
         daily_loss_limit = -abs(cfg.initial_capital * cfg.max_daily_loss_pct / 100)
         if cfg.soft_brakes and daily_loss_limit and portfolio.daily_pnl <= daily_loss_limit * 0.8:
             # Before the wall, half a machine: the day is still alive and the limit is hard
-            # sigue siendo duro.
+            # stays hard.
             factor *= 0.5
             brakes.append("daily loss at 80%")
         if portfolio.daily_pnl <= daily_loss_limit:

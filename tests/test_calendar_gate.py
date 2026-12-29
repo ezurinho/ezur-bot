@@ -124,11 +124,11 @@ def test_un_cierre_temprano_plana_la_posicion_antes_del_cierre_normal(tmp_path):
     )
     try:
         engine.start()
-        _open_position(engine, _clock(27, 15))  # 10:00 en Nueva York
+        _open_position(engine, _clock(27, 15))  # 10:00 in New York
         assert engine.execution.position is not None
         engine._process(_tick(_clock(27, 17, 54)))  # 12:54 local: still open
         assert engine.execution.position is not None
-        engine._process(_tick(_clock(27, 17, 56)))  # 12:56 local: margen vencido
+        engine._process(_tick(_clock(27, 17, 56)))  # 12:56 local: buffer expired
         assert engine.execution.position is None
         assert engine.store.list_trades()[0]["exit_reason"] == "session_close"
     finally:
@@ -161,7 +161,7 @@ def test_una_sesion_nocturna_no_cierra_la_posicion_al_empezar(tmp_path):
         assert engine.execution.position is not None
         engine._process(_tick(_clock(28, 4, 1)))  # 23:01 local: the session continues
         assert engine.execution.position is not None
-        engine._process(_tick(_clock(28, 10, 56)))  # 05:56 local: cierre pedido
+        engine._process(_tick(_clock(28, 10, 56)))  # 05:56 local: close requested
         assert engine.execution.position is None
         assert engine.store.list_trades()[0]["exit_reason"] == "session_close"
     finally:
@@ -180,7 +180,7 @@ def test_el_margen_se_mide_desde_el_cierre_temprano(tmp_path):
         assert engine.execution.position is not None
         engine._process(_tick(_clock(27, 16, 59)))  # 11:59 local: still open
         assert engine.execution.position is not None
-        engine._process(_tick(_clock(27, 17, 1)))  # 12:01 local: margen vencido
+        engine._process(_tick(_clock(27, 17, 1)))  # 12:01 local: buffer expired
         assert engine.execution.position is None
     finally:
         store.close()
@@ -190,7 +190,7 @@ def test_una_sesion_que_termina_sin_tick_plana_en_la_siguiente(tmp_path):
     engine, store = _flatten_engine(tmp_path, risk={"session_close_time": "15:55"})
     try:
         engine.start()
-        _open_position(engine, _clock(27, 15))  # viernes 10:00 local
+        _open_position(engine, _clock(27, 15))  # Friday 10:00 local
         assert engine.execution.position is not None
         # The weekend does not bring ticks: the first of Monday flattens the
         # position at Friday's edge, not at Monday's close.

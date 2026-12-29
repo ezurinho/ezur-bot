@@ -331,7 +331,7 @@ def build_entries(bars: pd.DataFrame, spec: dict) -> list[tuple[int, int, float]
         sessions = tuple((int(h), int(m)) for h, m in (s.split(":") for s in entry["sessions"]))
         entries = _orb(bars, int(p["range_bars"]), sessions, atr_k)
     else:  # pragma: no cover - guarded by the schema
-        raise SystemExit(f"regla desconocida: {rule}")
+        raise SystemExit(f"unknown rule: {rule}")
 
     floor = float(p.get("stop_floor_frac") or 0.0)
     if floor:
@@ -407,7 +407,7 @@ def run_portfolio(bars: pd.DataFrame, spec: dict, trades_of, entries_of):
         raw = {c["label"]: float(c.get("weight") or 0.0) for c in comps}
     total = sum(raw.values())
     if total <= 0:
-        raise SystemExit("portfolio sin pesos positivos")
+        raise SystemExit("portfolio without positive weights")
     w = {k: v / total for k, v in raw.items()}
 
     frames = []
@@ -624,8 +624,8 @@ def regime_block(trades: pd.DataFrame, bars: pd.DataFrame, r_net: np.ndarray) ->
             }
         return {"axis": name, "cuts": [round(float(q1), 6), round(float(q2), 6)], "buckets": out}
 
-    vol_b = bucket(vol, ("baja", "media", "alta"), "volatilidad ATR/close")
-    tr_b = bucket(trend, ("quieto", "deriva", "tendencia"), "retorno absoluto 20 barras")
+    vol_b = bucket(vol, ("baja", "media", "alta"), "ATR/close volatility")
+    tr_b = bucket(trend, ("quieto", "deriva", "tendencia"), "20-bar absolute return")
     spreads = {axis: [b["pf"] for b in blk["buckets"].values() if b["pf"] is not None]
                for axis, blk in (("volatility", vol_b), ("trend", tr_b))}
     worst = min((min(v) for v in spreads.values() if v), default=None)
@@ -708,7 +708,7 @@ def run_plateau(df5, spec, bars, fund, fee_rt_bps, seed, block, reps) -> dict:
     ok = [r for r in rows if r.get("pf_net") is not None]
     passed = bool(ok) and all(r["pf_net"] > gc.MIN_PLATEAU_PF for r in ok) and len(ok) == len(rows) and bool(rows)
     return {"points": rows, "pass": passed if rows else None,
-            "rule": f"PF neto > {gc.MIN_PLATEAU_PF:.2f}throughout the neighborhood ±10% / ±20%"}
+            "rule": f"Net PF > {gc.MIN_PLATEAU_PF:.2f} throughout the neighborhood ±10% / ±20%"}
 
 
 # -------------------------------------------------------------------- funding
@@ -790,26 +790,26 @@ REASONING = {
     "wfa_min_trades": "no statistical power per fold",
     "minbtl": "The available history does not cover the years requested by Sharpe",
     "cost_stress_2x": "the edge is cost, not market",
-    "funding_included": "coste real desconocido sin funding",
-    "plateau": "pico aislado: sobreajuste",
+    "funding_included": "real cost unknown without funding",
+    "plateau": "isolated peak: overfitting",
     "benchmark_alpha": "does not beat the benchmark",
     "mdd_budget": "exceeds the risk declared in the spec",
 }
 
 
 def es_num(x, n: int = 2, plus: bool = False) -> str:
-    """Spanish-formatted number for the human-readable verdict lines."""
+    """Formatted number for the human-readable verdict lines."""
     if x is None:
         return "—"
     txt = f"{x:+.{n}f}" if plus else f"{x:.{n}f}"
     return txt.replace(".", ",").replace("-", "−")
 
 def reason_line(name: str, g: dict, bench: dict) -> str:
-    """One Spanish line per failed gate, with the number and the threshold."""
+    """One line per failed gate, with the number and the threshold."""
     v, t = g.get("value"), g.get("threshold")
-    tail = REASONING.get(name, "no cumple")
+    tail = REASONING.get(name, "does not pass")
     if name == "data_integrity":
-        return f"{int(v or 0)} gaps no explicados → {tail}"
+        return f"{int(v or 0)} unexplained gaps → {tail}"
     if name == "pbo":
         return f"PBO {es_num(v)} > {es_num(t)} → {tail}"
     if name == "dsr":
@@ -817,20 +817,20 @@ def reason_line(name: str, g: dict, bench: dict) -> str:
     if name == "oos_t_stat":
         return f"t OOS {es_num(v)} < {es_num(t)} → {tail}"
     if name == "oos_pf_ci_low":
-        return f"IC95% inferior del PF OOS {es_num(v)} ≤ {es_num(t)} → {tail}"
+        return f"OOS PF lower 95% CI {es_num(v)} ≤ {es_num(t)} → {tail}"
     if name == "trades":
         return f"{int(v or 0)} trades < {int(t)} → {tail}"
     if name == "wfa_min_trades":
         if v is None:
-            return f"no WFA on this spec ({int(t)} trades por fold exigidos) → {tail}"
-        return (f"{int(v)}trades by fold OOS in the cycle <{int(t)} "
-                f"→ {tail}(the WFA measures the selection procedure, not this spec)")
+            return f"no WFA on this spec ({int(t)} trades per fold required) → {tail}"
+        return (f"{int(v)} trades per fold OOS in the cycle < {int(t)} "
+                f"→ {tail} (the WFA measures the selection procedure, not this spec)")
     if name == "cost_stress_2x":
-        return f"PF con coste 2× {es_num(v)} ≤ {es_num(t)} → {tail}"
+        return f"PF with 2× cost {es_num(v)} ≤ {es_num(t)} → {tail}"
     if name == "funding_included":
-        return f"funding no aplicado con timestamps reales → {tail}"
+        return f"funding not applied with real timestamps → {tail}"
     if name == "plateau":
-        return f"the neighborhood ±10% / ±20% is not flat →{tail}"
+        return f"the neighborhood ±10% / ±20% is not flat → {tail}"
     if name == "benchmark_alpha":
         ci = (bench.get("ci95") or [0.0, 0.0])
         span = f"[{es_num(ci[0] * 100, 1, True)}%; {es_num(ci[1] * 100, 1, True)}%]"
@@ -839,11 +839,11 @@ def reason_line(name: str, g: dict, bench: dict) -> str:
         elif ci[0] is not None and ci[0] > 0:
             why = "positive and significant: beats the benchmark throughout the entire range"
         else:
-            why = "contiene 0: indistinguible del benchmark"
-        return f"alpha {es_num(v * 100, 1, True)}% anual con IC95% {span} {why}"
+            why = "contains 0: indistinguishable from the benchmark"
+        return f"alpha {es_num(v * 100, 1, True)}% annual with 95% CI {span} {why}"
     if name == "mdd_budget":
-        return f"MDD {es_num(v * 100, 1)}% < presupuesto −{abs(t) * 100:.0f}% → {tail}"
-    return f"{name} no cumple → {tail}"
+        return f"MDD {es_num(v * 100, 1)}% < budget −{abs(t) * 100:.0f}% → {tail}"
+    return f"{name} does not pass → {tail}"
 
 
 # ---------------------------------------------------------------------- main
@@ -1022,7 +1022,7 @@ def main() -> None:
             "note": ("PBO, DSR, CPCV and WFA come from the selection cycle and describe the"
                      "procedure, not this loose configuration. The PSR reports against"
                      "zero and undeflated: measures whether there is skill, not whether it survives the number"
-                     "de pruebas.") if validation else
+                     "of tests.") if validation else
                     ("PBO/DSR/MinBTL/WFA require selection cycle"
                      "(runner/selection_cycle.py); without it the verdict cannot go beyond"
                      "INCONCLUSIVE."),
@@ -1050,20 +1050,20 @@ def main() -> None:
         print(f"spec   {spec['id']} v{spec['version']}  ({spec['family']}, {tf})")
         print(f"hash   {spec_hash[:23]}  data {data['sha256'][:16]}  bars {len(bars):,} ({basis})")
         print(f"costs  {fee_rt_bps:.2f} bps RT · funding {spec['costs']['funding']}"
-              f" · coste medio {result['costs']['cost_r_mean']:.3f} R")
+              f" · mean cost {result['costs']['cost_r_mean']:.3f} R")
         for label, m in (("all", m_all), ("IS", m_is), ("OOS", m_oos), ("reserve", m_res)):
             if m.get("n"):
-                print(f"  {label:8} n={m['n']:6d}  PF neto {m['pf_net']:.3f}  "
-                      f"CI95 [{m['pf_ci95'][0]}; {m['pf_ci95'][1]}]  t={m['t_stat']:.2f}  "
+                print(f"  {label:8} n={m['n']:6d}  Net PF {m['pf_net']:.3f}  "
+                      f"95% CI [{m['pf_ci95'][0]}; {m['pf_ci95'][1]}]  t={m['t_stat']:.2f}  "
                       f"MDD {m['mdd']:.1%}  Sharpe {m['sharpe']:.2f}")
         be = stress["breakeven_rt_bps"]
         print(f"stress 2x PF {stress['cost_2x']['pf']} · break-even "
-              + (f"{be} bps RT" if be is not None else "no alcanza PF 1,00 ni con coste 0"))
-        print(f"plateau {'OK' if plateau['pass'] else 'FALLA'}: "
+              + (f"{be} bps RT" if be is not None else "does not reach PF 1,00 even at zero cost"))
+        print(f"plateau {'OK' if plateau['pass'] else 'FAIL'}: "
               + ", ".join(f"{p['param']}{p['change']:+.0%}={p.get('pf_net')}" for p in plateau["points"]))
-        print(f"bench   alpha {bench.get('alpha_annual')} CI95 {bench.get('ci95')}")
+        print(f"bench   alpha {bench.get('alpha_annual')} 95% CI {bench.get('ci95')}")
         print(f"gates   {sum(1 for v in gates.values() if v['pass'] is True)} pass · "
-              f"{len(failed)} fallan · {sum(1 for v in gates.values() if v['pass'] is None)} sin dato")
+              f"{len(failed)} fail · {sum(1 for v in gates.values() if v['pass'] is None)} no data")
         print(f"VERDICT {verdict}")
         for line in reasoning:
             print("   ·", line)
@@ -1098,7 +1098,7 @@ def main() -> None:
                               if validation else None),
             "validation_ref": (validation.get("_source") if validation else None),
             "runner_result": str(out_path.name),
-            "notes": "; ".join(reasoning) or "todas las puertas evaluables pasan",
+            "notes": "; ".join(reasoning) or "all evaluable gates pass",
         }
         body = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(f"{args.register.rstrip('/')}/api/runs", data=body,

@@ -56,7 +56,7 @@ def family(strategy_id: str) -> str:
     for prefix, rule in RULES.items():
         if strategy_id.startswith(prefix):
             return rule
-    raise SystemExit(f"familia desconocida: {strategy_id}")
+    raise SystemExit(f"unknown family: {strategy_id}")
 
 
 def spec_from_run(row: dict) -> dict:
@@ -239,7 +239,12 @@ def load_rows(db: Path, filt: str | None) -> list[dict]:
         msg = (e["message"] or "").lower()
         # The marker is fixed text the audit event must carry; matching only the
         # longer explanation would stop working the day the wording changes.
-        if e["run_id"] and ("faulty record" in msg or "no reconstruible" in msg):
+        if e["run_id"] and (
+            "faulty record" in msg
+            or "registro defectuoso" in msg
+            or "no reconstruible" in msg
+            or "not reconstructible" in msg
+        ):
             broken[e["run_id"]] = e["message"]
     con.close()
     for d in rows:
@@ -265,13 +270,13 @@ def main() -> int:
 
     rows = load_rows(args.db, args.id)
     if not rows:
-        raise SystemExit("sin corridas que verificar")
+        raise SystemExit("no runs to verify")
 
-    print(f"verificando {len(rows)}runs against the engine\n")
+    print(f"verifying {len(rows)} runs against the engine\n")
     df5, data = rn.load_data()
     fund = fs.load_funding()
-    print(f"data:{data['bars']} barras · sha {data['sha256'][:16]} · "
-          f"funding {len(fund)} eventos\n")
+    print(f"data: {data['bars']} bars · sha {data['sha256'][:16]} · "
+          f"funding {len(fund)} events\n")
 
     report, failures = [], 0
     for row in rows:
@@ -279,7 +284,7 @@ def main() -> int:
         if row.get("defective"):
             # The log says this row cannot be rebuilt. Counting it as a reproduction
             # would be a lie and counting it as a failure would blame the engine.
-            print(f"  omite {row['id']:38s}documented defective record")
+            print(f"  skip  {row['id']:38s} documented defective record")
             report.append({"id": row["id"], "ok": None, "defective": row["defective"],
                            "registry_pf_net": row["metrics"].get("pf_net")})
             continue
@@ -303,7 +308,7 @@ def main() -> int:
             "ok": ok,
             "diffs": diffs,
         })
-        mark = "ok " if ok else "FALLA"
+        mark = "ok " if ok else "FAIL"
         pf = f"{got.get('pf_net'):.3f}" if got.get("pf_net") is not None else "  n/a"
         alpha = bench.get("alpha_annual")
         a_txt = f"{alpha * 100:+7.1f}%" if isinstance(alpha, (int, float)) else "     n/a"
@@ -311,28 +316,28 @@ def main() -> int:
               + ("" if ok else "   " + " · ".join(diffs)))
 
     print()
-    print(f"{len(rows) - failures}/{len(rows)}cumshots play to the digit")
+    print(f"{len(rows) - failures}/{len(rows)} reproduce to the digit")
     if failures:
-        print(f"{failures}do not reproduce: check before citing the record")
+        print(f"{failures} do not reproduce: check before citing the record")
 
     measured = [r for r in report if r.get("alpha_verdict")]
     beat = [r for r in measured if r["alpha_verdict"] == "bate"]
     lose = [r for r in measured if r["alpha_verdict"] == "pierde"]
     flat = [r for r in measured if r["alpha_verdict"] == "indistinguible"]
     if beat or lose or flat:
-        print(f"alpha vs buy & hold: {len(beat)} baten · {len(flat)} indistinguibles · "
-              f"{len(lose)} pierden")
+        print(f"alpha vs buy & hold: {len(beat)} beat · {len(flat)} inconclusive · "
+              f"{len(lose)} lose")
     vm = [r["vol_matched"] for r in report if r.get("vol_matched")]
     if vm:
-        print("alpha con volatilidad igualada: "
-              f"{sum(1 for v in vm if v.get('verdict') == 'bate')} baten · "
-              f"{sum(1 for v in vm if v.get('verdict') == 'indistinguible')} indistinguibles · "
-              f"{sum(1 for v in vm if v.get('verdict') == 'pierde')} pierden")
+        print("alpha at equal volatility: "
+              f"{sum(1 for v in vm if v.get('verdict') == 'bate')} beat · "
+              f"{sum(1 for v in vm if v.get('verdict') == 'indistinguible')} inconclusive · "
+              f"{sum(1 for v in vm if v.get('verdict') == 'pierde')} lose")
         best = max((v for v in vm if isinstance(v.get("alpha_annual"), (int, float))),
                    key=lambda v: v["alpha_annual"], default=None)
         if best:
-            print(f"  mejor: {best['alpha_annual'] * 100:+.1f}% anual "
-                  f"(apalancamiento ×{best['leverage']:.1f})")
+            print(f"  best: {best['alpha_annual'] * 100:+.1f}% annual "
+                  f"(leverage ×{best['leverage']:.1f})")
 
     if args.json:
         measured = [r for r in report if r.get("alpha_verdict")]
@@ -354,7 +359,7 @@ def main() -> int:
             },
             "defective": [r["id"] for r in report if r.get("defective")],
     }, indent=2, ensure_ascii=False), encoding="utf-8")
-        print(f"informe escrito en {args.json}")
+        print(f"report written to {args.json}")
 
     if args.record:
         recorded = record_measurements(args.record, report)
@@ -378,10 +383,10 @@ def record_measurements(base_url: str, report: list[dict]) -> int:
     try:
         state = json.loads(urllib.request.urlopen(f"{base}/api/state", timeout=15).read())
     except Exception as exc:  # noqa: BLE001
-        print(f"warning: could not read log ({exc}); no se anotan mediciones")
+        print(f"warning: could not read log ({exc}); no measurements recorded")
         return 0
     already = {e.get("run_id") for e in state.get("events", [])
-               if e.get("type") == "audit" and str(e.get("message", "")).startswith("alpha medido")}
+               if e.get("type") == "audit" and str(e.get("message", "")).startswith(("alpha medido", "alpha measured"))}
 
     added = 0
     for row in report:
@@ -392,13 +397,13 @@ def record_measurements(base_url: str, report: list[dict]) -> int:
             continue
         vm = row.get("vol_matched") or {}
         vm_alpha = vm.get("alpha_annual")
-        msg = (f"alpha medido vs comprar y mantener: {alpha * 100:+.1f}% anual "
+        msg = (f"alpha measured vs buy and hold: {alpha * 100:+.1f}% annual "
                f"[{row['alpha_ci95'][0] * 100:+.0f}%, {row['alpha_ci95'][1] * 100:+.0f}%] "
                f"({row['alpha_verdict']})")
         if isinstance(vm_alpha, (int, float)):
-            msg += (f"; a igual volatilidad {vm_alpha * 100:+.1f}% "
-                    f"(apalancamiento ×{vm.get('leverage', 0):.1f}, {vm.get('verdict')})")
-        msg += "; artefacto runner/verification.json"
+            msg += (f"; at equal volatility {vm_alpha * 100:+.1f}% "
+                    f"(leverage ×{vm.get('leverage', 0):.1f}, {vm.get('verdict')})")
+        msg += "; artifact runner/verification.json"
         body = {"type": "audit", "run_id": row["id"], "message": msg, "actor": "verifier"}
         req = urllib.request.Request(f"{base}/api/events", data=json.dumps(body).encode("utf-8"),
                                      headers={"Content-Type": "application/json"}, method="POST")
@@ -406,7 +411,7 @@ def record_measurements(base_url: str, report: list[dict]) -> int:
             urllib.request.urlopen(req, timeout=15).read()
             added += 1
         except urllib.error.HTTPError as exc:
-            print(f"warning:{row['id']} no registrada ({exc.code}): "
+            print(f"warning: {row['id']} not registered ({exc.code}): "
                   f"{exc.read().decode()[:120]}")
     return added
 

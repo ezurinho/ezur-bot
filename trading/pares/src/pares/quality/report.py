@@ -77,13 +77,13 @@ def write_report(report: QualityReport, directory: Path) -> Path:
 
 def print_report(report: QualityReport) -> None:
     table = Table(title=f"Data quality · run {report.run_id}", show_lines=False)
-    table.add_column("Serie", overflow="fold")
-    table.add_column("Filas", justify="right")
-    table.add_column("Cobertura", justify="right")
+    table.add_column("Series", overflow="fold")
+    table.add_column("Rows", justify="right")
+    table.add_column("Coverage", justify="right")
     table.add_column("Gaps", justify="right")
     table.add_column("Dupl.", justify="right")
-    table.add_column("Planas", justify="right")
-    table.add_column("Estado", justify="center")
+    table.add_column("Flat", justify="right")
+    table.add_column("Status", justify="center")
 
     for result in report.results:
         status = "[green]PASS[/green]" if result.passed else "[red]FAIL[/red]"
@@ -103,7 +103,7 @@ def print_report(report: QualityReport) -> None:
     console.print(table)
 
     if report.failed:
-        console.print("\n[red]Fallos detectados:[/red]")
+        console.print("\n[red]Failures found:[/red]")
         for result in report.failed:
             for reason in result.failures:
                 console.print(f"  · [bold]{result.name}[/bold]: {reason}")

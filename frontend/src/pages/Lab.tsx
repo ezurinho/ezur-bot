@@ -430,7 +430,7 @@ export function LabPage() {
               {single.validation.not_measured.length > 0 ? (
                 <span className="muted">
                   {""}
-                  ({single.validation.not_measured.join(",")} requieren otra corrida)
+                  ({single.validation.not_measured.join(",")} need another run)
                 </span>
               ) : null}
             </p>

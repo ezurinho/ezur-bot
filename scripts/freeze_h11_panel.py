@@ -93,16 +93,16 @@ def main() -> int:
             "pre_registro": "2027-06-01/2028-05-31",
             "holdout_sellado": "2026-12-01/2027-05-31",
             "primera_senal_sin_holdout": first_signal.strftime("%Y-%m-%d"),
-            "nota": "the engine requires 90 rows of history; use holdout like"
-                    "warming would be to use it. The effective window begins at"
-                    "first sign, not 2027-06-01.",
+            "nota": "the engine requires 90 rows of history; using holdout for "
+                    "warmup would use it. The effective window starts at the "
+                    "first signal, not 2027-06-01.",
         },
         "rebanada_evaluacion": {
-            "estado": "pendiente",
-            "nota": "It is downloaded with fetch_h10_data.py when opening the window and is"
-                    "hashea in this manifesto before the first reading",
+            "estado": "pending",
+            "nota": "Downloaded with fetch_h10_data.py when the window opens and "
+                    "hashed in this manifest before the first read",
         },
-        "ensayos": "does not add; H11 is essay 54 and is read once",
+        "ensayos": "does not add; H11 is trial 54 and is read once",
     }
 
     OUT.mkdir(parents=True, exist_ok=True)

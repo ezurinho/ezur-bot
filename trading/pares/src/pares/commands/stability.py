@@ -234,9 +234,9 @@ def stability(
     console.print(summary)
 
     rows = persistence(selections)
-    table = Table(title=f"Persistencia ({len(rows)} pares distintos)", header_style="bold")
-    table.add_column("Par")
-    table.add_column("Ventanas", justify="right")
+    table = Table(title=f"Persistence ({len(rows)} distinct pairs)", header_style="bold")
+    table.add_column("Pair")
+    table.add_column("Windows", justify="right")
     table.add_column("%", justify="right")
     table.add_column("Tested", justify="right")
     table.add_column("HL med", justify="right")

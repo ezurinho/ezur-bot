@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -48,17 +48,17 @@
 
   <div class="grid2">
     <section class="panel">
-      <h2>5m: bruto vs. neto (Donchian 288)</h2>
+      <h2>5m: gross vs. net (Donchian 288)</h2>
       <p class="cap">Same signal, same engine. The gross curve rises; the net goes to zero: the cost in R is 0.25 per trade and the turnover is ~798 trades/year.</p>
       <div id="c1"></div>
-      <div class="legend"><span><i style="background:var(--chart-2)"></i>Bruto (0 bp)</span><span><i style="background:var(--destructive)"></i>Neto (10,14 bp RT)</span></div>
+      <div class="legend"><span><i style="background:var(--chart-2)"></i>Gross (0 bp)</span><span><i style="background:var(--destructive)"></i>Net (10,14 bps RT)</span></div>
     </section>
 
     <section class="panel">
       <h2>1d: fees and funding on the same curve</h2>
       <p class="cap">Donchian 40 days, 58 trades in 6.8 years. The funding subtracts more than the fees: 0.077R vs 0.018R per trade.</p>
       <div id="c2"></div>
-      <div class="legend"><span><i style="background:var(--chart-2)"></i>Bruto</span><span><i style="background:var(--chart-3)"></i>+ fees</span><span><i style="background:var(--chart-1)"></i>+ funding</span></div>
+      <div class="legend"><span><i style="background:var(--chart-2)"></i>Gross</span><span><i style="background:var(--chart-3)"></i>+ fees</span><span><i style="background:var(--chart-1)"></i>+ funding</span></div>
     </section>
   </div>
 
@@ -67,11 +67,11 @@
       <h2>PF by horizon: the cost is diluted, the power does not appear</h2>
       <p class="cap">The PF improves as the horizon zooms out, but the best case has 58 trades: its 95%CI of the PF ranges from 0.91 to 2.67 and includes 1.00.</p>
       <div id="c3"></div>
-      <div class="legend"><span><i style="background:var(--muted-foreground)"></i>Bruto</span><span><i style="background:var(--chart-3)"></i>+ fees</span><span><i style="background:var(--chart-1)"></i>+ funding</span></div>
+      <div class="legend"><span><i style="background:var(--muted-foreground)"></i>Gross</span><span><i style="background:var(--chart-3)"></i>+ fees</span><span><i style="background:var(--chart-1)"></i>+ funding</span></div>
     </section>
 
     <section class="panel">
-      <h2>Funding: suma anual de tasas (nocional)</h2>
+      <h2>Funding: annual sum of rates (notional)</h2>
       <p class="cap">A long perpetual held all year paid for this in funding alone. 2021: +30.6%. 2026 partial (Jan–Oct).</p>
       <div id="c4"></div>
       <div class="legend"><span><i style="background:var(--warning)"></i>Σ rates 8 hours a year</span></div>
@@ -79,22 +79,22 @@
   </div>
 
   <section class="panel">
-    <h2>Puertas del mejor candidato (1d Donchian 40): 6 de 7 fallan</h2>
+    <h2>Gates of the best candidate (1d Donchian 40): 6 of 7 fail</h2>
     <table>
-      <thead><tr><th>Puerta</th><th class="n">Valor</th><th class="n">Umbral</th><th>Resultado</th></tr></thead>
+      <thead><tr><th>Gate</th><th class="n">Value</th><th class="n">Threshold</th><th>Result</th></tr></thead>
       <tbody>
-        <tr><td>PBO (selection)</td><td class="n">0,50</td><td class="n">≤ 0,20</td><td><span class="pill bad">falla</span></td></tr>
-        <tr><td>DSR (deflactado)</td><td class="n">0,58</td><td class="n">≥ 0,95</td><td><span class="pill bad">falla</span></td></tr>
-        <tr><td>t-stat OOS</td><td class="n">1,60</td><td class="n">≥ 3,0</td><td><span class="pill bad">falla</span></td></tr>
-        <tr><td>Trades</td><td class="n">58</td><td class="n">≥ 300</td><td><span class="pill bad">falla</span></td></tr>
-        <tr><td>Trades OOS en WFA</td><td class="n">11</td><td class="n">≥ 30/fold</td><td><span class="pill bad">falla</span></td></tr>
-        <tr><td>MinBTL vs. historia</td><td class="n">11,2 a / 6,8 a</td><td class="n">≤ 6,8 a</td><td><span class="pill bad">falla</span></td></tr>
-        <tr><td>PF con fees + funding</td><td class="n">1,68</td><td class="n">&gt; 1,00</td><td><span class="pill good">pasa</span></td></tr>
+        <tr><td>PBO (selection)</td><td class="n">0,50</td><td class="n">≤ 0,20</td><td><span class="pill bad">fails</span></td></tr>
+        <tr><td>DSR (deflated)</td><td class="n">0,58</td><td class="n">≥ 0,95</td><td><span class="pill bad">fails</span></td></tr>
+        <tr><td>t-stat OOS</td><td class="n">1,60</td><td class="n">≥ 3,0</td><td><span class="pill bad">fails</span></td></tr>
+        <tr><td>Trades</td><td class="n">58</td><td class="n">≥ 300</td><td><span class="pill bad">fails</span></td></tr>
+        <tr><td>OOS trades in WFA</td><td class="n">11</td><td class="n">≥ 30/fold</td><td><span class="pill bad">fails</span></td></tr>
+        <tr><td>MinBTL vs. history</td><td class="n">11,2 y / 6,8 y</td><td class="n">≤ 6,8 y</td><td><span class="pill bad">fails</span></td></tr>
+        <tr><td>PF with fees + funding</td><td class="n">1,68</td><td class="n">&gt; 1,00</td><td><span class="pill good">passes</span></td></tr>
       </tbody>
     </table>
   </section>
 
-  <p class="foot">PF 1.68 is real and the system is still not approvable: the gate that fails is not profitability, it is evidence. That is the central gap in prompt V3, which only requires PF/MDD/Sharpe and «>100 trades. Data and scripts in<code>research/</code>; cifras completas en <code>INFORME_AUDITORIA.md</code>.</p>
+  <p class="foot">PF 1.68 is real and the system is still not approvable: the gate that fails is not profitability, it is evidence. That is the central gap in prompt V3, which only requires PF/MDD/Sharpe and «>100 trades. Data and scripts in <code>research/</code>; full figures in <code>INFORME_AUDITORIA.md</code>.</p>
 </div>
 
 <script>

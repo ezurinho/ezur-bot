@@ -424,7 +424,7 @@ def _fill_check(
                 return (
                     False,
                     f"{symbol}@{trade.entry_ts}: open={expected:.6f}, "
-                    f"fill declarado={price:.6f}",
+                    f"declared fill={price:.6f}",
                 )
             checked += 1
     return True, f"{checked} legs checked against the open of their bar"

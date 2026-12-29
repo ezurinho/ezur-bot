@@ -957,14 +957,14 @@ def main() -> int:
             json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
 
-    print("Calidad")
+    print("Quality")
     print(json.dumps(quality, indent=2, ensure_ascii=False))
-    print("\nReglas evaluadas (ninguna pre-registrada)")
+    print("\nRules evaluated (none pre-registered)")
     for name in ("daily", "hourly", "hourly_band"):
         print(f"\n{name} [{payload['design'][name]}]")
         for side in ("both", "high", "low"):
             print(side, json.dumps(payload["primary"][name][side]["full"], ensure_ascii=False))
-    print("\nSensibilidad (neto medio, pb)")
+    print("\nSensitivity (mean net, bps)")
     for family in ("daily", "hourly"):
         print(family)
         for label, row in payload["sensitivity"][family].items():
@@ -973,7 +973,7 @@ def main() -> int:
     for label, row in payload["band_threshold_sensitivity"].items():
         oos = row["oos"]
         print(f"  {label}: n={oos.get('n', 0)} median={oos.get('net_median_bp')}")
-    print("\nBanda (neto medio / mediano, pb)")
+    print("\nBand (mean / median net, bps)")
     for label, row in payload["band_sensitivity"].items():
         full = row["full"]
         oos = row["oos"]
@@ -982,7 +982,7 @@ def main() -> int:
             f"median={full.get('net_median_bp')} oos_median={oos.get('net_median_bp')}"
         )
     if args.json:
-        print(f"\nEvidencia: {args.json}")
+        print(f"\nEvidence: {args.json}")
     return 0
 
 

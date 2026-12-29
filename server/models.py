@@ -154,7 +154,7 @@ class TradeRecord(_Model):
     pnl_gross: float = 0.0
     fees: float = 0.0
     # Positive = funding collected; negative = funding paid. The net must
-    # cumplir pnl_gross - fees + funding.
+    # equal pnl_gross - fees + funding.
     funding: float = 0.0
     pnl_net: float = 0.0
     r_multiple: float = 0.0

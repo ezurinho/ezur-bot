@@ -379,7 +379,7 @@ def main(argv: list[str] | None = None) -> int:
     # Before importing `server.main`: resolve dist/, data/ and profiles/ here.
     os.chdir(root)
     log_file = setup_logging(args.debug)
-    LOGGER.info("arranque dir=%s frozen=%s log=%s", root, is_frozen(), log_file)
+    LOGGER.info("startup dir=%s frozen=%s log=%s", root, is_frozen(), log_file)
     if not (
         os.getenv("EZUR_PROFILE_DIR")
         or os.getenv("DB_PATH")

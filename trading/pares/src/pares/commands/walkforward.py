@@ -299,11 +299,11 @@ def walkforward(
     costs = CostModel.from_config(cfg.costs).scaled(cost_scale)
 
     def _study_progress(stage: str, done: int, total: int) -> None:
-        if stage.startswith("nulo"):
+        if stage.startswith("null"):
             if done == total or done % max(1, total // 10) == 0:
                 console.print(f"[dim]  {stage}: {done}/{total}[/dim]")
         elif done == 1:
-            console.print(f"[dim]  {stage}: listo[/dim]")
+            console.print(f"[dim]  {stage}: ready[/dim]")
 
     console.print("\n[bold]Simulating[/bold] base, stress, delay and realised funding…")
     study = run_study(
@@ -406,22 +406,22 @@ def walkforward(
             console.print(
                 f"[dim]  {trade.a}–{trade.b} side {trade.spread_side:+d} · "
                 f"{_fmt_day(trade.entry_ts)} → {_fmt_day(trade.exit_ts)} · "
-                f"neto {from_micro(trade.net_micro):,.2f} USD · {trade.reason}[/dim]"
+                f"net {from_micro(trade.net_micro):,.2f} USD · {trade.reason}[/dim]"
             )
     else:
         console.print("[dim]No closed trades in window 0.[/dim]")
 
     summary = Table(title="Aggregated result", header_style="bold")
-    summary.add_column("Bloque")
-    summary.add_column("Neto USD", justify="right")
-    summary.add_column("Retorno", justify="right")
+    summary.add_column("Block")
+    summary.add_column("Net USD", justify="right")
+    summary.add_column("Return", justify="right")
     summary.add_column("Sharpe", justify="right")
     summary.add_column("MaxDD", justify="right")
     summary.add_column("Trades", justify="right")
     for label, perf, result in (
         ("Base", study.base_performance, study.base),
         ("Stress 2x slippage", study.stress_performance, study.stress),
-        ("Delay 2 barras", study.delay_performance, study.delay),
+        ("Delay 2 bars", study.delay_performance, study.delay),
     ):
         summary.add_row(
             label,
@@ -434,7 +434,7 @@ def walkforward(
     if study.realized_performance is not None:
         perf = study.realized_performance
         summary.add_row(
-            "Funding realizado",
+            "Realized funding",
             f"{perf.trades.net_usd:,.2f}",
             f"{perf.total_return:.2%}",
             f"{perf.sharpe:.2f}" if math.isfinite(perf.sharpe) else "—",
@@ -443,13 +443,13 @@ def walkforward(
         )
     console.print(summary)
 
-    null_table = Table(title="Benchmark nulo", header_style="bold")
-    null_table.add_column("Nulo")
-    null_table.add_column("Percentil", justify="right")
+    null_table = Table(title="Null benchmark", header_style="bold")
+    null_table.add_column("Null")
+    null_table.add_column("Percentile", justify="right")
     null_table.add_column("p", justify="right")
-    null_table.add_column("Mediana", justify="right")
+    null_table.add_column("Median", justify="right")
     null_table.add_column("P95", justify="right")
-    for label, null in (("Pares aleatorios", study.null_pairs), ("Entradas y lados", study.null_all)):
+    for label, null in (("Random pairs", study.null_pairs), ("Entries and sides", study.null_all)):
         null_table.add_row(
             label,
             f"{null.percentile:.1%}" if math.isfinite(null.percentile) else "—",
@@ -471,12 +471,12 @@ def walkforward(
             f"Sharpe {study.benchmark.sharpe:.2f} · MaxDD {study.benchmark.max_drawdown:.2%}"
         )
     console.print(
-        f"Funding: {study.funding.actual_events}/{study.funding.events} eventos "
-        f"realizados ({study.funding.coverage:.1%}) · break-even "
-        f"{study.funding.break_even_8h_bps:.2f} pb/8 h"
+        f"Funding: {study.funding.actual_events}/{study.funding.events} events "
+        f"realized ({study.funding.coverage:.1%}) · break-even "
+        f"{study.funding.break_even_8h_bps:.2f} bps/8 h"
     )
     console.print(f"Kill: {'passes' if study.kill.passed else 'does not pass'}")
-    console.print(f"\n[bold]Veredicto[/bold] {study.verdict}")
+    console.print(f"\n[bold]Verdict[/bold] {study.verdict}")
 
     suffix = "" if engine.kill_enabled else "_nokill"
     tag = f"_{sub.name}" if sub is not None else ""

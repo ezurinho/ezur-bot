@@ -34,7 +34,7 @@ def test_la_equity_sale_del_libro_aunque_kv_diga_otra_cosa(tmp_path):
     try:
         store.insert_trade(_trade(-100.0, "a"))
         store.insert_trade(_trade(40.0, "b"))
-        store.kv_set("equity", 9_999.0)  # copia contaminada
+        store.kv_set("equity", 9_999.0)  # contaminated copy
 
         engine = TradingEngine(Settings(), store, feed=None)
 

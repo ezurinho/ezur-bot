@@ -121,8 +121,8 @@ def classify(
     """The failures for a reference and, when named, its action and commit.
 
     A single read: whoever needs the repository to verify that the same
-    commit does not have two tags, you receive it here, without reinterpreting the
-    referencia.
+    commit does not have two tags receives it here, without reinterpreting the
+    reference.
     """
     if ref.startswith(("./", "../")):
         return ([] if (root / ref).exists() else [f"{ref} does not exist"]), None, None

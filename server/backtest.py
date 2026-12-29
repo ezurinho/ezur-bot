@@ -256,7 +256,7 @@ def run_backtest(
     result = BacktestResult(
         # The dataset hash identifies the data; the run_id, this run.
         # Before they were the same and two strategies on the same CSV could not be
-        # distinguir en un informe.
+        # tell apart in a report.
         run_id=uuid.uuid4().hex[:12],
         dataset_id=dataset.dataset_id,
         config_hash=config_fingerprint(settings),
@@ -679,8 +679,8 @@ def main() -> None:
             tolerance_ticks=float(settings.execution.max_slippage_ticks),
         )
         print(
-            "fills     {checked}/{fills} comprobados · imposibles {impossible} · "
-            "trades fuera {removed} · PF {before:.3f} -> {after:.3f} ({drop:+.3f})".format(
+            "fills     {checked}/{fills} checked · impossible {impossible} · "
+            "trades removed {removed} · PF {before:.3f} -> {after:.3f} ({drop:+.3f})".format(
                 checked=fill_audit["checked_fills"],
                 fills=fill_audit["fills"],
                 impossible=fill_audit["impossible_fills"],
@@ -697,8 +697,8 @@ def main() -> None:
     print(f"dataset   {args.dataset}")
     if start or end:
         print(
-            "ventana   {} -> {}".format(
-                start.date() if start else "start", end.date() if end else "fin"
+            "window    {} -> {}".format(
+                start.date() if start else "start", end.date() if end else "end"
             )
         )
     print(f"strategy{result.strategy_id} v{result.strategy_version}")
@@ -863,7 +863,7 @@ def _report_run(
         if cost_r_nominal is not None:
             print(
                 f"  nominal {cost_r_nominal:.3f} R "
-                f"(fees / ops / presupuesto {budget:.2f})"
+                f"(fees / ops / budget {budget:.2f})"
             )
 
     payload = {

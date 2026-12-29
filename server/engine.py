@@ -629,7 +629,7 @@ class TradingEngine:
         # A live stream that ends is a stop, not a pause.
         if self.state.status == "running":
             self.state.status = "stopped"
-            self._event("info", "engine", "feed en vivo terminado")
+            self._event("info", "engine", "live feed ended")
             self._persist()
             await self._publish()
 

@@ -149,7 +149,7 @@ class LocalFileSink:
                 handle.write(line + "\n")
         if self.desktop_toast:
             title = "EZUR · " + _CATEGORY_TITLES.get(
-                str(payload.get("category", "")), "alerta"
+                str(payload.get("category", "")), "alert"
             )
             try:
                 self._toast(title, _one_line(str(payload.get("message", "")), 240))

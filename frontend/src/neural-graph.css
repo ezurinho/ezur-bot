@@ -63,7 +63,7 @@
   opacity: 0.58;
 }
 
-/* --------------------------------------------------------------- cabecera */
+/* ---------------------------------------------------------------- header */
 
 .brain-head {
   display: flex;
@@ -361,7 +361,7 @@
   color: var(--muted);
 }
 
-/* -------------------------------------------------------------- regiones */
+/* ---------------------------------------------------------------- regions */
 
 .brain-node {
   cursor: pointer;
@@ -477,7 +477,7 @@
   fill: var(--accent);
 }
 
-/* --------------------------------------------------------------- lectura */
+/* ---------------------------------------------------------------- readout */
 
 .brain-readout {
   display: grid;
@@ -606,7 +606,7 @@
   text-transform: uppercase;
 }
 
-/* ---------------------------------------------------- ficha de strategy */
+/* ----------------------------------------------------- strategy card */
 
 .strategy-panel {
   position: relative;
@@ -724,7 +724,7 @@
   }
 }
 
-/* ------------------------------------------------------------- animaciones */
+/* -------------------------------------------------------------- animations */
 
 @keyframes brain-live-pulse {
   0%,
@@ -880,7 +880,7 @@
   }
 }
 
-/* ------------------------------------------------- cabina de decision */
+/* ------------------------------------------------- decision cockpit */
 
 /* The strip replaces the list of reasoning: six stations on one
    same line, with the tint of their region as identity and the real state in

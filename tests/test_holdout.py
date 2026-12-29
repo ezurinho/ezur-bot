@@ -182,7 +182,7 @@ def test_the_sello_rejects_a_changed_risk_profile(tmp_path, settings, monkeypatc
 
     changed = settings.model_copy(deep=True)
     changed.risk.risk_per_trade_pct += 0.1
-    with pytest.raises(HoldoutSealed, match="sello"):
+    with pytest.raises(HoldoutSealed, match="configuration changed since sealing"):
         _guard(path, changed, *_inside())
 
 

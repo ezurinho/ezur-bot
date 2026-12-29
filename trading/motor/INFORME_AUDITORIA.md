@@ -791,10 +791,10 @@ meaning. Now the endpoint rejects unknown fields, validates `type` against
 `{run, audit, note, cycle}` and requires `run_id` in events of type `run`:
 
 ```
-kind mal escrito -> 400 campos desconocidos: ['kind']; se espera 'type', no 'kind'
+misspelled kind -> 400 unknown fields: ['kind']; expected 'type', not 'kind'
 invalid type     -> 400 invalid type: 'kind'
 run without run_id -> 400 an event of type 'run' needs run_id
-audit correcto   -> 201 {"id": 28, "type": "audit"}
+valid audit      -> 201 {"id": 28, "type": "audit"}
 ```
 
 Events 25–27 **were not rewritten**: they are still in the log as `note` and event 28 documents

@@ -38,7 +38,7 @@ def months(start: str, end: str) -> list[str]:
     first = _parse_month(start)
     last = _parse_month(end)
     if last < first:
-        raise ValueError(f"rango invertido: {start} > {end}")
+        raise ValueError(f"inverted range: {start} > {end}")
     result: list[str] = []
     year, month = first
     while (year, month) <= last:
@@ -168,12 +168,12 @@ def rows(zip_path: Path) -> Iterator[tuple[str, str, str, str, str, str]]:
                 if not row:
                     continue
                 if row[0].lower() in {"open_time", "open_time_ms", "open_time_us"}:
-                    continue  # algunos meses traen cabecera
+                    continue  # some months carry a header
                 # Until 2024 the open_time comes in milliseconds; from 2025-01,
-                # Binance publica microsegundos. Confundirlos no da error: da
+                # Binance publishes microseconds. Mixing them up gives no error: it gives
                 # dates from the year 56000, and Windows refuses to convert them.
                 raw = int(row[0])
-                micros = raw > 100_000_000_000_000  # 1e14: ms en 1973, µs en 1973
+                micros = raw > 100_000_000_000_000  # 1e14: ms in 1973, µs in 1973
                 seconds = raw / 1_000_000 if micros else raw / 1_000
                 stamp = datetime.fromtimestamp(seconds, tz=timezone.utc).isoformat()
                 yield stamp, row[1], row[2], row[3], row[4], row[5]

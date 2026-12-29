@@ -61,7 +61,7 @@ def research_home(explicit: str | Path | None = None) -> Path:
         if (path / RUNNER).is_file():
             return path
     raise ResearchUnavailable(
-        "no encuentro runner/run_strategy.py; define EZUR_RESEARCH_HOME"
+        "cannot find runner/run_strategy.py; set EZUR_RESEARCH_HOME"
     )
 
 
@@ -590,7 +590,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"engine: {report['home']}")
         print(f"interpreter:{report['interpreter']}")
         print(f"pandas: {report['pandas'] or 'NO'}")
-        print(f"specs: {report['specs']} · ledger: {len(records)} registros")
+        print(f"specs: {report['specs']} · ledger: {len(records)} records")
         if report["error"]:
             print(f"error:{report['error']}", file=sys.stderr)
         return 0 if report["pandas"] else 1
@@ -599,7 +599,7 @@ def main(argv: list[str] | None = None) -> int:
         documents = seed_documents(_base_template(home))
         written, skipped = write_variants(documents, home / SPECS_DIR)
         print(
-            f"semillas: {written} nuevas, {skipped}They already existed ({len(documents)} propuestas)",
+            f"seeds: {written} new, {skipped} already existed ({len(documents)} proposals)",
             flush=True,
         )
         return 0
@@ -614,8 +614,8 @@ def main(argv: list[str] | None = None) -> int:
                 continue
         written, skipped = write_variants(created)
         print(
-            f"variantes: {written} nuevas, {skipped}they already existed"
-            f"({len(created)} calculadas de {len(seeds)} semillas)"
+            f"variants: {written} new, {skipped} already existed"
+            f" ({len(created)} computed from {len(seeds)} seeds)"
         )
         return 0
 
@@ -702,9 +702,9 @@ def main(argv: list[str] | None = None) -> int:
         target = Path(args.vault_dir or VAULT)
         summary = write_vault(out_dir=target)
         print(
-            f"vault: {summary['notes']} notas, {summary['specs']} specs, "
+            f"vault: {summary['notes']} notes, {summary['specs']} specs, "
             f"{summary['families']} families, {summary['frames']} frames, "
-            f"{summary['links']} enlaces -> {target}",
+            f"{summary['links']} links -> {target}",
             flush=True,
         )
         return 0

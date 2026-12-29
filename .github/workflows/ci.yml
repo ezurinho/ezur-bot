@@ -61,14 +61,14 @@ jobs:
           echo "shard $SHARD: ${#files[@]} files"
           # Two workers per runner: `-n auto` picks the runner's core count.
           python -m pytest -n auto --dist loadfile "${files[@]}"
-      # El motor de research trae sus propios tests (gates, fills maker): sin
-      # este paso se ejecutaban solo cuando alguien se acordaba en local.
+      # The research engine brings its own tests (gates, maker fills): without
+      # this step they only ran when someone remembered to run them locally.
       - run: python -m pytest research_engine -q
       # Smoke test of the CLI path: it must produce a report and a verdict.
       - run: python -m server.simulation --days 2 --bars 60 --out /tmp/smoke.json --no-ledger
       - run: python -m server.funnel --ledger /tmp/missing.jsonl
-      # Un respaldo que nunca se restauro no es un respaldo: el ensayo abre la
-      # copia, compara filas y la ultima operacion, y borra las dos bases.
+      # A backup that was never restored is not a backup: the drill opens the
+      # copy, compares rows and the last trade, and deletes both databases.
       - run: python -m scripts.backup_restore_drill
 
   windows:
@@ -111,9 +111,9 @@ jobs:
           Write-Host "installer compiled: $setup"
 
   trading:
-    # Los dos proyectos de trading viven aqui con su propia suite. Sin este
-    # job sus tests solo corrian cuando alguien se acordaba, y sus workflows
-    # anidados nunca los ejecuta GitHub.
+    # The two trading projects live here with their own suite. Without this
+    # job their tests only ran when someone remembered, and GitHub never
+    # runs their nested workflows.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -124,8 +124,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install --require-hashes -r requirements.txt
-      # pares corre en su propio entorno porque su lockfile fija las versiones
-      # del proyecto; motor usa el entorno del repo, igual que su README.
+      # pares runs in its own environment because its lockfile pins the project
+      # versions; motor uses the repo environment, as its README says.
       - run: python -m pip install uv==0.12.3
       - name: pares tests
         working-directory: trading/pares
@@ -204,8 +204,8 @@ jobs:
       - run: python -m pytest tests/test_ui_browser.py -q
 
   workflows:
-    # Un workflow roto no falla: simplemente no corre, y el verde del resto de
-    # jobs tapa que esa mitad nunca se ejecuto. actionlint lo pone en rojo.
+    # A broken workflow does not fail: it just does not run, and the green of the
+    # other jobs hides that half never ran. actionlint turns it red.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -216,9 +216,9 @@ jobs:
         with:
           version: 1.7.12
   attribution:
-    # El footer de Codebuff o un autor ajeno volvieron una vez por accidente.
-    # Revisa los commits que entran en la rama, no solo el ultimo: un merge o
-    # un rebase tambien puede arrastrar el trailer.
+    # The Codebuff footer or a foreign author came back once by accident.
+    # Check the commits entering the branch, not only the last one: a merge or
+    # a rebase can also drag the trailer.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -229,11 +229,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      # No solo el ultimo commit: un autor ajeno, un coautor o un merge tambien
-      # pueden entrar en el rango y aparecer en contributors. En un pull request
-      # un bot de dependencias queda permitido por `check_attribution.py`; una
-      # persona no.
-      - name: Rechazar autores o atribucion ajenos
+      # Not only the last commit: a foreign author, a coauthor or a merge can
+      # also enter the range and appear in contributors. In a pull request
+      # a dependency bot is allowed by `check_attribution.py`; a person is not.
+      - name: Reject foreign authors or attribution
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.after }}
@@ -258,8 +257,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Un SHA y su comentario son una sola afirmacion: el script compara las
-      # etiquetas de todo el repositorio y falla si el mismo commit tiene dos.
+      # A SHA and its comment are one statement: the script compares the
+      # labels in the whole repository and fails if the same commit has two.
       - name: Prove the pin policy with fixtures
         shell: bash
         run: python3 tools/check_action_pins.py --self-test

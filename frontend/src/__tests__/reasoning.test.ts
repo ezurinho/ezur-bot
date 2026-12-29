@@ -96,7 +96,7 @@ describe("buildReasoning", () => {
 
   it("without a loaded strategy it says it as a lack of rule, not as a block", () => {
     const result = buildReasoning(
-      snap({ strategy: { state: "disabled", state_label: "No Strategy", name: "Strategy pendiente" } }),
+      snap({ strategy: { state: "disabled", state_label: "No Strategy", name: "Pending strategy" } }),
     );
     expect(result.headline).toBe("No Strategy");
     expect(result.tone).toBe("warn");
@@ -205,7 +205,7 @@ describe("buildReasoning", () => {
             key: "k1",
             side: "long",
             strength: Number.NaN,
-            reason: "ruptura canal 20",
+            reason: "channel breakout 20",
             ts: "2026-11-23T12:00:00Z",
             valid_until: null,
             stop_price: 100,
@@ -227,7 +227,7 @@ describe("buildReasoning", () => {
             key: "k1",
             side: "long",
             strength: 0.82,
-            reason: "ruptura canal 20",
+            reason: "channel breakout 20",
             ts: "2026-11-23T12:00:00Z",
             valid_until: null,
             stop_price: 100,

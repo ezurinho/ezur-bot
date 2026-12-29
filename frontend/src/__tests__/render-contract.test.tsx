@@ -10,7 +10,7 @@ import type { Instrument, Marker, Phase, Zone } from "../types";
 function makePhases(count: number): Phase[] {
   return Array.from({ length: count }, (_, index) => ({
     key: `phase-${index}`,
-    label: `Fase ${index}`,
+    label: `Phase ${index}`,
     status: "pending" as const,
     ts: null,
     detail: null,
@@ -24,7 +24,7 @@ function makeZone(overrides: Partial<Zone> = {}): Zone {
     from_ts: "2026-01-15T14:30:00Z",
     price_low: 99.5,
     price_high: 101,
-    label: "Zona",
+    label: "Zone",
     to_ts: null,
     style: {},
     active: true,
@@ -54,7 +54,7 @@ function makeMarker(overrides: Partial<Marker> = {}): Marker {
     price: 100,
     kind: "entry",
     side: "long",
-    label: "Entrada",
+    label: "Entry",
     source: "strategy",
     meta: {},
     ...overrides,
@@ -102,7 +102,7 @@ describe("KvPanel", () => {
       <KvPanel
         entries={{
           arbitrary_key: {
-            label: "Etiqueta libre",
+            label: "Free label",
             value: 12.5,
             format: "price",
             unit: "pts",
@@ -112,7 +112,7 @@ describe("KvPanel", () => {
         }}
       />,
     );
-    expect(screen.getByText("Etiqueta libre")).toBeInTheDocument();
+    expect(screen.getByText("Free label")).toBeInTheDocument();
     // 12.5 is a price: it keeps its decimals, it is not rounded to 13.
     expect(screen.getByText("12.50 pts")).toBeInTheDocument();
   });
@@ -122,8 +122,8 @@ describe("KvPanel", () => {
       <KvPanel
         entries={{
           pct: { label: "Pct", value: 3.14159, format: "pct", unit: null, tone: "good", group: null },
-          text: { label: "Texto", value: "neutral", format: "text", unit: null, tone: "warn", group: null },
-          flag: { label: "Bandera", value: true, format: "boolean", unit: null, tone: "neutral", group: null },
+          text: { label: "Text", value: "neutral", format: "text", unit: null, tone: "warn", group: null },
+          flag: { label: "Flag", value: true, format: "boolean", unit: null, tone: "neutral", group: null },
         }}
       />,
     );

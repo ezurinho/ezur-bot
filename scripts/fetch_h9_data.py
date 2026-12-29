@@ -147,7 +147,7 @@ def build(start: str, end: str, out_dir: Path) -> dict:
             for stamp, close in _closes(path, start_ts, end_ts).items():
                 spot_rows.append({"symbol": symbol, "dt": stamp, "close": close})
             if month == months[-1]:
-                print(f"{symbol}: {len(spot_rows)} filas acumuladas", flush=True)
+                print(f"{symbol}: {len(spot_rows)} accumulated rows", flush=True)
 
     spot = pd.DataFrame(spot_rows).drop_duplicates(["symbol", "dt"]).sort_values(["symbol", "dt"])
     perp = pd.read_csv(PERP_SOURCE, parse_dates=["dt"])
@@ -192,7 +192,7 @@ def build(start: str, end: str, out_dir: Path) -> dict:
         }
 
     freeze = {
-        "source": "Binance Vision spot monthly klines 1d; paneles H5 de perpetuo y funding",
+        "source": "Binance Vision spot monthly klines 1d; H5 perpetual and funding panels",
         "assets": list(ASSETS),
         "period": {"start": start, "end": end, "end_exclusive": True},
         "spot_rows": int(len(spot)),

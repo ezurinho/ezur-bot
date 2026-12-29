@@ -379,7 +379,7 @@ def main(argv: list[str] | None = None) -> int:
         )
     )
     if args.json:
-        print(f"Evidencia: {args.json}")
+        print(f"Evidence: {args.json}")
     return 0
 
 

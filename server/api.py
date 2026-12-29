@@ -2790,7 +2790,7 @@ def post_backtest_compare(request: Request, body: CompareRequest) -> dict[str, A
     unknown = [item for item in wanted if item not in available()]
     if unknown:
         raise HTTPException(
-            status_code=422, detail=f"estrategias desconocidas: {unknown}"
+            status_code=422, detail=f"unknown strategies: {unknown}"
         )
 
     group = body.run_group or f"cmp-{config_fingerprint(settings)[:8]}"

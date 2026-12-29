@@ -618,7 +618,7 @@ def main() -> int:
             encoding="utf-8",
         )
 
-    print("Eventos 50-300 pb")
+    print("Events 50-300 bps")
     print(
         json.dumps(
             {
@@ -653,10 +653,10 @@ def main() -> int:
             f"net_median={block['net_bp'].get('median')} "
             f"flips={block['flips_from_positive_floor_net']}"
         )
-    print("\nDatos")
+    print("\nData")
     print(json.dumps(payload["data_gaps"], ensure_ascii=False))
     if args.json:
-        print(f"\nEvidencia: {args.json}")
+        print(f"\nEvidence: {args.json}")
     return 0
 
 

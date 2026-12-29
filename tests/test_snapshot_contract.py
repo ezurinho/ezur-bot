@@ -162,9 +162,9 @@ def test_phases_arbitrary_length(settings):
     for count in (0, 3, 12):
         output = StrategyOutput(
             state="running",
-            state_label="Estado",
+            state_label="State",
             phases=[
-                Phase(key=f"p{index}", label=f"Fase {index}", status="pending")
+                Phase(key=f"p{index}", label=f"Phase {index}", status="pending")
                 for index in range(count)
             ],
         )
@@ -176,7 +176,7 @@ def test_phases_arbitrary_length(settings):
 def test_metrics_are_rendered_from_backend_hints(settings):
     output = StrategyOutput(
         state="running",
-        state_label="Estado",
+        state_label="State",
         metrics={
             "atr_14": Metric(label="ATR(14)", value=12.5, format="price", unit="pts", tone="neutral"),
             "bias": Metric(label="Bias", value="neutral", format="text", tone="warn"),
@@ -191,7 +191,7 @@ def test_metrics_are_rendered_from_backend_hints(settings):
 def test_unknown_zone_kind_is_dropped_and_logged(settings, caplog):
     output = StrategyOutput(
         state="running",
-        state_label="Estado",
+        state_label="State",
         zones=[
             Zone(id="z1", kind="band", from_ts=NOW, price_low=1.0, price_high=2.0),
             Zone.model_construct(id="z2", kind="hexagon", from_ts=NOW, price_low=1.0, price_high=2.0, label=None, to_ts=None, style={}, active=True),
@@ -367,20 +367,20 @@ def test_phase_snapshot_carries_optional_missing(settings):
     builder = SnapshotBuilder(settings)
     output = StrategyOutput(
         state="running",
-        state_label="Estado",
+        state_label="State",
         phases=[
             Phase(
                 key="trigger",
-                label="Disparo",
+                label="Trigger",
                 status="pending",
-                missing="cruce SMA9/SMA21",
+                missing="SMA9/SMA21 cross",
             ),
             Phase(key="bias", label="Bias", status="done"),
         ],
     )
     snapshot = builder.build(_state(), output)
     phases = snapshot["data"]["strategy"]["phases"]
-    assert phases[0]["missing"] == "cruce SMA9/SMA21"
+    assert phases[0]["missing"] == "SMA9/SMA21 cross"
     assert phases[1]["missing"] is None
     Snapshot.model_validate(snapshot)
 
@@ -389,8 +389,8 @@ def test_phase_snapshot_carries_age_and_history(settings):
     builder = SnapshotBuilder(settings)
     output = StrategyOutput(
         state="running",
-        state_label="Estado",
-        phases=[Phase(key="trigger", label="Disparo", status="pending")],
+        state_label="State",
+        phases=[Phase(key="trigger", label="Trigger", status="pending")],
     )
     builder.observe_phases(output, bar_ts=NOW, bar_minutes=15)
 

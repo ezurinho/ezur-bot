@@ -33,7 +33,7 @@ def _db(tmp_path: Path) -> Path:
             [
                 ("2026-11-23T01:03:00+00:00", 24866.91),
                 ("2026-11-23T02:27:00+00:00", 24720.59),
-                ("2026-11-23T09:00:00+00:00", 24574.27),  # punto fantasma
+                ("2026-11-23T09:00:00+00:00", 24574.27),  # ghost point
             ],
         )
         conn.execute("INSERT INTO kv (key, value) VALUES ('equity', ?)", (json.dumps(24574.27),))

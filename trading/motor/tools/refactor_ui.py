@@ -12,7 +12,7 @@ RESUMEN = r'''function viewResumen() {
   const failing = gates.filter(([, g]) => g.pass === false);
   const rows = d.runs.slice(0, 6);
   const fams = [...new Set(d.strategies.map((s) => s.family))];
-  const cycleName = cycle.name && !/^ciclo/i.test(cycle.name) ? ` · ${cycle.name}` : "";
+  const cycleName = cycle.name && !/^(ciclo|cycle)/i.test(cycle.name) ? ` · ${cycle.name}` : "";
 
   const why = !gates.length
     ? "No gates registered for this cycle."
@@ -42,15 +42,15 @@ RESUMEN = r'''function viewResumen() {
   return `
   <section class="band ${esc(cycle.verdict || "INCONCLUSIVE")}">
     <div class="band-main">
-      <div class="kicker">Ciclo <b>${esc(cycle.id || "—")}</b>${esc(cycleName)}</div>
-      <div class="state"><span class="dot"></span>${esc(VERDICT_ES[cycle.verdict] || "SIN CICLO")}</div>
+      <div class="kicker">Cycle <b>${esc(cycle.id || "—")}</b>${esc(cycleName)}</div>
+      <div class="state"><span class="dot"></span>${esc(VERDICT_ES[cycle.verdict] || "NO CYCLE")}</div>
       <p class="why">${why}${whyNote ? `<span class="why-note">${esc(whyNote)}</span>` : ""}</p>
     </div>
     <dl class="band-stats">
       <div><dt class="k">Runs</dt><dd class="v">${fint(d.runs.length)}</dd><dd class="n">${d.strategies.length} strategies</dd></div>
-      <div><dt class="k">Aprobadas</dt><dd class="v ${c.APPROVED ? "ok" : ""}">${fint(c.APPROVED)}</dd><dd class="n">de ${d.runs.length}</dd></div>
+      <div><dt class="k">Approved</dt><dd class="v ${c.APPROVED ? "ok" : ""}">${fint(c.APPROVED)}</dd><dd class="n">of ${d.runs.length}</dd></div>
       <div><dt class="k">Inconclusive</dt><dd class="v mid">${fint(c.INCONCLUSIVE)}</dd><dd class="n">no power</dd></div>
-      <div><dt class="k">Rechazadas</dt><dd class="v bad">${fint(c.REJECTED)}</dd><dd class="n">PF, coste o MDD</dd></div>
+      <div><dt class="k">Rejected</dt><dd class="v bad">${fint(c.REJECTED)}</dd><dd class="n">PF, cost or MDD</dd></div>
     </dl>
   </section>
 
@@ -69,15 +69,15 @@ RESUMEN = r'''function viewResumen() {
   <div class="section"><h2>Tested families</h2><span class="meta">${fint(d.project?.dataset?.rows)} 5m bars</span></div>
   <div class="card table-wrap">
     <table class="table">
-      <thead><tr><th>Familia</th><th>TF</th><th class="num">Corridas</th><th class="num">Mejor PF</th><th>Veredicto</th></tr></thead>
+      <thead><tr><th>Family</th><th>TF</th><th class="num">Runs</th><th class="num">Best PF</th><th>Verdict</th></tr></thead>
       <tbody>${fams.map(famRow).join("")}</tbody>
     </table>
   </div>
 
-  <div class="section"><h2>Latest runs</h2><a href="#/corridas" class="meta">See all</a></div>
+  <div class="section"><h2>Latest runs</h2><a href="#/runs" class="meta">See all</a></div>
   <div class="card table-wrap">
     <table class="table">
-      <thead><tr><th>Corrida</th><th class="num">Trades</th><th class="num">PF neto</th><th class="num">t-stat</th><th>Veredicto</th></tr></thead>
+      <thead><tr><th>Run</th><th class="num">Trades</th><th class="num">Net PF</th><th class="num">t-stat</th><th>Verdict</th></tr></thead>
       <tbody>${rows.map(runRow).join("")}</tbody>
     </table>
   </div>`;
@@ -86,7 +86,7 @@ RESUMEN = r'''function viewResumen() {
 /* Gates as compact chips: one line instead of a table header plus four rows. */
 function gateChip(key, g) {
   const { val, lim } = gateFormat(key, g);
-  return `<span class="gchip ${g.pass ? "pass" : "fail"}" title="${esc(GATE_LABEL[key] || key)}: ${g.pass ? "pasa" : "falla"}">
+  return `<span class="gchip ${g.pass ? "pass" : "fail"}" title="${esc(GATE_LABEL[key] || key)}: ${g.pass ? "pass" : "fail"}">
     <i></i><b>${esc(GATE_LABEL[key] || key)}</b><span class="num">${val}</span><em>${lim}</em>
   </span>`;
 }
@@ -99,17 +99,17 @@ function pipelineSteps() {
   const wfaOk = cyc.wfa_min_trades >= 30;
   return [
     ["SPEC", "valid specifications", "done"],
-    ["DATOS", gaps === 0 ? "integridad verificada" : `${fint(gaps)} gaps`, gaps === 0 ? "done" : "fail"],
-    ["COSTE", "fees + spread + funding en R", "done"],
+    ["DATA", gaps === 0 ? "verified integrity" : `${fint(gaps)} gaps`, gaps === 0 ? "done" : "fail"],
+    ["COST", "fees + spread + funding in R", "done"],
     ["BACKTEST", `${d.runs.length} runs`, "done"],
     ["PBO", `${fnum(cyc.pbo, 2)} vs 0,20`, cyc.pbo <= 0.2 ? "done" : "fail"],
     ["DSR", `${fnum(cyc.dsr, 2)} vs 0,95`, cyc.dsr >= 0.95 ? "done" : "fail"],
     ["ROBUSTNESS", "no perturbation artifact", "missing"],
-    ["MONTE CARLO", "bootstrap estacionario pendiente", "missing"],
+    ["MONTE CARLO", "stationary bootstrap pending", "missing"],
     ["REGIMES", "no recorded segmentation", "missing"],
     ["WFA", `${cyc.wfa_folds || 0} folds · ${cyc.wfa_total_trades || 0} trades OOS`, wfaOk ? "done" : "partial"],
-    ["BENCHMARK", "alpha vs BTC pendiente", "missing"],
-    ["DRY-RUN", "no iniciado", "missing"],
+    ["BENCHMARK", "alpha vs BTC pending", "missing"],
+    ["DRY-RUN", "not started", "missing"],
   ];
 }
 
@@ -128,12 +128,12 @@ function pipelineBar() {
     ${steps.map(([name, note, st]) => `<span class="seg ${st}" title="${esc(name)} · ${esc(note)}"></span>`).join("")}
   </div>
   <div class="seg-legend">
-    <span class="ok"><i></i>${n.done} hechos</span>
+    <span class="ok"><i></i>${n.done} done</span>
     ${n.fail ? `<span class="bad"><i></i>${n.fail} fail</span>` : ""}
-    ${n.partial ? `<span class="mid"><i></i>${n.partial} parcial</span>` : ""}
-    ${n.missing ? `<span class="none"><i></i>${n.missing} pendientes</span>` : ""}
+    ${n.partial ? `<span class="mid"><i></i>${n.partial} partial</span>` : ""}
+    ${n.missing ? `<span class="none"><i></i>${n.missing} pending</span>` : ""}
   </div>
-  <p class="hint foot">${pending.length ? `Faltan: ${pending.join(", ")}.` : "Pipeline completo."}</p>`;
+  <p class="hint foot">${pending.length ? `Missing: ${pending.join(", ")}.` : "Pipeline complete."}</p>`;
 }
 
 '''
@@ -141,9 +141,9 @@ function pipelineBar() {
 CORRIDA = r'''function viewCorrida(id) {
   const r = S.data.runs.find((x) => x.id === id);
   if (!r) return `<div class="card empty-card">
-    <p class="k">Corrida no registrada</p>
+    <p class="k">Run not registered</p>
     <p class="muted">No run exists with id <b class="mono">${esc(id)}</b> in this registry.</p>
-    <p><a class="btn small" href="#/corridas">See all runs</a></p>
+    <p><a class="btn small" href="#/runs">See all runs</a></p>
   </div>`;
   const s = strategyOf(r.strategy_id);
   const cyc = cycleOf(r.cycle_id);
@@ -152,9 +152,9 @@ CORRIDA = r'''function viewCorrida(id) {
     ["Sharpe", fnum(m.sharpe, 2)],
     ["Win rate", fpct(m.win)],
     ["Years", fnum(m.years, 2)],
-    ["Stop mediano", fpct(m.stop_frac_median, 2)],
-    ["Expectativa", `${fsigned(m.exp_net_r, 3)} R`],
-    ["Con coste 2×", `${fsigned(m.exp_stress_r, 3)} R`],
+    ["Median stop", fpct(m.stop_frac_median, 2)],
+    ["Expectancy", `${fsigned(m.exp_net_r, 3)} R`],
+    ["With 2× cost", `${fsigned(m.exp_stress_r, 3)} R`],
   ];
   return `
   <div class="detail-head">
@@ -162,15 +162,15 @@ CORRIDA = r'''function viewCorrida(id) {
     <div>${pill(r.verdict)}</div>
   </div>
   <div class="detail-tools">
-    <a class="btn small ghost" href="#/estrategias/${esc(r.strategy_id)}">← ${esc(s?.name || r.strategy_id)}</a>
-    <a class="btn small ghost" href="#/corridas">All runs</a>
+    <a class="btn small ghost" href="#/strategies/${esc(r.strategy_id)}">← ${esc(s?.name || r.strategy_id)}</a>
+    <a class="btn small ghost" href="#/runs">All runs</a>
     <span class="spacer"></span>
     <span class="chip">${esc(r.params.bar)}</span>
     <span class="chip">${esc(s?.family || "")}</span>
   </div>
 
   <section class="card">
-    <header><h3>Resultado</h3><span class="meta">${esc(r.params.bar)} · ${fnum(r.costs?.rt_bps, 2)} pb RT</span></header>
+    <header><h3>Result</h3><span class="meta">${esc(r.params.bar)} · ${fnum(r.costs?.rt_bps, 2)} bps RT</span></header>
     ${gatesBlock(r.gates, ["pf_net", "pf_ci_low", "t_stat", "trades", "cost_stress_2x", "mdd_budget", "funding"])}
     <div class="extras">
       ${extras.map(([k, v]) => `<span><b>${esc(k)}</b> ${esc(v)}</span>`).join("")}
@@ -178,12 +178,12 @@ CORRIDA = r'''function viewCorrida(id) {
     <p class="hint foot">Cycle <b class="mono">${esc(r.cycle_id)}</b>: PBO ${fnum(cyc?.pbo, 2)} · DSR ${fnum(cyc?.dsr, 2)} · ${cyc?.verdict === "REJECTED" ? "approval blocked" : "valid cycle"}.</p>
   </section>
 
-  <div class="section"><h2>Curva de capital</h2><span class="meta">monthly · 0.5% risk per trade</span></div>
+  <div class="section"><h2>Equity curve</h2><span class="meta">monthly · 0.5% risk per trade</span></div>
   <section class="card">
     ${equityChart(r.equity, "var(--c1)", r.id)}
     <div class="chart-legend">
       <span><i style="background:var(--c1)"></i>capital (×)</span>
-      <span>Funding ${m.funding_r ? `${fnum(m.funding_r, 3)} R/trade` : "no incluido"}</span>
+      <span>Funding ${m.funding_r ? `${fnum(m.funding_r, 3)} R/trade` : "not included"}</span>
     </div>
   </section>
 
@@ -191,7 +191,7 @@ CORRIDA = r'''function viewCorrida(id) {
     <summary>Parameters, costs and artifacts</summary>
     <div class="trio">
       <section><h4>Parameters</h4><pre class="code">${esc(JSON.stringify(r.params, null, 2))}</pre></section>
-      <section><h4>Costes</h4><pre class="code">${esc(JSON.stringify(r.costs, null, 2))}</pre></section>
+      <section><h4>Costs</h4><pre class="code">${esc(JSON.stringify(r.costs, null, 2))}</pre></section>
       <section><h4>Artifacts</h4><pre class="code">${esc(JSON.stringify(r.artifacts, null, 2))}</pre></section>
     </div>
     ${r.notes ? `<p class="hint">${esc(r.notes)}</p>` : ""}
@@ -212,7 +212,7 @@ ESTRATEGIAS = r'''function viewEstrategias() {
     </tr>`;
   }).join("");
   return `<div class="card table-wrap"><table class="table">
-    <thead><tr><th>Estrategia</th><th>Clase</th><th class="num">Mejor PF</th><th>Veredicto</th></tr></thead>
+    <thead><tr><th>Strategy</th><th>Class</th><th class="num">Best PF</th><th>Verdict</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 }
 
@@ -231,15 +231,15 @@ CORRIDAS_ROWS = r'''  const rows = rs.map((r) => {
   return `
   <div class="toolbar">
     <select id="f-strategy" aria-label="Strategy"><option value="">All strategies</option>${opts}</select>
-    <select id="f-verdict" aria-label="Veredicto">
+    <select id="f-verdict" aria-label="Verdict">
       <option value="">All verdicts</option>
       ${["APPROVED", "INCONCLUSIVE", "REJECTED"].map((v) => `<option value="${v}" ${f.verdict === v ? "selected" : ""}>${VERDICT_TAG[v]}</option>`).join("")}
     </select>
-    <input type="text" id="f-q" placeholder="Buscar" value="${esc(f.q)}" aria-label="Buscar">
-    <span class="count">${rs.length} de ${S.data.runs.length}</span>
+    <input type="text" id="f-q" placeholder="Search" value="${esc(f.q)}" aria-label="Search">
+    <span class="count">${rs.length} of ${S.data.runs.length}</span>
   </div>
   <div class="card table-wrap"><table class="table">
-    <thead><tr><th>Corrida</th><th class="num">PF neto · IC95%</th><th class="num">t-stat</th><th class="num">MDD</th><th>Veredicto</th></tr></thead>
+    <thead><tr><th>Run</th><th class="num">Net PF · 95% CI</th><th class="num">t-stat</th><th class="num">MDD</th><th>Verdict</th></tr></thead>
     <tbody>${rows || `<tr><td colspan="5" class="empty">No runs with that filter</td></tr>`}</tbody>
   </table></div>`;
 }
@@ -278,7 +278,7 @@ s = s.replace(
   </details>`;''',
 )
 s = s.replace(
-    '''    <thead><tr><th>Ruta</th><th class="num">Bytes</th><th>Modificado</th><th>sha256</th><th>Estado</th></tr></thead>
+    '''    <thead><tr><th>Path</th><th class="num">Bytes</th><th>Modified</th><th>sha256</th><th>Status</th></tr></thead>
     <tbody>${files.map((f) => `<tr>
       <td class="id">${esc(f.path)}</td>
       <td class="num">${f.exists ? fint(f.bytes) : "—"}</td>
@@ -286,7 +286,7 @@ s = s.replace(
       <td class="mono faint">${esc(f.sha256 || "—")}</td>
       <td>${fileTag(f.exists)}</td>
     </tr>`).join("")}</tbody>''',
-    '''    <thead><tr><th>Ruta</th><th class="num">Bytes</th><th>Modificado</th><th>Estado</th></tr></thead>
+    '''    <thead><tr><th>Path</th><th class="num">Bytes</th><th>Modified</th><th>Status</th></tr></thead>
     <tbody>${files.map((f) => `<tr>
       <td class="id">${esc(f.path)}<div class="sub mono">${esc(f.sha256 || "—")}</div></td>
       <td class="num">${f.exists ? fint(f.bytes) : "—"}</td>

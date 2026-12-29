@@ -117,7 +117,7 @@ EVIDENCE_PAPER_REGIME = (
 def test_el_paper_y_la_evidencia_no_divergen_mas_de_dos_veces():
     if not EVIDENCE_PAPER_REGIME.is_file():
         pytest.fail(
-            "falta the evidence de paridad: "
+            "missing parity evidence: "
             "data/research/promotion/reference-1m-paper-regime.json"
         )
     evidence = json.loads(EVIDENCE_PAPER_REGIME.read_text(encoding="utf-8"))
@@ -140,6 +140,6 @@ def test_el_paper_y_la_evidencia_no_divergen_mas_de_dos_veces():
     ratio = max(paper, research) / min(paper, research)
 
     assert ratio <= 2, (
-        f"the weighted divergence is{ratio:.2f}×; falta evidencia de research "
+        f"the weighted divergence is {ratio:.2f}×; missing research evidence "
         "in the paper stop regime"
     )

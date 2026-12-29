@@ -58,7 +58,7 @@ const PRIMARY = {
   session_template: "CRYPTO24",
 };
 
-describe("lista de instrumentos", () => {
+describe("instrument list", () => {
   it("read the entire configuration file, not the snapshot", () => {
     const items = instrumentsFromConfig({ instruments: { items: [PRIMARY], primary: "BTC" } });
     expect(items).toEqual([PRIMARY]);
@@ -85,7 +85,7 @@ describe("lista de instrumentos", () => {
 
   it("the written square is saved as is", () => {
     const result = withContextInstrument([PRIMARY], "ETH", "ETH-USDT");
-    if (!("items" in result)) throw new Error("esperaba lista");
+    if (!("items" in result)) throw new Error("expected list");
     expect(result.items[1].venue_symbol).toBe("ETH-USDT");
   });
 
@@ -107,12 +107,12 @@ describe("advanced forms guards", () => {
     );
   });
 
-  it("rechaza texto y negativos", () => {
-    expect(numericError({ risk_per_trade_pct: "dos" }, RISK_LABELS)).toContain('"Risk per operation (%)" is not a number.');
+  it("rejects text and negatives", () => {
+    expect(numericError({ risk_per_trade_pct: "two" }, RISK_LABELS)).toContain('"Risk per operation (%)" is not a number.');
     expect(numericError({ risk_per_trade_pct: "-1" }, RISK_LABELS)).toContain("negative");
   });
 
-  it("acepta la coma decimal", () => {
+  it("accepts the decimal comma", () => {
     expect(numericError({ risk_per_trade_pct: "0,25" }, RISK_LABELS)).toBeNull();
   });
 

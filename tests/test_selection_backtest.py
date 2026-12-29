@@ -220,7 +220,7 @@ def test_load_universe_specs_avisa_de_las_que_faltan(tmp_path, capsys):
     assert "not found" in capsys.readouterr().out
 
 
-# --- ramas sueltas -----------------------------------------------------------
+# --- loose branches ---------------------------------------------------------
 
 
 def test_probabilistic_sharpe_pide_treinta_observaciones():
@@ -355,7 +355,7 @@ def test_con_perfil_no_construye_los_limites_de_investigacion(tmp_path, monkeypa
     profile = load_settings("profiles/okx/config.json")
 
     def fail(*args, **kwargs):
-        raise AssertionError("con perfil no se construyen limites de investigacion")
+        raise AssertionError("with a profile no research limits are built")
 
     monkeypatch.setattr(selection, "_research_settings", fail)
     trades, _, metrics = selection.run_backtest_for_spec(spec, df5, base=profile)
@@ -411,6 +411,6 @@ def test_momentos_degenerados_se_reportan_sin_numero(monkeypatch):
     dsr = selection.deflated_sharpe(returns, np.array([0.1, 0.2, 0.3]))
     psr = selection.probabilistic_sharpe(returns)
 
-    assert dsr["dsr"] is None and "degenerados" in dsr["reason"]
-    assert psr["psr"] is None and "degenerados" in psr["reason"]
+    assert dsr["dsr"] is None and "degenerate moments" in dsr["reason"]
+    assert psr["psr"] is None and "degenerate moments" in psr["reason"]
 

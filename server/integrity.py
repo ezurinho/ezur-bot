@@ -28,9 +28,9 @@ def integrity_outcome(
     ok = report.ok and hash_stable
 
     parts = [
-        f"validador {'ok' if report.ok else 'falla: ' + ', '.join(sorted(set(issues)))}",
-        f"{report.sessions} sesiones, {report.rows} filas",
-        f"hash {'estable' if hash_stable else 'inestable'}",
+        f"validator {'ok' if report.ok else 'failed: ' + ', '.join(sorted(set(issues)))}",
+        f"{report.sessions} sessions, {report.rows} rows",
+        f"hash {'stable' if hash_stable else 'unstable'}",
     ]
     if report.ok and hash_stable:
         parts.append("no rolls to verify in this dataset")

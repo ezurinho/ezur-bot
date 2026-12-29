@@ -493,7 +493,7 @@ def compute_gates(metrics: dict, costs: dict, max_mdd: float = 0.25, extra: dict
             gates["benchmark_alpha"] = g(round(float(extra["alpha_annual"]), 4), 0.0, ">",
                                           float(extra["alpha_annual"]) > 0.0)
         if extra.get("plateau_pass") is not None:
-            gates["plateau"] = g("plano" if extra["plateau_pass"] else "pico aislado",
+            gates["plateau"] = g("flat" if extra["plateau_pass"] else "isolated peak",
                                  "±20%", "=", bool(extra["plateau_pass"]))
         if extra.get("pbo") is not None:
             gates["pbo"] = g(round(float(extra["pbo"]), 4), 0.20, "≤",

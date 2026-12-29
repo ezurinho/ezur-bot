@@ -161,7 +161,7 @@ class SpyStrategy(NullStrategy):
 
     def evaluate(self, md: MarketData) -> StrategyOutput:
         self.calls += 1
-        return StrategyOutput(state="running", state_label="Evaluando")
+        return StrategyOutput(state="running", state_label="Evaluating")
 
 
 class EmptyParams(BaseModel):
@@ -203,8 +203,8 @@ class PhaseStrategy(SpyStrategy):
         self.status = "active" if self.calls >= 2 else "pending"
         return StrategyOutput(
             state="running",
-            state_label="Evaluando",
-            phases=[Phase(key="trigger", label="Disparo", status=self.status)],
+            state_label="Evaluating",
+            phases=[Phase(key="trigger", label="Trigger", status=self.status)],
         )
 
 
@@ -1502,7 +1502,7 @@ def test_stopped_okx_engine_seeds_the_chart_from_recent_csv(settings, store):
     from pathlib import Path
 
     if not Path("data/recent_1m.csv").is_file():
-        pytest.skip("falta data/recent_1m.csv")
+        pytest.skip("missing data/recent_1m.csv")
     settings.feed.provider = "okx"
     settings.instruments.primary = "BTC"
     settings.instruments.items[0].symbol = "BTC"

@@ -171,7 +171,7 @@ def payload_startup_block(payload: dict) -> dict | None:
 
 
 def startup_block_detail(block: dict) -> str:
-    return str(block.get("message") or block.get("code") or "arranque bloqueado")
+    return str(block.get("message") or block.get("code") or "startup blocked")
 
 
 def readiness_state() -> tuple[str, str]:
@@ -213,7 +213,7 @@ def readiness_state() -> tuple[str, str]:
             return "starting", "starting"
         return "fault", readiness_detail(payload, f"http_{error.code}")
     except (OSError, ValueError, urllib.error.URLError):
-        return "fault", "sin respuesta"
+        return "fault", "no response"
 
 
 def readiness_fault() -> tuple[bool, str]:

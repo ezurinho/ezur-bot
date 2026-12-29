@@ -106,18 +106,18 @@ def verify(ledger: list[dict]) -> tuple[bool, int]:
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Ledger del laboratorio")
+    parser = argparse.ArgumentParser(description="Lab ledger")
     parser.add_argument("--verify", action="store_true", help="just check the chain")
     args = parser.parse_args()
 
     if args.verify:
         if not OUT.is_file():
-            raise SystemExit(f"falta {OUT}: run the script without --verify")
+            raise SystemExit(f"missing {OUT}: run the script without --verify")
         ledger = [json.loads(line) for line in
                   OUT.read_text(encoding="utf-8").splitlines() if line.strip()]
         ok, position = verify(ledger)
-        print(f"{'OK' if ok else 'ROTO en la fila ' + str(position)}: "
-              f"{len(ledger)} registros")
+        print(f"{'OK' if ok else 'BROKEN at row ' + str(position)}: "
+              f"{len(ledger)} records")
         return 0 if ok else 1
 
     rows = parse_trials()
@@ -128,11 +128,11 @@ def main() -> int:
 
     measured = sum(r["variantes"] for r in rows)
     exploratory = count_queries()
-    print(f"{len(rows)} familias · {measured} variantes medidas · "
-          f"{exploratory} consultas exploratorias declaradas")
-    print(f"denominador del DSR: {measured} (+{exploratory} exploratorias si se "
-          f"quiere el escenario conservador: {measured + exploratory})")
-    print(f"escrito {OUT}")
+    print(f"{len(rows)} families · {measured} measured variants · "
+          f"{exploratory} declared exploratory queries")
+    print(f"DSR denominator: {measured} (+{exploratory} exploratory if you want "
+          f"the conservative scenario: {measured + exploratory})")
+    print(f"wrote {OUT}")
     return 0
 
 

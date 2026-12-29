@@ -175,7 +175,7 @@ def test_una_hora_sin_zona_se_lee_como_utc(monkeypatch):
     import time as time_module
 
     if not hasattr(time_module, "tzset"):
-        pytest.skip("tzset does not exist en esta plataforma")
+        pytest.skip("tzset does not exist on this platform")
     # On a machine in New York, a time without a zone was read as local time
     # of the team in the calendar and as UTC in `session_for`: the same candle
     # It fell into different sessions depending on which function I asked.
@@ -183,7 +183,7 @@ def test_una_hora_sin_zona_se_lee_como_utc(monkeypatch):
     time_module.tzset()
     try:
         template = _template()
-        naive = datetime(2026, 11, 24, 13, 0)  # 13:00 UTC = 08:00 en Nueva York
+        naive = datetime(2026, 11, 24, 13, 0)  # 13:00 UTC = 08:00 in New York
         aware = naive.replace(tzinfo=timezone.utc)
         calendar = Calendar()
         session = calendar.session(naive, template)

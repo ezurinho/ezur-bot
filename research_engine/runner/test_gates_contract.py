@@ -107,8 +107,8 @@ class ContractTest(unittest.TestCase):
 
     def test_sin_fichero_falla_con_mensaje_util(self):
         with self.assertRaises(FileNotFoundError) as ctx:
-            gc.load("C:/no/existe/gates.json")
-        self.assertIn("contrato de umbrales", str(ctx.exception))
+            gc.load("C:/no/such/gates.json")
+        self.assertIn("threshold contract", str(ctx.exception))
 
 
 if __name__ == "__main__":

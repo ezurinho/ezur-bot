@@ -72,10 +72,10 @@ describe("console newest event", () => {
   });
 
   it("ignores an unreadable stamp and says nothing with no readable one", () => {
-    expect(newestEventAge([{ ts: "basura" }, { ts: "2026-12-13T10:03:00Z" }], now)).toBe(
+    expect(newestEventAge([{ ts: "garbage" }, { ts: "2026-12-13T10:03:00Z" }], now)).toBe(
       "2 min ago",
     );
-    expect(newestEventAge([{ ts: "basura" }], now)).toBeNull();
+    expect(newestEventAge([{ ts: "garbage" }], now)).toBeNull();
     expect(newestEventAge([], now)).toBeNull();
   });
 

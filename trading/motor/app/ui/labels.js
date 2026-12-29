@@ -46,15 +46,16 @@ function gateFormat(key, g) {
   const isYears = key === "minbtl";
   const fmt = (v) => (isPct ? `${v < 0 ? "−" : ""}${fpct(Math.abs(v))}` : isInt ? fint(v) : isYears ? `${fnum(v, 1)} years` : fnum(v, 2));
   if (typeof g.value !== "number") {
-    const THRESH = { required: "oblig.", "±20%": "±20%" };
+    const THRESH = { required: "req.", "±20%": "±20%" };
     const VAL = {
       included: "Included", excluded: "Absent", pending: "Pending",
       "n/a (intraday)": "not applicable",
+      "flat": "flat", "isolated peak": "isolated peak",
       "plano": "flat", "pico aislado": "isolated peak",
     };
     const known = VAL[String(g.value)];
     const val = known || esc(g.value);
-    const lim = THRESH[String(g.threshold)] || (known ? "oblig." : esc(g.threshold));
+    const lim = THRESH[String(g.threshold)] || (known ? "req." : esc(g.threshold));
     return { val, lim };
   }
   const op = g.op === ">=" ? "≥" : g.op === ">" ? ">" : g.op === "≤" ? "≤" : (OP_DEFAULT[key] || "=");

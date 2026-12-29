@@ -728,7 +728,7 @@ class ZScoreFadeStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="levels",
-                label="Niveles",
+                label="Levels",
                 status="done",
                 ts=last.t,
                 detail=f"MA={ma:.2f} SD={sd:.2f} z={z_score:.2f}",
@@ -976,7 +976,7 @@ class ORBSessionStrategy(BaseStrategy):
         output.signal = Signal(
             key=f"{md.session.id}:{side}:{_stamp(last.t)}",
             side=side,
-            reason=f"ORB breakout rango {range_n}",
+            reason=f"ORB breakout range {range_n}",
             ts=last.t,
             stop_price=round(stop_price, 4),
             target_price=round(target_price, 4),

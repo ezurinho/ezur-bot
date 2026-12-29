@@ -267,11 +267,11 @@ def random_entry_benchmark(
                 entry_idx = start + 1
                 stamp = timestamps[entry_idx]
                 if start < last_exit_idx:
-                    invalid_reason = "solape"
+                    invalid_reason = "overlap"
                     valid = False
                     break
                 if not _session_minutes(stamp, trade_window_start, trade_window_end, timezone_name):
-                    invalid_reason = "ventana"
+                    invalid_reason = "window"
                     valid = False
                     break
                 if (
@@ -280,7 +280,7 @@ def random_entry_benchmark(
                 ):
                     # 0 turns off quota: random bank cannot stay in
                     # zero operations when the profile has no cap.
-                    invalid_reason = "cupo diario"
+                    invalid_reason = "daily quota"
                     valid = False
                     break
                 if last_exit_ts is not None:
@@ -294,7 +294,7 @@ def random_entry_benchmark(
                 target_distance = template["target_distance"]
                 units = int(template["units"])
                 if units > max_units_per_trade:
-                    invalid_reason = "unidades"
+                    invalid_reason = "units"
                     valid = False
                     break
                 if stop_tick and not (stop_floor <= stop_distance <= stop_ceiling):

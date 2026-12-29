@@ -289,7 +289,7 @@ def cost_metrics(
             total_risk / n / budget if budget and budget > 0 else None
         ),
         # The size touched `max_units_per_trade`. The daily limit is not measured here:
-        # se ve en `diagnostics.rejections["max_trades_reached"]`.
+        # it shows in `diagnostics.rejections["max_trades_reached"]`.
         "trades_at_cap": at_cap,
         "trades_at_units_cap": at_cap,
         "cap_rate": at_cap / n,
@@ -428,7 +428,7 @@ def evaluate(
                         str(item["reason"] or (reasons[0] if reasons else "invalid holdout")),
                     )
                 )
-        except Exception as error:  # ledger roto o bloque ilegible: fail closed
+        except Exception as error:  # broken ledger or unreadable block: fail closed
             reason = f"could not verify the holdout: {error}"
             for name in (
                 "holdout_consumed",
@@ -534,7 +534,7 @@ def evaluate(
         stress_reason,
     )
     stress_check["source"] = stress_source
-    stress_check["scope"] = stress_source or "ninguno"
+    stress_check["scope"] = stress_source or "none"
     stress_check["multiplier"] = (stress or {}).get("multiplier")
     checks.append(stress_check)
 

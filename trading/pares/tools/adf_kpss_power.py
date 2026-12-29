@@ -45,10 +45,10 @@ def main() -> None:
 
     rng = np.random.default_rng(args.seed)
     print(
-        f"ADF/KPSS-only · AR(1) exacto · n={args.days} · {args.reps} reps · "
+        f"ADF/KPSS-only · AR(1) exact · n={args.days} · {args.reps} reps · "
         f"seed {args.seed}"
     )
-    print("| half-life | phi | pase conjunto |")
+    print("| half-life | phi | joint pass |")
     print("|---:|---:|---:|")
     for raw in args.half_lives.split(","):
         half_life = float(raw)

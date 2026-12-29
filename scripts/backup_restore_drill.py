@@ -125,7 +125,7 @@ def run_drill(root: str | Path) -> dict[str, Any]:
         pass
 
     mismatches = [
-        f"{field}: vivo={expected[field]!r} restaurado={observed[field]!r}"
+        f"{field}: live={expected[field]!r} restored={observed[field]!r}"
         for field in ("trades", "events", "equity", "marks", "latest", "kv")
         if expected[field] != observed[field]
     ]
@@ -166,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print(json.dumps(summary, ensure_ascii=False, sort_keys=True))
     if not summary["ok"]:
-        print("The backrest was not restored the same as the live base.", file=sys.stderr)
+        print("The backup was not restored the same as the live database.", file=sys.stderr)
         return 1
     return 0
 

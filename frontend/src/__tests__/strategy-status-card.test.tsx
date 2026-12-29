@@ -25,7 +25,7 @@ describe("StrategyStatusCard", () => {
           },
           {
             key: "trigger",
-            label: "Disparo",
+            label: "Trigger",
             status: "pending",
             ts: "2026-11-28T15:00:00Z",
             detail: "without crossing",

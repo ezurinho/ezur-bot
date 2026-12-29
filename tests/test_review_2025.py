@@ -55,7 +55,7 @@ def _write_fixture(tmp_path: Path) -> None:
                     {"ts": "2025-01-01T00:00:00+00:00", "equity": 10_000.0},
                     {"ts": "2025-01-04T12:00:00+00:00", "equity": 11_000.0},
                 ],
-                "note": "solo cerradas",
+                "note": "closed only",
             }
         ),
         encoding="utf-8",
@@ -113,7 +113,7 @@ def test_compare_perfil_coste_y_btc(tmp_path: Path) -> None:
         {"ts": "2025-01-01T00:00:00+00:00", "equity": 10_000.0},
         {"ts": "2025-01-04T12:00:00+00:00", "equity": 11_000.0},
     ]
-    assert review["equity"]["note"] == "solo cerradas"
+    assert review["equity"]["note"] == "closed only"
 
 
 def test_sin_curva_guardada_no_se_inventan_puntos(tmp_path: Path) -> None:

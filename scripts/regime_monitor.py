@@ -77,7 +77,7 @@ def main() -> int:
 
     target = Path(args.json) if args.json else Path(args.panel_dir) / "regime_monitor.json"
     target.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    print(f"escrito {target}")
+    print(f"wrote {target}")
     return 0
 
 

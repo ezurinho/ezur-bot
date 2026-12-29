@@ -64,7 +64,7 @@ def fetch_tardis(cache: Path, exchange: str, symbol: str) -> tuple[Path, str]:
         exchange=exchange, year=DATE[:4], month=DATE[5:7], day=DATE[8:], symbol=symbol
     )
     if not path.exists() or path.stat().st_size == 0:
-        print(f"descargando {url}")
+        print(f"downloading {url}")
         with urllib.request.urlopen(url, timeout=90) as response:
             path.write_bytes(response.read())
     return path, url
@@ -283,7 +283,7 @@ def main() -> int:
             "source_collector": str(args.liquidations),
             "source_tardis": "first day of the month free, without API key",
             "trigger": "1m >= 5M, 5m >= 10M, >=5 prints, 30m separation",
-            "okx_multipliers": "BTC 0.01, ETH 0.1 (contratos a base)",
+            "okx_multipliers": "BTC 0.01, ETH 0.1 (contracts in base asset)",
             "no_purchase": True,
             "no_l2": True,
             "no_pnl": True,
@@ -304,14 +304,14 @@ def main() -> int:
             f"{row['collector_usd']/1e6:9.2f}M {row['tardis_rows']:8d} "
             f"{row['tardis_usd']/1e6:9.2f}M {row['tardis_over_collector']:6.2f}"
         )
-    print(f"\neventos collector={len(all_events['collector'])} "
+    print(f"\nevents collector={len(all_events['collector'])} "
           f"tardis={len(all_events['tardis'])}")
     for event in all_events["collector"]:
         print("  C", event)
     for event in all_events["tardis"]:
         print("  T", event)
     print("\nbinance match:", json.dumps(binance_match, indent=2))
-    print(f"\nescrito {out}")
+    print(f"\nwrote {out}")
     return 0
 
 

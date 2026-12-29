@@ -172,7 +172,7 @@ def probabilistic_sharpe(returns: np.ndarray, sr0_daily: float = 0.0) -> dict:
     kurt = float(s.kurt()) + 3.0
     psr = _psr_from(sr, n, skew, kurt, sr0_daily)
     if psr is None:
-        return {"psr": None, "reason": "denominador no positivo (momentos degenerados)"}
+        return {"psr": None, "reason": "non-positive denominator (degenerate moments)"}
     return {
         "psr": round(float(psr), 4),
         "sharpe_daily": round(sr, 4),
@@ -258,8 +258,8 @@ def cpcv(daily: pd.DataFrame, blocks: int = 10, test_blocks: int = 2,
         "median_oos_sr_daily": round(float(np.median(srs)), 5),
         "share_negative_oos": round(float((srs < 0).mean()), 4),
         "most_selected": pd.Series(chosen).value_counts().head(5).to_dict(),
-        "method": (f"CPCV (Lopez de Prado 2018), {blocks} blocks, {test_blocks} de test, "
-                   f"purga {purge}"),
+        "method": (f"CPCV (Lopez de Prado 2018), {blocks} blocks, {test_blocks} test blocks, "
+                   f"purge {purge}"),
     }
 
 
@@ -292,7 +292,7 @@ def deflated_sharpe(best_returns: np.ndarray, all_sr_daily: np.ndarray) -> dict:
     kurt = float(s.kurt()) + 3.0  # pandas returns excess kurtosis
     psr = _psr_from(sr, n, skew, kurt, sr0)
     if psr is None:
-        return {"dsr": None, "reason": "denominador no positivo (momentos degenerados)"}
+        return {"dsr": None, "reason": "non-positive denominator (degenerate moments)"}
     dsr = psr
     return {
         "dsr": round(float(dsr), 4),
@@ -310,7 +310,7 @@ def deflated_sharpe(best_returns: np.ndarray, all_sr_daily: np.ndarray) -> dict:
 def min_backtest_length(n_trials: int, sr_annual: float) -> dict:
     """Minimum Backtest Length in years (Bailey et al. 2014)."""
     if not sr_annual or sr_annual <= 0:
-        return {"minbtl_years": None, "reason": "Sharpe no positivo"}
+        return {"minbtl_years": None, "reason": "non-positive Sharpe"}
     years = 2.0 * math.log(max(n_trials, 2)) / (sr_annual ** 2)
     return {"minbtl_years": round(years, 2), "n_trials": int(n_trials),
             "sr_annual": round(sr_annual, 4)}

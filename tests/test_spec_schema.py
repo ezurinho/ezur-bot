@@ -66,7 +66,7 @@ def _broken(**changes) -> dict:
     return document
 
 
-# --- esquema JSON -----------------------------------------------------------
+# --- JSON schema ------------------------------------------------------------
 
 
 def test_el_esquema_publicado_es_json():
@@ -83,16 +83,16 @@ def test_una_spec_completa_no_tiene_errores():
 @pytest.mark.parametrize(
     "changes,needle",
     [
-        ({"family": "magia"}, "not in"),
+        ({"family": "magic"}, "not in"),
         ({"id": "TREND-15M"}, "does not match"),
         ({"name": "ab"}, "shorter than"),
         ({"change": "x" * 401}, "longer than"),
-        ({"entry": "ruptura"}, "expected object"),
+        ({"entry": "breakout"}, "expected object"),
         ({"exit": {"stop": "atr", "target": "tp", "time_stop_bars": 0}}, "< minimum"),
         ({"params": {"atr_k": 0.0, "tp_r": 2.0}}, "<= exclusiveMinimum"),
         ({"data_requirements": {"datasets": [], "min_coverage": "2020-01-01/2021-01-01", "integrity": {"gaps": 0, "duplicates": 0}}}, "fewer than"),
         ({"data_requirements": {"datasets": ["klines_5m", "klines_5m"], "min_coverage": "2020-01-01/2021-01-01", "integrity": {"gaps": 0, "duplicates": 0}}}, "not unique"),
-        ({"hypothesis": HYPOTHESIS, "sobra": 1}, "unexpected property"),
+        ({"hypothesis": HYPOTHESIS, "extra": 1}, "unexpected property"),
     ],
 )
 def test_el_validador_nombra_el_campo_que_falla(changes, needle):
@@ -188,7 +188,7 @@ def test_las_reglas_cruzan_sus_parametros(params, rule, needle):
             spec.validate_params_for_rule()
 
 
-# --- ficheros ---------------------------------------------------------------
+# --- files ------------------------------------------------------------------
 
 
 def test_load_spec_valida_esquema_y_reglas(tmp_path):
@@ -203,19 +203,19 @@ def test_load_spec_valida_esquema_y_reglas(tmp_path):
 
 def test_load_spec_explica_los_errores_del_esquema(tmp_path):
     path = tmp_path / "spec.json"
-    path.write_text(json.dumps(_broken(family="magia")), encoding="utf-8")
+    path.write_text(json.dumps(_broken(family="magic")), encoding="utf-8")
 
     with pytest.raises(ValueError, match="JSON Schema"):
         load_spec(path)
 
 
 def test_spec_path_display_prefiere_la_ruta_relativa(tmp_path):
-    inside = tmp_path / "specs" / "uno.json"
+    inside = tmp_path / "specs" / "one.json"
     inside.parent.mkdir()
     inside.write_text("{}", encoding="utf-8")
-    outside = Path(tmp_path.parent / "fuera.json")
+    outside = Path(tmp_path.parent / "outside.json")
 
-    assert Path(spec_path_display(inside, tmp_path)).as_posix() == "specs/uno.json"
+    assert Path(spec_path_display(inside, tmp_path)).as_posix() == "specs/one.json"
     assert spec_path_display(outside, tmp_path) == str(outside.resolve())
 
 

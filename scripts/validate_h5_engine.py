@@ -237,7 +237,7 @@ def check_control(result: dict) -> tuple[bool, list[str]]:
     for field, (expected, tolerance) in CONTROL_H5.items():
         value = result.get(field)
         if value is None or abs(float(value) - expected) > tolerance:
-            wrong.append(f"{field}: {value} (esperado {expected})")
+            wrong.append(f"{field}: {value} (expected {expected})")
     return not wrong, wrong
 
 
@@ -246,7 +246,7 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     funding, prices = load_h5()
-    print(f"H5: {prices.shape[1]}symbols,{len(prices)}days"
+    print(f"H5: {prices.shape[1]} symbols, {len(prices)} days "
           f"({prices.index.min().date()}/{prices.index.max().date()})")
 
     published = {"episodios": 400, "operaciones": 800, "pf": 1.1114, "esperanza_R": 0.0301,
@@ -272,7 +272,7 @@ def main() -> int:
         print(json.dumps(results[label], ensure_ascii=False))
 
     control_ok, mismatches = check_control(results["A · H5 conventions (persistent, ffill, strict 90)"])
-    print(f"\nCONTROL H5 a 6 pb: {'PASA' if control_ok else 'FALLA'}"
+    print(f"\nH5 CONTROL at 6 bps: {'PASS' if control_ok else 'FAIL'}"
           + ("" if control_ok else " · " + "; ".join(mismatches)))
 
     # The cost is a parameter: at 10 bp the price and the funding do not move, the
@@ -284,9 +284,9 @@ def main() -> int:
                and abs(cost10["price"] - 6672.63) < 0.01
                and abs(cost10["funding"] - 856.80) < 0.01
                and abs(cost10["costes"] - 2500.0) < 0.01)
-    print(f"CONTROL H5 a 10 pb: {'PASA' if cost_ok else 'FALLA'} · "
-          f"costes {cost10['costes']} (esperado 2.500) · "
-          f"neto patas {cost10['neto']} (esperado 5.029,43)")
+    print(f"H5 CONTROL at 10 bps: {'PASS' if cost_ok else 'FAIL'} · "
+          f"costs {cost10['costes']} (expected 2.500) · "
+          f"legs net {cost10['neto']} (expected 5.029,43)")
 
     # The H11 coverage filter must be wired without disturbing the
     # majors, which have funding every day: same control with the filter.
@@ -294,8 +294,8 @@ def main() -> int:
                       min_week_coverage=0.8)
     coverage_ok = (coverage["episodios"] == 400 and coverage["operaciones"] == 800
                    and abs(coverage["neto"] - 6029.43) < 0.01)
-    print(f"CONTROL H5 con cobertura 80 %: {'PASA' if coverage_ok else 'FALLA'} · "
-          f"episodios {coverage['episodios']} (esperado 400)")
+    print(f"H5 CONTROL with 80 % coverage: {'PASS' if coverage_ok else 'FAIL'} · "
+          f"episodes {coverage['episodios']} (expected 400)")
 
     # The engine validated, on the H10 panel.
     rate, close, quote, _ = load_h10()
@@ -306,13 +306,13 @@ def main() -> int:
         min_adv = 0.0 if "sin filtro" in label else 5_000_000.0
         h10[label] = replay(rate, close, persistent=True, ffill=False, strict=False,
                             per_side=per_side, adv=adv, min_adv=min_adv)
-        print(f"\nH10 · {label} (motor persistente)")
+        print(f"\nH10 · {label} (persistent engine)")
         print(json.dumps(h10[label], ensure_ascii=False))
 
     target = ROOT / "data" / "h10" / "validation_h5.json"
     target.write_text(json.dumps({"majors": results, "h10_persistente": h10}, indent=2,
                                  ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"\nescrito {target}")
+    print(f"\nwrote {target}")
     return 0 if (control_ok and cost_ok and coverage_ok) else 1
 
 

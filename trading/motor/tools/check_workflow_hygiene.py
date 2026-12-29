@@ -56,7 +56,7 @@ def pushes(lines: list[str]) -> bool:
 
 
 def lint_step(lines: list[str]) -> tuple[bool, list[str]]:
-    """La linea de actionlint y el bloque de su step (`with:` incluido)."""
+    """The actionlint line and its step block (including `with:`)."""
     for index, line in enumerate(lines):
         if is_comment(line) or not ACTIONLINT.search(line):
             continue

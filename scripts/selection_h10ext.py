@@ -79,7 +79,7 @@ def run_window(start: pd.Timestamp, end: pd.Timestamp) -> dict:
     skew = float(pd.Series(r).skew())
     kurt = float(pd.Series(r).kurt()) + 3.0
 
-    # Umbral de 54 ensayos bajo nulos independientes: Var(SR) ≈ 1/T.
+    # Threshold for 54 trials under independent nulls: Var(SR) ≈ 1/T.
     sr0_54 = (math.sqrt(1.0 / n)
               * ((1 - GAMMA) * norm_ppf(1 - 1 / TRIALS_LAB)
                  + GAMMA * norm_ppf(1 - 1 / (TRIALS_LAB * math.e))))
@@ -112,7 +112,7 @@ def run_window(start: pd.Timestamp, end: pd.Timestamp) -> dict:
             "sharpe_diario": round(float(srs.max()), 5),
             "sr0_diario": round(float(sr0_54), 5),
             "observaciones": int(n),
-            "supuesto": "Var(SR)=1/T, 54 independent trials; is not the"
+            "supuesto": "Var(SR)=1/T, 54 independent trials; not the "
                         "empirical spread of the ledger, which is not saved",
         },
     }
@@ -123,10 +123,10 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     payload = {
         "panel": PANEL,
-        "motor": "scripts/validate_h5_engine.py · replay (validado contra funding_xs)",
+        "motor": "scripts/validate_h5_engine.py · replay (validated against funding_xs)",
         "ventanas": {},
-        "nota": "Selection diagnosis on families already archived. Does not add"
-                "ensayos ni mide el holdout.",
+        "nota": "Selection diagnosis on families already archived. Does not add "
+                "trials or measure the holdout.",
     }
     for label, (start, end) in WINDOWS.items():
         print(f"\n{label} ({start.date()}/{end.date()})", flush=True)
@@ -135,10 +135,10 @@ def main() -> int:
     target = ROOT / "data" / PANEL / "selection.json"
     target.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
                       encoding="utf-8")
-    print(f"\nescrito {target}")
+    print(f"\nwrote {target}")
     for label, block in payload["ventanas"].items():
         print(f"{label}: PBO {block['pbo'].get('pbo')} · "
-              f"CPCV bajo mediana {block['cpcv'].get('share_below_median')} · "
+              f"CPCV below median {block['cpcv'].get('share_below_median')} · "
               f"DSR(3) {block['dsr_espacio'].get('dsr')} · "
               f"DSR(54) {block['dsr_54_nulo']['dsr']}")
     return 0
