@@ -1,0 +1,10 @@
+{
+  "bytes": 43003,
+  "fetched_utc": "2026-12-28T19:51:22+00:00",
+  "first_date": "2016-12-28",
+  "last_date": "2026-12-28",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-soxx.v1",
+  "sha256": "ac6d30260ed6036f34069944f92fa216898aeb7cd49eaa027f2abb8215e5aded",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/SOXX"
+}

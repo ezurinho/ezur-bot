@@ -18632,3 +18632,120 @@ details > summary {
 .rolling-table td.down {
   color: var(--bad);
 }
+
+/* Round 0.24.0: research history drill-down */
+.research-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 2px;
+}
+.research-filter {
+  flex: 1 1 200px;
+  min-width: 160px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+}
+.research-filter:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.research-toolbar .btn {
+  padding: 4px 10px;
+  font-size: 0.78rem;
+}
+.research-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.research-toggle:hover {
+  color: var(--accent);
+}
+.research-caret {
+  display: inline-block;
+  width: 0.8em;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.research-round.open th[scope="row"] {
+  color: var(--accent);
+}
+.research-detail-row td {
+  padding: 8px 10px 12px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  white-space: normal;
+}
+.research-detail-line {
+  margin: 0 0 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.research-detail-reason {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+}
+.research-detail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.research-detail-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  padding: 5px 8px;
+  border-left: 2px solid var(--line);
+  border-radius: 4px;
+  font-size: 0.78rem;
+}
+.research-detail-item.pass {
+  border-left-color: var(--good);
+}
+.research-detail-item.fail {
+  border-left-color: var(--bad);
+}
+.research-detail-name {
+  color: var(--text);
+}
+.research-source {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.research-pass {
+  color: var(--good);
+  font-weight: 700;
+}
+.research-fail {
+  color: var(--bad);
+  font-weight: 700;
+}
+.research-detail-why {
+  flex-basis: 100%;
+}

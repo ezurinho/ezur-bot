@@ -226,6 +226,14 @@ def _moon_bucket(value: Any) -> str:
     return "quarter"
 
 
+def _opex_bucket(value: Any) -> str:
+    if value is True:
+        return "opex"
+    if value is False:
+        return "normal"
+    return "unknown"
+
+
 def _sign_bucket(value: Any) -> str:
     number = _finite(value)
     if number is None:
@@ -626,6 +634,18 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
     ("xlb_bucket", "XLB/SPX vs SMA50", lambda f: _text(f.get("xlb_trend"))),
     ("ibit_bucket", "IBIT vs SMA50", lambda f: _text(f.get("ibit_trend"))),
     ("vnq_bucket", "VNQ/SPX vs SMA50", lambda f: _text(f.get("vnq_trend"))),
+    ("frama_bucket", "FRAMA slope", lambda f: _sign_bucket(f.get("frama_slope"))),
+    ("ppo_bucket", "PPO histogram", lambda f: _sign_bucket(f.get("ppo_hist"))),
+    ("smi_bucket", "SMI", lambda f: _bucket(f.get("smi"), (-40.0, 40.0), ("below", "mid", "above"))),
+    ("pfe_bucket", "PFE", lambda f: _sign_bucket(f.get("pfe"))),
+    ("renko_bucket", "Renko brick", lambda f: _text(f.get("renko_state"))),
+    ("cfo_bucket", "Chande forecast oscillator", lambda f: _sign_bucket(f.get("cfo"))),
+    ("opex_bucket", "Options expiration week", lambda f: _opex_bucket(f.get("opex_week"))),
+    ("soxx_bucket", "SOXX/SPX vs SMA50", lambda f: _text(f.get("soxx_trend"))),
+    ("itb_bucket", "ITB/SPX vs SMA50", lambda f: _text(f.get("itb_trend"))),
+    ("xrt_bucket", "XRT/SPX vs SMA50", lambda f: _text(f.get("xrt_trend"))),
+    ("ewz_bucket", "EWZ/SPX vs SMA50", lambda f: _text(f.get("ewz_trend"))),
+    ("mara_bucket", "MARA vs SMA50", lambda f: _text(f.get("mara_trend"))),
 )
 
 SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (

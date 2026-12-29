@@ -1,0 +1,10 @@
+{
+  "bytes": 42747,
+  "fetched_utc": "2026-12-28T19:51:23+00:00",
+  "first_date": "2016-12-28",
+  "last_date": "2026-12-28",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-xrt.v1",
+  "sha256": "8541ffa844319a2a31adaa741f2050fd363e528a85169ed5205e6a0af360a616",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/XRT"
+}

@@ -1,0 +1,10 @@
+{
+  "bytes": 41515,
+  "fetched_utc": "2026-12-28T19:51:23+00:00",
+  "first_date": "2016-12-28",
+  "last_date": "2026-12-28",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-mara.v1",
+  "sha256": "1c1a8b4460c2ba2f33da487fd8e20168d044338c07c261f3264673615326a5c0",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/MARA"
+}
