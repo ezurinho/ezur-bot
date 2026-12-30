@@ -46,12 +46,14 @@ export function repoAgentKindLines(info?: RepoAgentInfo | null): string[] {
       rate: Math.round(num(row.rate) * 100),
       confidence: typeof row.confidence === "number" ? Math.round(row.confidence * 100) : null,
       streak: num(row.streak),
+      winStreak: num(row.win_streak),
     }))
     .sort((a, b) => b.tries - a.tries || a.kind.localeCompare(b.kind));
   return rows.map((row) => {
     let line = `${row.kind}: ${row.wins}/${row.tries} wins, rate ${row.rate}%`;
     if (row.confidence !== null) line += `, confidence ${row.confidence}%`;
     if (row.streak > 0) line += `, streak ${row.streak}`;
+    if (row.winStreak > 0) line += `, win streak ${row.winStreak}`;
     return line;
   });
 }
@@ -65,6 +67,8 @@ export function repoAgentContextLines(info?: RepoAgentInfo | null): string[] {
       if (typeof entry.confidence === "number") line += `, confidence ${Math.round(entry.confidence * 100)}%`;
       const streak = num(entry.streak);
       if (streak > 0) line += `, streak ${streak}`;
+      const winStreak = num(entry.win_streak);
+      if (winStreak > 0) line += `, win streak ${winStreak}`;
       lines.push(line);
     }
   }

@@ -2,20 +2,22 @@
   "version": 1,
   "stats": {
     "refresh_manifests": {
-      "wins": 3,
+      "wins": 4,
       "losses": 0,
-      "tries": 3,
-      "last": "2026-12-30T03:56:07Z",
+      "tries": 4,
+      "last": "2026-12-30T08:09:48Z",
       "streak": 0,
       "contexts": {
         "data": {
-          "wins": 2,
+          "wins": 3,
           "losses": 0,
-          "tries": 2,
+          "tries": 3,
           "streak": 0,
-          "last": "2026-12-30T03:56:07Z"
+          "last": "2026-12-30T08:09:48Z",
+          "win_streak": 1
         }
-      }
+      },
+      "win_streak": 1
     },
     "fix_gitignore": {
       "wins": 1,
@@ -46,6 +48,24 @@
           "tries": 1,
           "streak": 0,
           "last": "2026-12-30T03:56:40Z"
+        }
+      }
+    },
+    "repair_memory": {
+      "wins": 1,
+      "losses": 0,
+      "tries": 1,
+      "streak": 0,
+      "win_streak": 1,
+      "last": "2026-12-30T08:09:51Z",
+      "contexts": {
+        ".agent/memory.json": {
+          "wins": 1,
+          "losses": 0,
+          "tries": 1,
+          "streak": 0,
+          "win_streak": 1,
+          "last": "2026-12-30T08:09:51Z"
         }
       }
     }
@@ -96,6 +116,25 @@
       "score": 0.15625,
       "ok": true,
       "detail": "docs index already current",
+      "explore": true
+    },
+    {
+      "ts": "2026-12-30T08:09:48Z",
+      "kind": "refresh_manifests",
+      "context": "data",
+      "title": "Verify data manifests",
+      "score": 0.3029782608695652,
+      "ok": true,
+      "detail": "133 data manifests and 11 dataset entries match"
+    },
+    {
+      "ts": "2026-12-30T08:09:51Z",
+      "kind": "repair_memory",
+      "context": ".agent/memory.json",
+      "title": "Verify agent memory",
+      "score": 0.125,
+      "ok": true,
+      "detail": "agent memory already valid",
       "explore": true
     }
   ]

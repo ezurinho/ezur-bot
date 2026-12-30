@@ -147,6 +147,7 @@ def _observation(*failing: str) -> dict:
         "version_consistency",
         "docs_index",
         "docs_placeholders",
+        "docs_links",
         "readme_truth",
         "english",
         "workflow_hygiene",
@@ -352,6 +353,7 @@ def test_real_cycle_on_the_repo_checks_writes_memory(repo: Path) -> None:
         "version_consistency",
         "docs_index",
         "docs_placeholders",
+        "docs_links",
         "readme_truth",
         "english",
         "workflow_hygiene",
@@ -418,6 +420,7 @@ def test_observe_runs_the_real_repo_checks() -> None:
         "version_consistency",
         "docs_index",
         "docs_placeholders",
+        "docs_links",
         "readme_truth",
         "english",
         "workflow_hygiene",
@@ -426,12 +429,12 @@ def test_observe_runs_the_real_repo_checks() -> None:
         "memory_health",
     }
     assert all(check["ok"] for check in checks.values()), checks
-    assert observation["summary"] == {
-        "checks_ok": len(observation["checks"]),
-        "checks_total": len(observation["checks"]),
-        "failed": [],
-    }
-    assert observation["summary"]["checks_total"] == 9
+    assert observation["summary"]["checks_ok"] == len(observation["checks"])
+    assert observation["summary"]["checks_total"] == 10
+    assert observation["summary"]["failed"] == []
+    assert observation["summary"]["slowest_check"] in checks
+    assert observation["summary"]["slowest_ms"] >= 0
+    assert all(isinstance(check.get("ms"), int) and check["ms"] >= 0 for check in observation["checks"])
     assert set(observation["tests"]) == {"total", "passed", "failed", "skipped", "command"}
     assert observation["deps"]["missing"] == 0
     assert observation["deps"]["pinned"] >= 30
@@ -667,7 +670,8 @@ def test_cli_plain_output_shows_the_report_line(repo: Path) -> None:
     done = _cli("run", "--root", str(repo))
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[0] == "agent: Verify data manifests · hit rate 100% (1/1) · 0 blocked"
-    assert "checks: 9/9 ok" in done.stdout
+    assert "checks: 10/10 ok" in done.stdout
+    assert "slowest:" in done.stdout
     plain = _cli("status", "--root", str(repo))
     assert plain.returncode == 0
     assert plain.stdout.splitlines()[0].startswith("agent: Verify data manifests")
@@ -1265,8 +1269,164 @@ def test_observe_runs_ci_and_deps_inside_the_pool(repo: Path, monkeypatch) -> No
     monkeypatch.setattr(ra, "_deps_signal", fake_deps)
     observation = ra.observe(repo, {"ci": False})
     assert sorted(calls) == ["ci", "deps"]
-    assert observation["summary"]["checks_total"] == 9
-    assert observation["summary"]["checks_ok"] == 9
+    assert observation["summary"]["checks_total"] == 10
+    assert observation["summary"]["checks_ok"] == 10
     assert observation["summary"]["failed"] == []
     assert observation["ci"]["state"] == "unknown"
     assert observation["deps"]["manifest"].startswith("requirements.txt")
+
+
+# --------------------------------------------------------------------------- #
+# round 0.28.0: win streak momentum, decaying probes, docs links and workflow fix
+# --------------------------------------------------------------------------- #
+
+
+def test_win_streak_momentum_and_status(tmp_path: Path) -> None:
+    cand = _candidate("fix_docs_index", "docs/README.md")
+    memory = ra._fresh_memory()
+    assert ra.momentum_bonus("fix_docs_index", "docs/README.md", memory) == 0.0
+    ra.learn(cand, {"ok": True, "changed": [], "detail": "1"}, root=tmp_path, memory=memory)
+    assert memory["stats"]["fix_docs_index"]["win_streak"] == 1
+    assert ra.momentum_bonus("fix_docs_index", "docs/README.md", memory) == 0.0
+    ra.learn(cand, {"ok": True, "changed": [], "detail": "2"}, root=tmp_path, memory=memory)
+    assert memory["stats"]["fix_docs_index"]["win_streak"] == 2
+    assert memory["stats"]["fix_docs_index"]["contexts"]["docs/README.md"]["win_streak"] == 2
+    assert ra.momentum_bonus("fix_docs_index", "docs/README.md", memory) == pytest.approx(0.02)
+    ra.learn(cand, {"ok": True, "changed": [], "detail": "3"}, root=tmp_path, memory=memory)
+    assert ra.momentum_bonus("fix_docs_index", "docs/README.md", memory) == pytest.approx(0.04)
+    blend = (
+        ra.CONTEXT_RATE_WEIGHT * ra.context_rate("fix_docs_index", "docs/README.md", memory)
+        + ra.KIND_RECENCY_WEIGHT * ra.recency_rate("fix_docs_index", memory)
+        + ra.SCOPE_RECENCY_WEIGHT * ra.recency_rate("fix_docs_index", memory, context="docs/README.md")
+    )
+    assert ra.effective_rate("fix_docs_index", "docs/README.md", memory) == pytest.approx(
+        min(1.0, blend + 0.04)
+    )
+    summary = ra.status(tmp_path)
+    assert summary["per_kind"]["fix_docs_index"]["win_streak"] == 3
+    assert summary["per_kind"]["fix_docs_index"]["contexts"]["docs/README.md"]["win_streak"] == 3
+    normalized = ra._normalize_memory(
+        {"stats": {"fix_docs_index": {"wins": 2, "losses": 0, "win_streak": 2}}}
+    )
+    assert normalized["stats"]["fix_docs_index"]["win_streak"] == 2
+    ra.learn(cand, {"ok": False, "changed": [], "detail": "bad"}, root=tmp_path, memory=memory)
+    assert memory["stats"]["fix_docs_index"]["win_streak"] == 0
+    assert memory["stats"]["fix_docs_index"]["contexts"]["docs/README.md"]["win_streak"] == 0
+    assert ra.momentum_bonus("fix_docs_index", "docs/README.md", memory) == 0.0
+
+
+def test_probe_factor_decays_with_failures() -> None:
+    assert ra.probe_factor(2) == pytest.approx(ra.PROBE_FACTOR)
+    assert ra.probe_factor(3) == pytest.approx(0.6 * 0.7)
+    assert ra.probe_factor(4) == pytest.approx(0.6 * 0.7 * 0.7)
+    assert ra.probe_factor(20) == pytest.approx(ra.PROBE_FLOOR)
+    memory = _blocked_memory("fix_version_consistency", "version-files", "2026-12-29T19:00:00Z")
+    memory["blocked"][0]["failures"] = 4
+    candidates = ra.decide(_observation("version_consistency"), memory=memory)
+    top = candidates[0]
+    later = ra._select_candidate(candidates, memory, now=ra._parse_iso("2026-12-29T19:31:00Z"))
+    probe = next(item for item in later if item["kind"] == "fix_version_consistency")
+    assert probe["probe"] is True
+    assert probe["probe_factor"] == pytest.approx(0.6 * 0.7 * 0.7)
+    assert probe["score"] == pytest.approx(top["score"] * 0.6 * 0.7 * 0.7)
+
+
+def test_fix_docs_links_repairs_moved_doc_and_refuses_unknown(repo: Path) -> None:
+    (repo / "docs" / "A.md").rename(repo / "docs" / "research" / "A.md")
+    _git(repo, "add", "-A")
+    check = ra._check_docs_links(repo)
+    assert check["ok"] is False
+    assert "(moved?)" in check["detail"]
+    assert "docs/README.md -> A.md" in check["detail"]
+    chosen = ra.decide(_observation("docs_links"), memory=ra._fresh_memory())[0]
+    assert chosen["kind"] == "fix_docs_links"
+    assert chosen["title"] == "Fix docs links"
+
+    preview = ra.act(chosen, {"root": repo, "dryRun": True})
+    assert preview["ok"] is True
+    assert preview["changed"] == ["docs/README.md"]
+    assert "- [A.md](A.md) - Doc A" in (repo / "docs" / "README.md").read_text(encoding="utf-8")
+
+    result = ra.act(chosen, {"root": repo})
+    assert result["ok"] is True
+    assert result["changed"] == ["docs/README.md"]
+    fixed = (repo / "docs" / "README.md").read_text(encoding="utf-8")
+    assert "- [A.md](research/A.md) - Doc A" in fixed
+    assert ra._check_docs_links(repo)["ok"] is True
+    again = ra.act(chosen, {"root": repo})
+    assert again["ok"] is True
+    assert again["changed"] == []
+
+    (repo / "docs" / "B.md").write_text("# B\n\n[gone](missing.md)\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    refused = ra.act(chosen, {"root": repo})
+    assert refused["ok"] is False
+    assert "cannot fix" in refused["detail"]
+    assert "[gone](missing.md)" in (repo / "docs" / "B.md").read_text(encoding="utf-8")
+
+
+def test_fix_workflow_hygiene_adds_timeout_and_persist_credentials(repo: Path) -> None:
+    workflow = repo / ".github" / "workflows" / "bad.yml"
+    workflow.parent.mkdir(parents=True, exist_ok=True)
+    workflow.write_text(
+        "name: bad\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n"
+        "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n",
+        encoding="utf-8",
+    )
+    check = ra._check_command("workflow_hygiene", "tools/check_workflow_hygiene.py", repo)
+    assert check["ok"] is False
+    chosen = ra.decide(_observation("workflow_hygiene"), memory=ra._fresh_memory())[0]
+    assert chosen["kind"] == "fix_workflow_hygiene"
+    assert chosen["title"] == "Fix workflow hygiene"
+
+    preview = ra.act(chosen, {"root": repo, "dryRun": True})
+    assert preview["ok"] is True
+    assert preview["changed"] == [".github/workflows/bad.yml"]
+    assert "timeout-minutes" not in workflow.read_text(encoding="utf-8")
+
+    result = ra.act(chosen, {"root": repo})
+    assert result["ok"] is True
+    assert result["changed"] == [".github/workflows/bad.yml"]
+    fixed = workflow.read_text(encoding="utf-8").splitlines()
+    assert "    timeout-minutes: 30" in fixed
+    assert "        with:" in fixed
+    assert "          persist-credentials: false" in fixed
+    assert ra._check_command("workflow_hygiene", "tools/check_workflow_hygiene.py", repo)["ok"] is True
+    again = ra.act(chosen, {"root": repo})
+    assert again["ok"] is True
+    assert again["changed"] == []
+
+
+def test_fix_workflow_hygiene_refuses_missing_actionlint(repo: Path) -> None:
+    workflow = repo / ".github" / "workflows" / "gate.yml"
+    workflow.parent.mkdir(parents=True, exist_ok=True)
+    text = (
+        "name: gate\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n"
+        "    timeout-minutes: 20\n    steps:\n"
+        "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n"
+        "        with:\n          persist-credentials: false\n"
+        "      - run: python3 tools/check_action_pins.py\n"
+    )
+    workflow.write_text(text, encoding="utf-8")
+    assert ra._check_command("workflow_hygiene", "tools/check_workflow_hygiene.py", repo)["ok"] is False
+    result = ra.act({"kind": "fix_workflow_hygiene", "context": ".github/workflows"}, {"root": repo})
+    assert result["ok"] is False
+    assert "actionlint" in result["detail"]
+    assert workflow.read_text(encoding="utf-8") == text
+
+
+def test_fix_workflow_hygiene_keeps_token_when_workflow_pushes(repo: Path) -> None:
+    workflow = repo / ".github" / "workflows" / "push.yml"
+    workflow.parent.mkdir(parents=True, exist_ok=True)
+    workflow.write_text(
+        "name: push\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n"
+        "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n"
+        "      - run: git push origin main\n",
+        encoding="utf-8",
+    )
+    result = ra.act({"kind": "fix_workflow_hygiene", "context": ".github/workflows"}, {"root": repo})
+    assert result["ok"] is True
+    fixed = workflow.read_text(encoding="utf-8")
+    assert "    timeout-minutes: 30" in fixed.splitlines()
+    assert "persist-credentials" not in fixed
+    assert ra._check_command("workflow_hygiene", "tools/check_workflow_hygiene.py", repo)["ok"] is True

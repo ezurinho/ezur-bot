@@ -748,6 +748,7 @@ export interface RepoAgentContext {
   recency_rate?: number;
   confidence?: number;
   streak?: number;
+  win_streak?: number;
   last?: string | null;
 }
 
@@ -758,6 +759,7 @@ export interface RepoAgentKind {
   rate: number;
   recency_rate?: number;
   streak?: number;
+  win_streak?: number;
   confidence?: number;
   last?: string | null;
   contexts?: Record<string, RepoAgentContext>;

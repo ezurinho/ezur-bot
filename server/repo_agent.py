@@ -2,24 +2,28 @@
 
 Deterministic and local. No LLM, not a chatbot.
 
-- OBSERVE: version consistency, docs index, docs placeholders, README truth,
-  English copy, workflow hygiene, gitignore hygiene, data manifests, agent
-  memory health, the last saved test result, CI and deps. The check scripts,
-  CI and deps run together in a small thread pool, each data file is hashed
-  once and the observation carries a check summary.
+- OBSERVE: version consistency, docs index, docs placeholders, docs links,
+  README truth, English copy, workflow hygiene, gitignore hygiene, data
+  manifests, agent memory health, the last saved test result, CI and deps.
+  The checks, CI and deps run together in a small thread pool, each check is
+  timed, each data file is hashed once and the observation carries a check
+  summary with the slowest check.
 - DECIDE: every failing check becomes a ranked candidate. The score is the
   rule weight times the learned success rate: a context-aware rate (the kind
   rate is the prior for each scope) blended with a kind recency rate and a
-  scope recency rate that react faster to the newest outcomes. When nothing
-  fails, the agent still has low-rank verify actions so it never sits idle,
-  and after a successful verify it rotates to the action that has waited
-  longest instead of repeating the same one.
+  scope recency rate that react faster to the newest outcomes, plus a small
+  win-streak momentum bonus. When nothing fails, the agent still has low-rank
+  verify actions so it never sits idle, and after a successful verify it
+  rotates to the action that has waited longest instead of repeating the same
+  one.
 - ACT: safe and idempotent fixes only. It never deletes user data, never
   pushes, never tags and never publishes a release.
 - LEARN: every action and its outcome is saved in ``.agent/memory.json``.
-  Each kind and scope keeps a failure streak that resets on success. Two
-  failures block the action for a cooldown; after the cooldown the agent may
-  probe it again with a lower score. A success clears the block.
+  Each kind and scope keeps a failure streak that resets on success and a
+  win streak that resets on failure. Two failures block the action for a
+  cooldown; after the cooldown the agent may probe it again with a lower
+  score, and the probe factor drops with each extra failure. A success clears
+  the block.
 
 CLI:
     python -m server.repo_agent run [--dry-run] [--json]
@@ -58,6 +62,8 @@ MEMORY_VERSION = 1
 COOLDOWN_MINUTES = 30
 COOLDOWN_MAX_MINUTES = 24 * 60
 PROBE_FACTOR = 0.6
+PROBE_DECAY = 0.7
+PROBE_FLOOR = 0.2
 RECENCY_WINDOW = 12
 RECENCY_DECAY = 0.75
 CONTEXT_PRIOR_WEIGHT = 2.0
@@ -65,7 +71,17 @@ CONFIDENCE_PRIOR = 2.0
 CONTEXT_RATE_WEIGHT = 0.4
 KIND_RECENCY_WEIGHT = 0.3
 SCOPE_RECENCY_WEIGHT = 0.3
+MOMENTUM_STEP = 0.02
+MOMENTUM_CAP = 4
 EXPLORE_FLOOR = 0.25
+MARKDOWN_LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)\)")
+WORKFLOW_JOB = re.compile(r"^  (?P<name>[^\s:#][^:#]*?):\s*$")
+WORKFLOW_TIMEOUT = re.compile(r"^    timeout-minutes:\s*[1-9]\d*\s*$")
+WORKFLOW_PUSH = re.compile(r"git push|gh release create|gh release upload|npm publish|git tag ", re.I)
+WORKFLOW_CHECKOUT = re.compile(r"^(\s*)(?:- )?uses: actions/checkout@")
+WORKFLOW_REUSABLE = re.compile(r"^    uses:\s*\./\.github/workflows/")
+WORKFLOW_ACTIONLINT = re.compile(r"raven-actions/actionlint@[0-9a-f]{40}")
+WORKFLOW_PIN_GATE = "check_action_pins.py"
 REQUIRED_IGNORE_PATTERNS = (
     ".agent/*.tmp",
     ".agent/memory.archive-*.json",
@@ -135,6 +151,13 @@ CHECK_RULES: dict[str, dict[str, Any]] = {
         "base": 0.75,
         "reason": "scripts/check_docs_placeholders.py failed: a placeholder token survived in a tracked text file.",
     },
+    "docs_links": {
+        "kind": "fix_docs_links",
+        "context": "markdown-links",
+        "title": "Fix docs links",
+        "base": 0.72,
+        "reason": "A relative Markdown link in README.md or docs points to a file that is missing or moved.",
+    },
     "gitignore_hygiene": {
         "kind": "fix_gitignore",
         "context": ".gitignore",
@@ -148,6 +171,13 @@ CHECK_RULES: dict[str, dict[str, Any]] = {
         "title": "Repair agent memory",
         "base": 0.65,
         "reason": "The agent memory file has a broken or inconsistent field that the agent can normalize safely.",
+    },
+    "workflow_hygiene": {
+        "kind": "fix_workflow_hygiene",
+        "context": ".github/workflows",
+        "title": "Fix workflow hygiene",
+        "base": 0.6,
+        "reason": "tools/check_workflow_hygiene.py failed: a workflow job misses timeout-minutes or a checkout keeps the token.",
     },
 }
 FALLBACK_CANDIDATES: list[dict[str, Any]] = [
@@ -431,6 +461,25 @@ def recency_rate(
     return (win_sum + 1.0) / (weight_sum + 2.0)
 
 
+def _win_streak(kind: str, context: str, memory: dict[str, Any]) -> int:
+    row = (memory.get("stats") or {}).get(kind) or {}
+    if not isinstance(row, dict):
+        return 0
+    kind_streak = int(row.get("win_streak", 0) or 0)
+    contexts = row.get("contexts") if isinstance(row.get("contexts"), dict) else {}
+    entry = contexts.get(context)
+    ctx_streak = int(entry.get("win_streak", 0) or 0) if isinstance(entry, dict) else 0
+    return max(kind_streak, ctx_streak)
+
+
+def momentum_bonus(kind: str, context: str, memory: dict[str, Any]) -> float:
+    """Small bonus for a run of wins: 2 wins +0.02, 3 wins +0.04, 4+ wins +0.06."""
+    streak = _win_streak(kind, context, memory)
+    if streak < 2:
+        return 0.0
+    return MOMENTUM_STEP * (min(streak, MOMENTUM_CAP) - 1)
+
+
 def effective_rate(
     kind: str, context: str, memory: dict[str, Any] | None = None
 ) -> float:
@@ -438,21 +487,29 @@ def effective_rate(
 
     The blend gives 0.4 to the scope Laplace rate, 0.3 to the kind recency
     rate and 0.3 to the scope recency rate. A scope with fresh wins rises
-    faster and a scope with fresh failures drops faster.
+    faster and a scope with fresh failures drops faster. A win streak of two
+    or more adds a small momentum bonus, capped at 1.0.
     """
     if memory is None:
         memory = load_memory()
-    return (
+    blend = (
         CONTEXT_RATE_WEIGHT * context_rate(kind, context, memory)
         + KIND_RECENCY_WEIGHT * recency_rate(kind, memory)
         + SCOPE_RECENCY_WEIGHT * recency_rate(kind, memory, context=context)
     )
+    return min(1.0, blend + momentum_bonus(kind, context, memory))
 
 
 def kind_confidence(tries: int) -> float:
     """How much the learned rate can be trusted: tries / (tries + 2), 0..1."""
     tries = max(0, int(tries or 0))
     return tries / (tries + CONFIDENCE_PRIOR) if tries else 0.0
+
+
+def probe_factor(failures: int) -> float:
+    """Probe score factor: 0.6 after 2 failures, times 0.7 per extra failure, floor 0.2."""
+    extra = max(0, int(failures or 0) - BLOCK_AFTER)
+    return max(PROBE_FLOOR, PROBE_FACTOR * (PROBE_DECAY ** extra))
 
 
 def _blocked_until(item: dict[str, Any]) -> datetime:
@@ -530,6 +587,7 @@ def _contexts_view(row: dict[str, Any], kind: str, memory: dict[str, Any]) -> di
             "recency_rate": recency_rate(kind, memory, context=str(context)),
             "confidence": kind_confidence(t),
             "streak": int(entry.get("streak", 0) or 0),
+            "win_streak": int(entry.get("win_streak", 0) or 0),
             "last": entry.get("last"),
         }
     return view
@@ -555,6 +613,7 @@ def _summary(memory: dict[str, Any]) -> dict[str, Any]:
             "rate": (w + 1) / (w + losses + 2),
             "recency_rate": recency_rate(kind, memory),
             "streak": int(row.get("streak", 0) or 0),
+            "win_streak": int(row.get("win_streak", 0) or 0),
             "confidence": kind_confidence(t),
             "last": row.get("last"),
             "contexts": _contexts_view(row, kind, memory),
@@ -913,6 +972,8 @@ def _memory_problems(root: Path) -> list[str]:
         streak = row.get("streak", 0)
         if not _is_count(streak):
             problems.append(f"stats.{kind} streak is invalid")
+        if "win_streak" in row and not _is_count(row.get("win_streak")):
+            problems.append(f"stats.{kind} win_streak is invalid")
         contexts = row.get("contexts")
         if contexts is not None and not isinstance(contexts, dict):
             problems.append(f"stats.{kind}.contexts is not an object")
@@ -928,6 +989,8 @@ def _memory_problems(root: Path) -> list[str]:
                     problems.append(f"stats.{kind}.contexts.{context} counts are invalid")
                 elif ct != cw + cl:
                     problems.append(f"stats.{kind}.contexts.{context} tries does not equal wins + losses")
+                if "win_streak" in entry and not _is_count(entry.get("win_streak")):
+                    problems.append(f"stats.{kind}.contexts.{context} win_streak is invalid")
     blocked = data.get("blocked")
     if not isinstance(blocked, list):
         problems.append("blocked is not a list")
@@ -988,6 +1051,7 @@ def _normalize_memory(data: dict[str, Any], now: datetime | None = None) -> dict
             "losses": losses,
             "tries": wins + losses,
             "streak": _int_value(row.get("streak")),
+            "win_streak": _int_value(row.get("win_streak")),
             "last": row.get("last"),
         }
         raw_contexts = row.get("contexts") if isinstance(row.get("contexts"), dict) else {}
@@ -1002,6 +1066,7 @@ def _normalize_memory(data: dict[str, Any], now: datetime | None = None) -> dict
                 "losses": cl,
                 "tries": cw + cl,
                 "streak": _int_value(crow.get("streak")),
+                "win_streak": _int_value(crow.get("win_streak")),
                 "last": crow.get("last"),
             }
         if contexts:
@@ -1246,36 +1311,59 @@ CHECK_COMMANDS: list[tuple[str, str, int]] = [
 ]
 
 
+def _timed(func: Any, *args: Any) -> dict[str, Any]:
+    started = time.perf_counter()
+    result = func(*args)
+    if isinstance(result, dict):
+        result = dict(result)
+        result["ms"] = int((time.perf_counter() - started) * 1000)
+    return result
+
+
+def _timed_spots(root: Path) -> tuple[list[dict[str, Any]], int]:
+    started = time.perf_counter()
+    spots = version_spots(root)
+    return spots, int((time.perf_counter() - started) * 1000)
+
+
 def observe(root: str | Path | None = None, options: dict[str, Any] | None = None) -> dict[str, Any]:
     """Read the real repo signals: version, tests, checks, CI, errors and deps.
 
-    The check scripts, the CI and deps probes and the local manifest, memory
-    and gitignore scans run together in a small thread pool, so one slow
-    script does not wait for the others. The observation carries a ``summary``
-    with the check counts and the failed check names.
+    The checks, the CI and deps probes and the local manifest, memory,
+    gitignore and link scans run together in a small thread pool, so one slow
+    script does not wait for the others. Each check carries its ``ms`` and the
+    observation carries a ``summary`` with the check counts, the failed check
+    names and the slowest check.
     """
     root_path = _root(root)
     options = dict(options or {})
     started = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        spots_future = pool.submit(version_spots, root_path)
-        manifests_future = pool.submit(_check_manifests, root_path)
-        memory_future = pool.submit(_memory_health, root_path)
-        gitignore_future = pool.submit(_check_gitignore, root_path)
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        spots_future = pool.submit(_timed_spots, root_path)
+        manifests_future = pool.submit(_timed, _check_manifests, root_path)
+        memory_future = pool.submit(_timed, _memory_health, root_path)
+        gitignore_future = pool.submit(_timed, _check_gitignore, root_path)
+        docs_links_future = pool.submit(_timed, _check_docs_links, root_path)
         ci_future = pool.submit(_ci_signal, root_path, options)
         deps_future = pool.submit(_deps_signal, root_path)
         check_futures = [
-            (name, pool.submit(_check_command, name, script, root_path, timeout))
+            (name, pool.submit(_timed, _check_command, name, script, root_path, timeout))
             for name, script, timeout in CHECK_COMMANDS
         ]
-        spots = spots_future.result()
+        spots, version_ms = spots_future.result()
         version_ok, version_detail = _version_detail(spots)
         checks: list[dict[str, Any]] = [
-            {"name": "version_consistency", "ok": version_ok, "detail": version_detail}
+            {
+                "name": "version_consistency",
+                "ok": version_ok,
+                "detail": version_detail,
+                "ms": version_ms,
+            }
         ]
         checks.extend(future.result() for _name, future in check_futures)
         checks.append(manifests_future.result())
         checks.append(gitignore_future.result())
+        checks.append(docs_links_future.result())
         checks.append(memory_future.result())
         ci = ci_future.result()
         deps = deps_future.result()
@@ -1283,6 +1371,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
     version = spots[0]["expected"] if spots else _read_version(root_path)
     memory = load_memory(root_path)
     failed = [str(check.get("name")) for check in checks if not check.get("ok")]
+    slowest = max(checks, key=lambda check: int(check.get("ms", 0) or 0)) if checks else {}
     observation: dict[str, Any] = {
         "version": version,
         "tests": _saved_tests(root_path),
@@ -1291,6 +1380,8 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
             "checks_ok": len(checks) - len(failed),
             "checks_total": len(checks),
             "failed": failed,
+            "slowest_check": slowest.get("name"),
+            "slowest_ms": int(slowest.get("ms", 0) or 0),
         },
         "ci": ci,
         "errors": [],
@@ -1324,6 +1415,10 @@ def _expected_for(kind: str, observation: dict[str, Any]) -> str:
         return "The agent memory file is valid, capped and consistent."
     if kind == "fix_gitignore":
         return "The .gitignore rules pass."
+    if kind == "fix_docs_links":
+        return "Every relative Markdown link points to a real file."
+    if kind == "fix_workflow_hygiene":
+        return "tools/check_workflow_hygiene.py passes."
     return "The check passes."
 
 
@@ -1641,6 +1736,149 @@ def _act_fix_docs_index(root: Path, dry_run: bool) -> dict[str, Any]:
     }
 
 
+def _strip_code(text: str) -> str:
+    text = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+    return re.sub(r"`[^`\n]*`", "", text)
+
+
+def _local_link_target(raw: str) -> str:
+    cleaned = raw.strip().strip("<>")
+    if not cleaned or cleaned.startswith(("#", "/", "http://", "https://", "mailto:", "data:", "ftp://")):
+        return ""
+    return cleaned.split("#", 1)[0].strip()
+
+
+def _markdown_files(root: Path) -> list[Path]:
+    files: list[Path] = []
+    readme = root / "README.md"
+    if readme.is_file():
+        files.append(readme)
+    docs = root / "docs"
+    if docs.is_dir():
+        files.extend(sorted(docs.rglob("*.md")))
+    return files
+
+
+def _docs_link_state(root: Path) -> dict[str, Any]:
+    """Check every relative Markdown link in README.md and docs/*.md.
+
+    A broken link that matches exactly one file by name in docs/ or the repo
+    root is a moved file and gets a repair target; anything else is reported
+    as broken.
+    """
+    index: dict[str, list[Path]] = {}
+    docs = root / "docs"
+    if docs.is_dir():
+        for candidate in docs.rglob("*"):
+            if candidate.is_file():
+                index.setdefault(candidate.name, []).append(candidate)
+    for candidate in root.iterdir():
+        if candidate.is_file():
+            index.setdefault(candidate.name, []).append(candidate)
+    files = _markdown_files(root)
+    links = 0
+    broken: list[tuple[Path, str]] = []
+    fixes: dict[Path, list[tuple[str, str]]] = {}
+    for path in files:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        for match in MARKDOWN_LINK.finditer(_strip_code(text)):
+            raw = match.group(1)
+            target = _local_link_target(raw)
+            if not target:
+                continue
+            links += 1
+            if (path.parent / target).exists():
+                continue
+            matches = index.get(Path(target).name, [])
+            if len(matches) == 1:
+                base, sep, anchor = raw.partition("#")
+                relative = os.path.relpath(matches[0], path.parent).replace("\\", "/")
+                fixes.setdefault(path, []).append((raw, relative + (sep + anchor if sep else "")))
+            else:
+                broken.append((path, raw))
+    return {"files": files, "links": links, "broken": broken, "fixes": fixes}
+
+
+def _check_docs_links(root: Path) -> dict[str, Any]:
+    state = _docs_link_state(root)
+    if not state["broken"] and not state["fixes"]:
+        return {
+            "name": "docs_links",
+            "ok": True,
+            "detail": f"{state['links']} relative links point to real files",
+        }
+    problems = [
+        f"{path.relative_to(root).as_posix()} -> {raw}"
+        for path, raw in state["broken"]
+    ]
+    problems += [
+        f"{path.relative_to(root).as_posix()} -> {raw} (moved?)"
+        for path, pairs in state["fixes"].items()
+        for raw, _new in pairs
+    ]
+    return {
+        "name": "docs_links",
+        "ok": False,
+        "detail": f"{len(problems)} broken relative links: " + "; ".join(problems[:5])[:600],
+    }
+
+
+def _act_fix_docs_links(root: Path, dry_run: bool) -> dict[str, Any]:
+    state = _docs_link_state(root)
+    if not state["broken"] and not state["fixes"]:
+        return {
+            "ok": True,
+            "changed": [],
+            "detail": f"{state['links']} relative links already point to real files",
+        }
+    if state["broken"]:
+        first_path, first_raw = state["broken"][0]
+        detail = (
+            f"cannot fix {len(state['broken'])} broken link(s): "
+            f"{first_path.relative_to(root).as_posix()} -> {first_raw}"
+        )
+        return {"ok": False, "changed": [], "detail": detail[:400]}
+    changes: dict[Path, str] = {}
+    count = 0
+    for path, pairs in state["fixes"].items():
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        updated = text
+        for raw, new_raw in pairs:
+            old = f"]({raw})"
+            if old in updated:
+                updated = updated.replace(old, f"]({new_raw})")
+                count += 1
+        if updated != text:
+            changes[path] = updated
+    changed = [path.relative_to(root).as_posix() for path in changes]
+    if dry_run:
+        return {
+            "ok": True,
+            "changed": changed,
+            "detail": f"dry run: would fix {count} moved link(s) in {len(changed)} file(s)",
+        }
+    for path, text in changes.items():
+        _write_text(path, text)
+    state = _docs_link_state(root)
+    if state["broken"] or state["fixes"]:
+        return {
+            "ok": False,
+            "changed": changed,
+            "detail": f"links still broken after the fix: {len(state['broken']) + len(state['fixes'])}",
+        }
+    return {
+        "ok": True,
+        "changed": changed,
+        "detail": f"fixed {count} moved link(s) in {len(changed)} file(s)",
+    }
+
+
 def _tracked_text_files(root: Path) -> list[Path]:
     tracked = _tracked_files(root)
     if tracked:
@@ -1885,6 +2123,157 @@ def _act_fix_gitignore(root: Path, dry_run: bool) -> dict[str, Any]:
     }
 
 
+def _workflow_fix_text(text: str) -> tuple[str, int, str]:
+    """Add timeout-minutes and persist-credentials to one workflow file.
+
+    Returns the new text, the number of lines added or fixed, and a problem
+    when the missing part cannot be added safely.
+    """
+    lines = text.splitlines()
+    start = next((i for i, line in enumerate(lines) if line.rstrip() == "jobs:"), None)
+    if start is None:
+        return text, 0, "no jobs block"
+    heads = [
+        (i, WORKFLOW_JOB.match(lines[i]).group("name"))
+        for i in range(start + 1, len(lines))
+        if WORKFLOW_JOB.match(lines[i])
+    ]
+    fixes = 0
+    for k in range(len(heads) - 1, -1, -1):
+        head, _name = heads[k]
+        end = heads[k + 1][0] if k + 1 < len(heads) else len(lines)
+        block = lines[head:end]
+        reusable_only = any(WORKFLOW_REUSABLE.match(line) for line in block) and not any(
+            line.strip() == "steps:" for line in block
+        )
+        if reusable_only:
+            continue
+        if any(WORKFLOW_TIMEOUT.match(line) for line in block):
+            continue
+        timeout_index = next(
+            (j for j in range(head + 1, end) if lines[j].strip().startswith("timeout-minutes:")),
+            None,
+        )
+        if timeout_index is not None:
+            lines[timeout_index] = "    timeout-minutes: 30"
+        else:
+            lines.insert(head + 1, "    timeout-minutes: 30")
+        fixes += 1
+    code_lines = [line for line in lines if not line.lstrip().startswith("#")]
+    pushes = any(WORKFLOW_PUSH.search(line) for line in code_lines)
+    if not pushes:
+        i = 0
+        while i < len(lines):
+            match = WORKFLOW_CHECKOUT.match(lines[i])
+            if not match or lines[i].lstrip().startswith("#"):
+                i += 1
+                continue
+            indent = len(match.group(1))
+            end = i + 1
+            while end < len(lines):
+                stripped = lines[end].strip()
+                if stripped and (len(lines[end]) - len(lines[end].lstrip()) <= indent):
+                    break
+                end += 1
+            with_index = next(
+                (
+                    j
+                    for j in range(i + 1, end)
+                    if lines[j].strip() == "with:"
+                    and (len(lines[j]) - len(lines[j].lstrip())) > indent
+                ),
+                None,
+            )
+            if with_index is not None:
+                with_indent = len(lines[with_index]) - len(lines[with_index].lstrip())
+                cred_index = None
+                for j in range(with_index + 1, end):
+                    stripped = lines[j].strip()
+                    if stripped and (len(lines[j]) - len(lines[j].lstrip())) <= with_indent:
+                        break
+                    if stripped.startswith("persist-credentials:"):
+                        cred_index = j
+                        break
+                if cred_index is not None:
+                    if lines[cred_index].strip() != "persist-credentials: false":
+                        lines[cred_index] = " " * (with_indent + 2) + "persist-credentials: false"
+                        fixes += 1
+                else:
+                    lines.insert(with_index + 1, " " * (with_indent + 2) + "persist-credentials: false")
+                    fixes += 1
+                    end += 1
+            else:
+                lines.insert(i + 1, " " * (indent + 2) + "with:")
+                lines.insert(i + 2, " " * (indent + 4) + "persist-credentials: false")
+                fixes += 2
+                end += 2
+            i = end
+    updated = "\n".join(lines) + ("\n" if text.endswith("\n") else "")
+    if WORKFLOW_PIN_GATE in updated:
+        lint_ok = any(
+            WORKFLOW_ACTIONLINT.search(line)
+            for line in updated.splitlines()
+            if not line.lstrip().startswith("#")
+        )
+        if not lint_ok:
+            return updated, fixes, "missing pinned actionlint step"
+    return updated, fixes, ""
+
+
+def _act_fix_workflow_hygiene(root: Path, dry_run: bool) -> dict[str, Any]:
+    script = root / "tools" / "check_workflow_hygiene.py"
+    if not script.is_file():
+        return {"ok": False, "changed": [], "detail": "tools/check_workflow_hygiene.py not found"}
+    workflow_dir = root / ".github" / "workflows"
+    paths = (
+        sorted(list(workflow_dir.glob("*.yml")) + list(workflow_dir.glob("*.yaml")))
+        if workflow_dir.is_dir()
+        else []
+    )
+    if not paths:
+        return {"ok": True, "changed": [], "detail": "no workflow files to fix"}
+    changes: dict[Path, str] = {}
+    fixes = 0
+    problems: list[str] = []
+    for path in paths:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        updated, count, problem = _workflow_fix_text(text)
+        if problem:
+            problems.append(f"{path.relative_to(root).as_posix()}: {problem}")
+            continue
+        if updated != text:
+            changes[path] = updated
+            fixes += count
+    if problems:
+        return {
+            "ok": False,
+            "changed": [],
+            "detail": "cannot fix workflow hygiene automatically: " + "; ".join(problems[:3])[:400],
+        }
+    changed = [path.relative_to(root).as_posix() for path in changes]
+    if not changes:
+        return {"ok": True, "changed": [], "detail": "workflow hygiene already passes"}
+    if dry_run:
+        return {
+            "ok": True,
+            "changed": changed,
+            "detail": f"dry run: would add or fix {fixes} workflow lines in {len(changed)} file(s)",
+        }
+    for path, text in changes.items():
+        _write_text(path, text)
+    rc, out, err = _run([sys.executable, "tools/check_workflow_hygiene.py"], root, timeout=40)
+    if rc == 0:
+        return {
+            "ok": True,
+            "changed": changed,
+            "detail": f"fixed workflow hygiene in {len(changed)} file(s)",
+        }
+    return {"ok": False, "changed": changed, "detail": _output_line(rc, out, err)}
+
+
 def _act_repair_memory(root: Path, dry_run: bool) -> dict[str, Any]:
     path = root / AGENT_DIR / MEMORY_NAME
     temporary = path.with_name(path.name + ".tmp")
@@ -1967,6 +2356,10 @@ def act(candidate: dict[str, Any], options: dict[str, Any] | None = None) -> dic
             return _act_refresh_manifests(root, dry_run)
         if kind == "fix_gitignore":
             return _act_fix_gitignore(root, dry_run)
+        if kind == "fix_docs_links":
+            return _act_fix_docs_links(root, dry_run)
+        if kind == "fix_workflow_hygiene":
+            return _act_fix_workflow_hygiene(root, dry_run)
         if kind == "repair_memory":
             return _act_repair_memory(root, dry_run)
     except Exception as error:  # noqa: BLE001 - an action failure is learned, never hidden
@@ -2007,15 +2400,17 @@ def learn(
     stats = memory.setdefault("stats", {})
     row = stats.get(kind)
     if not isinstance(row, dict):
-        row = {"wins": 0, "losses": 0, "tries": 0, "streak": 0, "last": None}
+        row = {"wins": 0, "losses": 0, "tries": 0, "streak": 0, "win_streak": 0, "last": None}
         stats[kind] = row
     row["tries"] = int(row.get("tries", 0) or 0) + 1
     if ok:
         row["wins"] = int(row.get("wins", 0) or 0) + 1
         row["streak"] = 0
+        row["win_streak"] = int(row.get("win_streak", 0) or 0) + 1
     else:
         row["losses"] = int(row.get("losses", 0) or 0) + 1
         row["streak"] = int(row.get("streak", 0) or 0) + 1
+        row["win_streak"] = 0
     row["last"] = timestamp
 
     contexts = row.get("contexts")
@@ -2024,15 +2419,17 @@ def learn(
         row["contexts"] = contexts
     ctx = contexts.get(context)
     if not isinstance(ctx, dict):
-        ctx = {"wins": 0, "losses": 0, "tries": 0, "streak": 0, "last": None}
+        ctx = {"wins": 0, "losses": 0, "tries": 0, "streak": 0, "win_streak": 0, "last": None}
         contexts[context] = ctx
     ctx["tries"] = int(ctx.get("tries", 0) or 0) + 1
     if ok:
         ctx["wins"] = int(ctx.get("wins", 0) or 0) + 1
         ctx["streak"] = 0
+        ctx["win_streak"] = int(ctx.get("win_streak", 0) or 0) + 1
     else:
         ctx["losses"] = int(ctx.get("losses", 0) or 0) + 1
         ctx["streak"] = int(ctx.get("streak", 0) or 0) + 1
+        ctx["win_streak"] = 0
     ctx["last"] = timestamp
 
     history = memory.setdefault("history", [])
@@ -2214,7 +2611,9 @@ def _select_candidate(
             continue
         probe = dict(candidate)
         probe["probe"] = True
-        probe["score"] = float(candidate["score"]) * PROBE_FACTOR
+        factor = probe_factor(int(item.get("failures", BLOCK_AFTER) or BLOCK_AFTER))
+        probe["probe_factor"] = factor
+        probe["score"] = float(candidate["score"]) * factor
         probe["reason"] = f"probe retry after cooldown: {candidate['reason']}"
         available.append(probe)
     available.sort(
@@ -2309,10 +2708,11 @@ def agent_payload(root: str | Path | None = None) -> dict[str, Any]:
     summary["available"] = (not frozen) and (root_path / "scripts" / "check_docs_index.py").is_file()
     summary["frozen"] = frozen
     summary["note"] = (
-        "Deterministic repo agent, no LLM. It observes the repo checks in parallel, "
-        "fixes the safe ones and learns from each outcome with scope-aware and "
-        "recency-weighted rates, failure streaks and cooldowns. After a successful "
-        "action it rotates to the alternative that has waited longest."
+        "Deterministic repo agent, no LLM. It observes and times the repo checks in "
+        "parallel, fixes the safe ones and learns from each outcome with scope-aware "
+        "and recency-weighted rates, win streak momentum, failure streaks and "
+        "cooldowns whose probe factor drops with each extra failure. After a "
+        "successful action it rotates to the alternative that has waited longest."
     )
     return summary
 
@@ -2396,7 +2796,10 @@ def main(argv: list[str] | None = None) -> int:
             chosen_text += " (probe)"
         if chosen and chosen.get("explore"):
             chosen_text += " (explore)"
-        print(f"checks: {ok_count}/{len(checks)} ok · candidates: {len(report.get('candidates') or [])} · chosen: {chosen_text}")
+        summary = report["observation"].get("summary") or {}
+        slowest = summary.get("slowest_check")
+        slowest_text = f" · slowest: {slowest} ({summary.get('slowest_ms', 0)}ms)" if slowest else ""
+        print(f"checks: {ok_count}/{len(checks)} ok{slowest_text} · candidates: {len(report.get('candidates') or [])} · chosen: {chosen_text}")
         result = report.get("result")
         if result is None:
             print("result: dry run, no files written and memory unchanged")
@@ -2411,10 +2814,11 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         print(summary["report_line"])
         for kind, row in summary["per_kind"].items():
+            win_streak = f" · win streak {row['win_streak']}" if row.get("win_streak") else ""
             print(
                 f"  {kind}: {row['wins']}/{row['tries']} wins · "
                 f"rate {round(row['rate'] * 100)}% · confidence {round(row['confidence'] * 100)}% · "
-                f"streak {row['streak']} · last {row.get('last') or 'never'}"
+                f"streak {row['streak']} · last {row.get('last') or 'never'}{win_streak}"
             )
         for item in summary["blocked"]:
             retry = "retry now" if not item.get("cooling") else f"retry in {item.get('retry_in_s', 0)}s"
