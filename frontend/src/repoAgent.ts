@@ -56,12 +56,29 @@ export function repoAgentKindLines(info?: RepoAgentInfo | null): string[] {
   });
 }
 
-/** The tooltip title: memory path, learned rates and blocked actions. */
+/** The scope lines for the tooltip: what the agent learned in each scope. */
+export function repoAgentContextLines(info?: RepoAgentInfo | null): string[] {
+  const lines: string[] = [];
+  for (const [kind, row] of Object.entries(info?.per_kind ?? {})) {
+    for (const [context, entry] of Object.entries(row.contexts ?? {})) {
+      let line = `  ${kind} · ${context}: ${num(entry.wins)}/${num(entry.tries)} wins, rate ${Math.round(num(entry.rate) * 100)}%`;
+      if (typeof entry.confidence === "number") line += `, confidence ${Math.round(entry.confidence * 100)}%`;
+      const streak = num(entry.streak);
+      if (streak > 0) line += `, streak ${streak}`;
+      lines.push(line);
+    }
+  }
+  return lines;
+}
+
+/** The tooltip title: memory path, learned rates, scopes and blocked actions. */
 export function repoAgentTitle(info?: RepoAgentInfo | null): string {
   if (!info) return "";
   const lines: string[] = [];
   if (info.memory_path) lines.push(`Memory: ${info.memory_path}`);
   lines.push(...repoAgentKindLines(info));
+  lines.push(...repoAgentContextLines(info));
+  if (info.last?.explore) lines.push("Last action: exploration pick");
   lines.push(...repoAgentBlockedLines(info));
   return lines.join("\n");
 }

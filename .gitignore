@@ -108,3 +108,8 @@ data/binance/*
 ezur.exe.staged
 ezur.exe.new
 ezur.exe.old
+
+# Repo agent: temp files, memory archives and local downloads.
+.agent/*.tmp
+.agent/memory.archive-*.json
+downloaded_files/

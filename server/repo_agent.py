@@ -3,14 +3,17 @@
 Deterministic and local. No LLM, not a chatbot.
 
 - OBSERVE: version consistency, docs index, docs placeholders, README truth,
-  English copy, workflow hygiene, data manifests, agent memory health, the
-  last saved test result, CI and deps. The check scripts run in parallel and
-  each data file is hashed once.
+  English copy, workflow hygiene, gitignore hygiene, data manifests, agent
+  memory health, the last saved test result, CI and deps. The check scripts,
+  CI and deps run together in a small thread pool, each data file is hashed
+  once and the observation carries a check summary.
 - DECIDE: every failing check becomes a ranked candidate. The score is the
   rule weight times the learned success rate: a context-aware rate (the kind
-  rate is the prior for each scope) blended with a recency-weighted rate that
-  reacts faster to the newest outcomes. When nothing fails, the agent still
-  has low-rank verify actions so it never sits idle.
+  rate is the prior for each scope) blended with a kind recency rate and a
+  scope recency rate that react faster to the newest outcomes. When nothing
+  fails, the agent still has low-rank verify actions so it never sits idle,
+  and after a successful verify it rotates to the action that has waited
+  longest instead of repeating the same one.
 - ACT: safe and idempotent fixes only. It never deletes user data, never
   pushes, never tags and never publishes a release.
 - LEARN: every action and its outcome is saved in ``.agent/memory.json``.
@@ -59,6 +62,25 @@ RECENCY_WINDOW = 12
 RECENCY_DECAY = 0.75
 CONTEXT_PRIOR_WEIGHT = 2.0
 CONFIDENCE_PRIOR = 2.0
+CONTEXT_RATE_WEIGHT = 0.4
+KIND_RECENCY_WEIGHT = 0.3
+SCOPE_RECENCY_WEIGHT = 0.3
+EXPLORE_FLOOR = 0.25
+REQUIRED_IGNORE_PATTERNS = (
+    ".agent/*.tmp",
+    ".agent/memory.archive-*.json",
+    "downloaded_files/",
+)
+GENERATED_PATH_PARTS = (
+    "__pycache__/",
+    ".pytest_cache/",
+    "node_modules/",
+    "frontend/dist/",
+    ".build/",
+    "downloaded_files/",
+)
+GENERATED_SUFFIXES = (".pyc", ".pyo", ".tmp", ".log")
+GENERATED_NAMES = (".coverage", "LIVE_KILL")
 
 # Built from parts so this file itself never trips the placeholder gate.
 PLACEHOLDER_TOKENS = ("ZPH" + "0Z", "ZPH" + "5Z", "mi-" + "servidor", "<" + "per" + "fil>")
@@ -113,6 +135,13 @@ CHECK_RULES: dict[str, dict[str, Any]] = {
         "base": 0.75,
         "reason": "scripts/check_docs_placeholders.py failed: a placeholder token survived in a tracked text file.",
     },
+    "gitignore_hygiene": {
+        "kind": "fix_gitignore",
+        "context": ".gitignore",
+        "title": "Fix gitignore rules",
+        "base": 0.7,
+        "reason": ".gitignore misses a rule for temp files, memory archives or local downloads, or a generated file is tracked.",
+    },
     "memory_health": {
         "kind": "repair_memory",
         "context": ".agent/memory.json",
@@ -148,6 +177,15 @@ FALLBACK_CANDIDATES: list[dict[str, Any]] = [
         "base": 0.2,
         "reason": "No failing check left: verify that .agent/memory.json is valid, capped and consistent.",
         "expected": "The agent memory file is valid, capped and consistent.",
+    },
+    {
+        "kind": "fix_gitignore",
+        "context": ".gitignore",
+        "check": "gitignore_hygiene",
+        "title": "Verify gitignore rules",
+        "base": 0.15,
+        "reason": "No failing check left: verify that .gitignore covers temp files, memory archives and local downloads.",
+        "expected": "The .gitignore rules pass.",
     },
 ]
 
@@ -358,22 +396,28 @@ def recency_rate(
     memory: dict[str, Any] | None = None,
     window: int = RECENCY_WINDOW,
     decay: float = RECENCY_DECAY,
+    context: str | None = None,
 ) -> float:
     """Recency-weighted success rate over the newest outcomes of one kind.
 
     The newest outcome has weight 1 and each older one is multiplied by
-    ``decay``. It falls back to ``kind_rate`` when the history has no row for
-    this kind. This makes the agent react faster: a few new wins outweigh old
-    losses.
+    ``decay``. With ``context`` it only reads the outcomes of that scope and
+    falls back to the scope rate when the scope has no history yet. Without
+    history it falls back to ``kind_rate``. This makes the agent react faster:
+    a few new wins outweigh old losses.
     """
     if memory is None:
         memory = load_memory()
     rows = [
         item
         for item in (memory.get("history") or [])
-        if isinstance(item, dict) and item.get("kind") == kind
+        if isinstance(item, dict)
+        and item.get("kind") == kind
+        and (context is None or item.get("context") == context)
     ]
     if not rows:
+        if context is not None:
+            return context_rate(kind, context, memory)
         return kind_rate(kind, memory)
     recent = rows[-max(1, int(window)):]
     weight = 1.0
@@ -390,10 +434,19 @@ def recency_rate(
 def effective_rate(
     kind: str, context: str, memory: dict[str, Any] | None = None
 ) -> float:
-    """The learned rate used by the score: scope-aware and recency-weighted."""
+    """The learned rate used by the score: scope-aware and recency-weighted.
+
+    The blend gives 0.4 to the scope Laplace rate, 0.3 to the kind recency
+    rate and 0.3 to the scope recency rate. A scope with fresh wins rises
+    faster and a scope with fresh failures drops faster.
+    """
     if memory is None:
         memory = load_memory()
-    return 0.5 * context_rate(kind, context, memory) + 0.5 * recency_rate(kind, memory)
+    return (
+        CONTEXT_RATE_WEIGHT * context_rate(kind, context, memory)
+        + KIND_RECENCY_WEIGHT * recency_rate(kind, memory)
+        + SCOPE_RECENCY_WEIGHT * recency_rate(kind, memory, context=context)
+    )
 
 
 def kind_confidence(tries: int) -> float:
@@ -474,6 +527,8 @@ def _contexts_view(row: dict[str, Any], kind: str, memory: dict[str, Any]) -> di
             "losses": losses,
             "tries": t,
             "rate": context_rate(kind, str(context), memory),
+            "recency_rate": recency_rate(kind, memory, context=str(context)),
+            "confidence": kind_confidence(t),
             "streak": int(entry.get("streak", 0) or 0),
             "last": entry.get("last"),
         }
@@ -749,6 +804,63 @@ def _check_manifests(root: Path) -> dict[str, Any]:
         }
     detail = f"{len(problems)} stale: " + "; ".join(problems[:5])
     return {"name": "manifests", "ok": False, "detail": detail[:600]}
+
+
+def _tracked_files(root: Path) -> list[str]:
+    rc, out, _err = _run(["git", "ls-files", "-z"], root, timeout=20)
+    if rc != 0:
+        return []
+    return [
+        item.decode("utf-8", errors="replace")
+        for item in out.encode("utf-8").split(b"\0")
+        if item
+    ]
+
+
+def _tracked_generated(root: Path) -> list[str]:
+    """Tracked files that are build output, logs, caches or temp files."""
+    found: list[str] = []
+    for relative in _tracked_files(root):
+        posix = relative.replace("\\", "/")
+        name = posix.rsplit("/", 1)[-1]
+        if (
+            any(part in posix for part in GENERATED_PATH_PARTS)
+            or posix.lower().endswith(GENERATED_SUFFIXES)
+            or name in GENERATED_NAMES
+        ):
+            found.append(posix)
+    return found
+
+
+def _gitignore_missing(root: Path) -> list[str]:
+    try:
+        lines = {
+            line.strip()
+            for line in (root / ".gitignore").read_text(encoding="utf-8").splitlines()
+        }
+    except OSError:
+        lines = set()
+    return [pattern for pattern in REQUIRED_IGNORE_PATTERNS if pattern not in lines]
+
+
+def _check_gitignore(root: Path) -> dict[str, Any]:
+    missing = _gitignore_missing(root)
+    tracked = _tracked_generated(root)
+    if not missing and not tracked:
+        return {
+            "name": "gitignore_hygiene",
+            "ok": True,
+            "detail": (
+                f".gitignore covers {len(REQUIRED_IGNORE_PATTERNS)} generated paths; "
+                "0 tracked generated files"
+            ),
+        }
+    parts: list[str] = []
+    if missing:
+        parts.append("missing patterns: " + ", ".join(missing))
+    if tracked:
+        parts.append("tracked generated files: " + ", ".join(tracked[:5]))
+    return {"name": "gitignore_hygiene", "ok": False, "detail": "; ".join(parts)[:600]}
 
 
 def _int_value(value: Any, default: int = 0) -> int:
@@ -1137,38 +1249,52 @@ CHECK_COMMANDS: list[tuple[str, str, int]] = [
 def observe(root: str | Path | None = None, options: dict[str, Any] | None = None) -> dict[str, Any]:
     """Read the real repo signals: version, tests, checks, CI, errors and deps.
 
-    The check scripts and the local manifest and memory scans run together in
-    a small thread pool, so one slow script does not wait for the others.
+    The check scripts, the CI and deps probes and the local manifest, memory
+    and gitignore scans run together in a small thread pool, so one slow
+    script does not wait for the others. The observation carries a ``summary``
+    with the check counts and the failed check names.
     """
     root_path = _root(root)
     options = dict(options or {})
     started = time.perf_counter()
-    version = _read_version(root_path)
-
-    spots = version_spots(root_path)
-    version_ok, version_detail = _version_detail(spots)
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        spots_future = pool.submit(version_spots, root_path)
         manifests_future = pool.submit(_check_manifests, root_path)
         memory_future = pool.submit(_memory_health, root_path)
+        gitignore_future = pool.submit(_check_gitignore, root_path)
+        ci_future = pool.submit(_ci_signal, root_path, options)
+        deps_future = pool.submit(_deps_signal, root_path)
         check_futures = [
             (name, pool.submit(_check_command, name, script, root_path, timeout))
             for name, script, timeout in CHECK_COMMANDS
         ]
+        spots = spots_future.result()
+        version_ok, version_detail = _version_detail(spots)
         checks: list[dict[str, Any]] = [
             {"name": "version_consistency", "ok": version_ok, "detail": version_detail}
         ]
         checks.extend(future.result() for _name, future in check_futures)
         checks.append(manifests_future.result())
+        checks.append(gitignore_future.result())
         checks.append(memory_future.result())
+        ci = ci_future.result()
+        deps = deps_future.result()
 
+    version = spots[0]["expected"] if spots else _read_version(root_path)
     memory = load_memory(root_path)
+    failed = [str(check.get("name")) for check in checks if not check.get("ok")]
     observation: dict[str, Any] = {
         "version": version,
         "tests": _saved_tests(root_path),
         "checks": checks,
-        "ci": _ci_signal(root_path, options),
+        "summary": {
+            "checks_ok": len(checks) - len(failed),
+            "checks_total": len(checks),
+            "failed": failed,
+        },
+        "ci": ci,
         "errors": [],
-        "deps": _deps_signal(root_path),
+        "deps": deps,
         "timestamp": _now_iso(),
         "duration_ms": int((time.perf_counter() - started) * 1000),
         "root": str(root_path),
@@ -1196,6 +1322,8 @@ def _expected_for(kind: str, observation: dict[str, Any]) -> str:
         return "Every data manifest matches its CSV and the OKX dataset manifest is fresh."
     if kind == "repair_memory":
         return "The agent memory file is valid, capped and consistent."
+    if kind == "fix_gitignore":
+        return "The .gitignore rules pass."
     return "The check passes."
 
 
@@ -1514,9 +1642,9 @@ def _act_fix_docs_index(root: Path, dry_run: bool) -> dict[str, Any]:
 
 
 def _tracked_text_files(root: Path) -> list[Path]:
-    rc, out, _err = _run(["git", "ls-files", "-z"], root, timeout=20)
-    if rc == 0:
-        paths = [Path(item.decode("utf-8", errors="replace")) for item in out.encode("utf-8").split(b"\0") if item]
+    tracked = _tracked_files(root)
+    if tracked:
+        paths = [Path(item) for item in tracked]
     else:
         paths = [path.relative_to(root) for path in root.rglob("*") if path.is_file()]
     files: list[Path] = []
@@ -1714,6 +1842,49 @@ def _act_refresh_manifests(root: Path, dry_run: bool) -> dict[str, Any]:
     }
 
 
+def _act_fix_gitignore(root: Path, dry_run: bool) -> dict[str, Any]:
+    tracked = _tracked_generated(root)
+    if tracked:
+        return {
+            "ok": False,
+            "changed": [],
+            "detail": "tracked generated files need git rm --cached: " + ", ".join(tracked[:5]),
+        }
+    missing = _gitignore_missing(root)
+    if not missing:
+        return {"ok": True, "changed": [], "detail": ".gitignore already covers the generated paths"}
+    path = root / ".gitignore"
+    try:
+        current = path.read_text(encoding="utf-8")
+    except OSError:
+        current = ""
+    lines = current.rstrip("\n").splitlines() if current.strip() else []
+    if lines:
+        lines.append("")
+    lines.append("# Repo agent: temp files, memory archives and local downloads.")
+    lines.extend(missing)
+    updated = "\n".join(lines) + "\n"
+    if dry_run:
+        return {
+            "ok": True,
+            "changed": [".gitignore"],
+            "detail": f"dry run: would add {len(missing)} ignore patterns: " + ", ".join(missing),
+        }
+    _write_text(path, updated)
+    remaining = _gitignore_missing(root)
+    if remaining:
+        return {
+            "ok": False,
+            "changed": [".gitignore"],
+            "detail": "missing patterns remain: " + ", ".join(remaining),
+        }
+    return {
+        "ok": True,
+        "changed": [".gitignore"],
+        "detail": f"added {len(missing)} ignore patterns to .gitignore: " + ", ".join(missing),
+    }
+
+
 def _act_repair_memory(root: Path, dry_run: bool) -> dict[str, Any]:
     path = root / AGENT_DIR / MEMORY_NAME
     temporary = path.with_name(path.name + ".tmp")
@@ -1794,6 +1965,8 @@ def act(candidate: dict[str, Any], options: dict[str, Any] | None = None) -> dic
             return _act_fix_readme_truth(root, dry_run)
         if kind == "refresh_manifests":
             return _act_refresh_manifests(root, dry_run)
+        if kind == "fix_gitignore":
+            return _act_fix_gitignore(root, dry_run)
         if kind == "repair_memory":
             return _act_repair_memory(root, dry_run)
     except Exception as error:  # noqa: BLE001 - an action failure is learned, never hidden
@@ -1927,6 +2100,8 @@ def learn(
     }
     if candidate.get("probe"):
         entry["probe"] = True
+    if candidate.get("explore"):
+        entry["explore"] = True
     history.append(entry)
     memory["history"] = history[-HISTORY_CAP:]
     memory["version"] = MEMORY_VERSION
@@ -1946,10 +2121,68 @@ def _compact_observation(observation: dict[str, Any]) -> dict[str, Any]:
         "duration_ms": observation.get("duration_ms"),
         "tests": observation.get("tests"),
         "checks": observation.get("checks"),
+        "summary": observation.get("summary"),
         "ci": observation.get("ci"),
         "errors": observation.get("errors"),
         "deps": observation.get("deps"),
     }
+
+
+def _last_success_kind(memory: dict[str, Any]) -> str | None:
+    history = memory.get("history") or []
+    if not history or not isinstance(history[-1], dict):
+        return None
+    last = history[-1]
+    if last.get("ok") and last.get("kind"):
+        return str(last["kind"])
+    return None
+
+
+def _kind_last_used(memory: dict[str, Any]) -> dict[str, int]:
+    used: dict[str, int] = {}
+    for index, item in enumerate(memory.get("history") or []):
+        if isinstance(item, dict) and item.get("kind"):
+            used[str(item["kind"])] = index
+    return used
+
+
+def _explore_alternative(
+    available: list[dict[str, Any]], memory: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """Rotate to the action that has waited longest after a successful repeat.
+
+    When the top action is the same kind that just succeeded, the agent tries
+    the highest-priority alternative that is above ``EXPLORE_FLOOR`` of the
+    top score and has waited the longest since its last try. A kind that was
+    never tried waits longer than any tried kind.
+    """
+    last_kind = _last_success_kind(memory)
+    if not last_kind or not available or available[0]["kind"] != last_kind:
+        return available
+    top_score = float(available[0]["score"])
+    floor = top_score * EXPLORE_FLOOR
+    others = [
+        item
+        for item in available
+        if item["kind"] != last_kind and float(item["score"]) >= floor
+    ]
+    if not others:
+        return available
+    used = _kind_last_used(memory)
+    pick = min(
+        others,
+        key=lambda item: (
+            used.get(item["kind"], -1),
+            -float(item["score"]),
+            item["kind"],
+            item["context"],
+        ),
+    )
+    explore = dict(pick)
+    explore["explore"] = True
+    explore["reason"] = f"explore: {pick['reason']}"
+    rest = [item for item in available if item is not pick]
+    return [explore] + rest
 
 
 def _select_candidate(
@@ -1961,7 +2194,9 @@ def _select_candidate(
 
     A probe keeps the learned score but is multiplied by ``PROBE_FACTOR`` so
     the agent tries the next best action first and only comes back to the
-    blocked one with a lower priority.
+    blocked one with a lower priority. After a successful action, if the same
+    kind is on top again, the agent explores the best alternative that has
+    waited longest.
     """
     moment = now or _now_utc()
     blocked: dict[tuple[str, str], dict[str, Any]] = {}
@@ -1985,7 +2220,7 @@ def _select_candidate(
     available.sort(
         key=lambda item: (-item["score"], -item["base"], item["kind"], item["context"])
     )
-    return available
+    return _explore_alternative(available, memory)
 
 
 def _cycle_memory(summary: dict[str, Any]) -> dict[str, Any]:
@@ -2076,7 +2311,8 @@ def agent_payload(root: str | Path | None = None) -> dict[str, Any]:
     summary["note"] = (
         "Deterministic repo agent, no LLM. It observes the repo checks in parallel, "
         "fixes the safe ones and learns from each outcome with scope-aware and "
-        "recency-weighted rates, failure streaks and cooldowns."
+        "recency-weighted rates, failure streaks and cooldowns. After a successful "
+        "action it rotates to the alternative that has waited longest."
     )
     return summary
 
@@ -2158,6 +2394,8 @@ def main(argv: list[str] | None = None) -> int:
         chosen_text = f"{chosen['kind']}/{chosen['context']}" if chosen else "nothing to do"
         if chosen and chosen.get("probe"):
             chosen_text += " (probe)"
+        if chosen and chosen.get("explore"):
+            chosen_text += " (explore)"
         print(f"checks: {ok_count}/{len(checks)} ok · candidates: {len(report.get('candidates') or [])} · chosen: {chosen_text}")
         result = report.get("result")
         if result is None:

@@ -2,18 +2,50 @@
   "version": 1,
   "stats": {
     "refresh_manifests": {
-      "wins": 2,
+      "wins": 3,
       "losses": 0,
-      "tries": 2,
-      "last": "2026-12-30T00:03:13Z",
+      "tries": 3,
+      "last": "2026-12-30T03:56:07Z",
       "streak": 0,
       "contexts": {
         "data": {
+          "wins": 2,
+          "losses": 0,
+          "tries": 2,
+          "streak": 0,
+          "last": "2026-12-30T03:56:07Z"
+        }
+      }
+    },
+    "fix_gitignore": {
+      "wins": 1,
+      "losses": 0,
+      "tries": 1,
+      "streak": 0,
+      "last": "2026-12-30T01:48:04Z",
+      "contexts": {
+        ".gitignore": {
           "wins": 1,
           "losses": 0,
           "tries": 1,
           "streak": 0,
-          "last": "2026-12-30T00:03:13Z"
+          "last": "2026-12-30T01:48:04Z"
+        }
+      }
+    },
+    "fix_docs_index": {
+      "wins": 1,
+      "losses": 0,
+      "tries": 1,
+      "streak": 0,
+      "last": "2026-12-30T03:56:40Z",
+      "contexts": {
+        "docs/README.md": {
+          "wins": 1,
+          "losses": 0,
+          "tries": 1,
+          "streak": 0,
+          "last": "2026-12-30T03:56:40Z"
         }
       }
     }
@@ -37,6 +69,34 @@
       "score": 0.26249999999999996,
       "ok": true,
       "detail": "133 data manifests and 11 dataset entries match"
+    },
+    {
+      "ts": "2026-12-30T01:48:04Z",
+      "kind": "fix_gitignore",
+      "context": ".gitignore",
+      "title": "Fix gitignore rules",
+      "score": 0.4375,
+      "ok": true,
+      "detail": "added 3 ignore patterns to .gitignore: .agent/*.tmp, .agent/memory.archive-*.json, downloaded_files/"
+    },
+    {
+      "ts": "2026-12-30T03:56:07Z",
+      "kind": "refresh_manifests",
+      "context": "data",
+      "title": "Verify data manifests",
+      "score": 0.2905,
+      "ok": true,
+      "detail": "133 data manifests and 11 dataset entries match"
+    },
+    {
+      "ts": "2026-12-30T03:56:40Z",
+      "kind": "fix_docs_index",
+      "context": "docs/README.md",
+      "title": "Verify docs index",
+      "score": 0.15625,
+      "ok": true,
+      "detail": "docs index already current",
+      "explore": true
     }
   ]
 }

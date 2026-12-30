@@ -26,6 +26,7 @@ COPY_FILES = (
     "pyproject.toml",
     "README.md",
     "CHANGELOG.md",
+    ".gitignore",
     "installer/ezur.iss",
     "frontend/package.json",
     "frontend/package-lock.json",
@@ -149,6 +150,7 @@ def _observation(*failing: str) -> dict:
         "readme_truth",
         "english",
         "workflow_hygiene",
+        "gitignore_hygiene",
         "manifests",
         "memory_health",
     ]
@@ -157,7 +159,7 @@ def _observation(*failing: str) -> dict:
         for name in names
     ]
     return {
-        "version": "0.26.0",
+        "version": "0.27.0",
         "tests": {"total": 0, "passed": 0, "failed": 0, "skipped": 0, "command": "test"},
         "checks": checks,
         "ci": {"state": "unknown", "workflows": []},
@@ -223,11 +225,12 @@ def test_success_raises_rate_and_changes_the_chosen_action(tmp_path: Path) -> No
     assert ra.kind_rate("fix_docs_index", memory) == pytest.approx(2 / 3)
     assert ra.context_rate("fix_docs_index", "docs/README.md", memory) == pytest.approx(7 / 9)
     assert ra.recency_rate("fix_docs_index", memory) == pytest.approx(2 / 3)
-    assert ra.effective_rate("fix_docs_index", "docs/README.md", memory) == pytest.approx(13 / 18)
+    assert ra.recency_rate("fix_docs_index", memory, context="docs/README.md") == pytest.approx(2 / 3)
+    assert ra.effective_rate("fix_docs_index", "docs/README.md", memory) == pytest.approx(32 / 45)
     after = ra.decide(observation, memory=memory)
     docs_after = next(item for item in after if item["kind"] == "fix_docs_index")
     assert docs_after["score"] > before
-    assert docs_after["score"] == pytest.approx(0.85 * (0.25 + 0.75 * 13 / 18))
+    assert docs_after["score"] == pytest.approx(0.85 * (0.25 + 0.75 * 32 / 45))
     assert docs_after["confidence"] == pytest.approx(1 / 3)
 
 
@@ -352,6 +355,7 @@ def test_real_cycle_on_the_repo_checks_writes_memory(repo: Path) -> None:
         "readme_truth",
         "english",
         "workflow_hygiene",
+        "gitignore_hygiene",
         "manifests",
         "memory_health",
     }
@@ -369,7 +373,13 @@ def test_real_cycle_on_the_repo_checks_writes_memory(repo: Path) -> None:
     assert memory["history"][0]["ok"] is True
 
     again = ra.run_cycle({"root": repo, "ci": False})
-    assert again["report_line"] == "agent: Verify data manifests · hit rate 100% (2/2) · 0 blocked"
+    assert again["chosen"]["kind"] == "fix_docs_index"
+    assert again["chosen"]["explore"] is True
+    assert again["report_line"] == "agent: Verify docs index · hit rate 100% (2/2) · 0 blocked"
+    third = ra.run_cycle({"root": repo, "ci": False})
+    assert third["chosen"]["kind"] == "refresh_manifests"
+    assert "explore" not in third["chosen"]
+    assert third["report_line"] == "agent: Verify data manifests · hit rate 100% (3/3) · 0 blocked"
 
 
 def test_nothing_to_do_keeps_the_observation_in_memory(repo: Path) -> None:
@@ -379,12 +389,13 @@ def test_nothing_to_do_keeps_the_observation_in_memory(repo: Path) -> None:
         {"kind": "refresh_manifests", "context": "data", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "fix_docs_index", "context": "docs/README.md", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "repair_memory", "context": ".agent/memory.json", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
+        {"kind": "fix_gitignore", "context": ".gitignore", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
     ]
     ra.save_memory(memory, repo)
     report = ra.run_cycle({"root": repo, "ci": False})
     assert report["chosen"] is None
     assert report["result"] is None
-    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 3 blocked"
+    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 4 blocked"
     saved = ra.load_memory(repo)
     assert saved["idle_cycles"] == 1
     assert saved["last_observation"]["checks"]
@@ -410,10 +421,17 @@ def test_observe_runs_the_real_repo_checks() -> None:
         "readme_truth",
         "english",
         "workflow_hygiene",
+        "gitignore_hygiene",
         "manifests",
         "memory_health",
     }
     assert all(check["ok"] for check in checks.values()), checks
+    assert observation["summary"] == {
+        "checks_ok": len(observation["checks"]),
+        "checks_total": len(observation["checks"]),
+        "failed": [],
+    }
+    assert observation["summary"]["checks_total"] == 9
     assert set(observation["tests"]) == {"total", "passed", "failed", "skipped", "command"}
     assert observation["deps"]["missing"] == 0
     assert observation["deps"]["pinned"] >= 30
@@ -649,7 +667,7 @@ def test_cli_plain_output_shows_the_report_line(repo: Path) -> None:
     done = _cli("run", "--root", str(repo))
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[0] == "agent: Verify data manifests · hit rate 100% (1/1) · 0 blocked"
-    assert "checks: 8/8 ok" in done.stdout
+    assert "checks: 9/9 ok" in done.stdout
     plain = _cli("status", "--root", str(repo))
     assert plain.returncode == 0
     assert plain.stdout.splitlines()[0].startswith("agent: Verify data manifests")
@@ -1040,11 +1058,13 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "refresh_manifests",
         "fix_docs_index",
         "repair_memory",
+        "fix_gitignore",
     ]
     assert [item["title"] for item in candidates] == [
         "Verify data manifests",
         "Verify docs index",
         "Verify agent memory",
+        "Verify gitignore rules",
     ]
     for candidate in candidates:
         result = ra.act(candidate, {"root": repo})
@@ -1061,3 +1081,192 @@ def test_cli_status_shows_confidence_streak_and_retry(repo: Path) -> None:
     assert "confidence 50%" in done.stdout
     assert "streak 2" in done.stdout
     assert "retry in" in done.stdout
+
+
+# --------------------------------------------------------------------------- #
+# round 0.27.0: scope recency, exploration rotation, gitignore hygiene
+# --------------------------------------------------------------------------- #
+
+
+def _history_row(kind: str, context: str, ok: bool, index: int = 0) -> dict:
+    return {
+        "ts": f"2026-12-29T19:0{index}:00Z",
+        "kind": kind,
+        "context": context,
+        "title": kind,
+        "score": 0.3,
+        "ok": ok,
+        "detail": "test",
+    }
+
+
+def test_scope_recency_reacts_faster_than_kind_recency(tmp_path: Path) -> None:
+    memory = ra._fresh_memory()
+    good = _candidate("refresh_manifests", "data")
+    bad = _candidate("refresh_manifests", "docs")
+    for _ in range(4):
+        ra.learn(good, {"ok": True, "changed": [], "detail": "ok"}, root=tmp_path, memory=memory)
+    for _ in range(2):
+        ra.learn(bad, {"ok": False, "changed": [], "detail": "bad"}, root=tmp_path, memory=memory)
+    kind_recent = ra.recency_rate("refresh_manifests", memory)
+    scope_recent = ra.recency_rate("refresh_manifests", memory, context="docs")
+    assert scope_recent < kind_recent
+    assert ra.recency_rate("refresh_manifests", memory, context="never") == pytest.approx(
+        ra.context_rate("refresh_manifests", "never", memory)
+    )
+    assert ra.effective_rate("refresh_manifests", "docs", memory) < ra.effective_rate(
+        "refresh_manifests", "data", memory
+    )
+
+
+def test_status_shows_context_confidence_and_scope_recency(tmp_path: Path) -> None:
+    cand = _candidate("fix_docs_index", "docs/README.md")
+    for _ in range(2):
+        ra.learn(cand, {"ok": True, "changed": [], "detail": "ok"}, root=tmp_path)
+    summary = ra.status(tmp_path)
+    ctx = summary["per_kind"]["fix_docs_index"]["contexts"]["docs/README.md"]
+    assert ctx["confidence"] == pytest.approx(2 / 4)
+    assert ctx["recency_rate"] == pytest.approx(2.75 / 3.75)
+    assert ctx["rate"] == pytest.approx(7 / 8)
+
+
+def test_explore_rotates_to_the_longest_waiting_alternative() -> None:
+    memory = ra._fresh_memory()
+    memory["history"] = [_history_row("refresh_manifests", "data", True)]
+    candidates = ra.decide(_observation(), memory=memory)
+    selected = ra._select_candidate(candidates, memory)
+    assert selected[0]["kind"] == "fix_docs_index"
+    assert selected[0]["explore"] is True
+    assert selected[0]["reason"].startswith("explore: ")
+    assert selected[1]["kind"] == "refresh_manifests"
+
+    memory["history"] = [
+        _history_row("refresh_manifests", "data", True, 0),
+        _history_row("fix_docs_index", "docs/README.md", True, 1),
+    ]
+    selected = ra._select_candidate(candidates, memory)
+    assert selected[0]["kind"] == "refresh_manifests"
+    assert "explore" not in selected[0]
+
+    memory["history"] = [
+        _history_row("refresh_manifests", "data", True, 0),
+        _history_row("fix_docs_index", "docs/README.md", True, 1),
+        _history_row("refresh_manifests", "data", True, 2),
+    ]
+    selected = ra._select_candidate(candidates, memory)
+    assert selected[0]["kind"] == "repair_memory"
+    assert selected[0]["explore"] is True
+
+    memory["history"] = [
+        _history_row("refresh_manifests", "data", True, 0),
+        _history_row("refresh_manifests", "data", False, 1),
+    ]
+    selected = ra._select_candidate(candidates, memory)
+    assert selected[0]["kind"] == "refresh_manifests"
+    assert "explore" not in selected[0]
+
+
+def test_explore_skips_alternatives_below_the_floor() -> None:
+    memory = ra._fresh_memory()
+    memory["history"] = [_history_row("fix_version_consistency", "version-files", True)]
+    top = ra._candidate("fix_version_consistency", "version-files", "Sync version spots", "r", 0.95, "e", memory)
+    low = ra._candidate("fix_gitignore", ".gitignore", "Verify gitignore rules", "r", 0.15, "e", memory)
+    top["score"] = 1.0
+    low["score"] = 0.2
+    selected = ra._select_candidate([top, low], memory)
+    assert selected[0]["kind"] == "fix_version_consistency"
+    assert "explore" not in selected[0]
+
+
+def test_cycle_explores_and_records_the_explore_flag(repo: Path, monkeypatch) -> None:
+    observation = ra.observe(repo, {"ci": False})
+    monkeypatch.setattr(ra, "observe", lambda root=None, options=None: observation)
+    first = ra.run_cycle({"root": repo, "ci": False})
+    assert first["chosen"]["kind"] == "refresh_manifests"
+    assert "explore" not in first["chosen"]
+    second = ra.run_cycle({"root": repo, "ci": False})
+    assert second["chosen"]["kind"] == "fix_docs_index"
+    assert second["chosen"]["explore"] is True
+    assert second["report_line"] == "agent: Verify docs index · hit rate 100% (2/2) · 0 blocked"
+    saved = ra.load_memory(repo)
+    assert saved["history"][-1]["explore"] is True
+    assert saved["history"][-1]["kind"] == "fix_docs_index"
+
+
+def test_gitignore_hygiene_check_and_fix_gitignore(repo: Path) -> None:
+    ignore = repo / ".gitignore"
+    original = ignore.read_text(encoding="utf-8")
+    stripped = (
+        "\n".join(
+            line
+            for line in original.splitlines()
+            if line.strip() not in ra.REQUIRED_IGNORE_PATTERNS
+        ).rstrip("\n")
+        + "\n"
+    )
+    ignore.write_text(stripped, encoding="utf-8")
+    _git(repo, "add", "-A")
+    check = ra._check_gitignore(repo)
+    assert check["ok"] is False
+    assert "missing patterns" in check["detail"]
+    observation = ra.observe(repo, {"ci": False})
+    hygiene = next(item for item in observation["checks"] if item["name"] == "gitignore_hygiene")
+    assert hygiene["ok"] is False
+    assert observation["summary"]["failed"] == ["gitignore_hygiene"]
+    chosen = ra.decide(observation, memory=ra._fresh_memory())[0]
+    assert chosen["kind"] == "fix_gitignore"
+    assert chosen["title"] == "Fix gitignore rules"
+
+    preview = ra.act(chosen, {"root": repo, "dryRun": True})
+    assert preview["ok"] is True
+    assert preview["changed"] == [".gitignore"]
+    assert ignore.read_text(encoding="utf-8") == stripped
+
+    result = ra.act(chosen, {"root": repo})
+    assert result["ok"] is True
+    assert result["changed"] == [".gitignore"]
+    fixed = ignore.read_text(encoding="utf-8")
+    for pattern in ra.REQUIRED_IGNORE_PATTERNS:
+        assert pattern in fixed.splitlines()
+    assert "# Repo agent: temp files, memory archives and local downloads." in fixed
+    assert ra._check_gitignore(repo)["ok"] is True
+    again = ra.act(chosen, {"root": repo})
+    assert again["ok"] is True
+    assert again["changed"] == []
+
+
+def test_fix_gitignore_refuses_tracked_generated_files(repo: Path) -> None:
+    (repo / "debug.log").write_text("log\n", encoding="utf-8")
+    _git(repo, "add", "-f", "debug.log")
+    check = ra._check_gitignore(repo)
+    assert check["ok"] is False
+    assert "tracked generated files" in check["detail"]
+    assert "debug.log" in check["detail"]
+    result = ra.act({"kind": "fix_gitignore", "context": ".gitignore"}, {"root": repo})
+    assert result["ok"] is False
+    assert "git rm --cached" in result["detail"]
+    assert (repo / "debug.log").exists()
+
+
+def test_observe_runs_ci_and_deps_inside_the_pool(repo: Path, monkeypatch) -> None:
+    calls: list[str] = []
+    real_ci = ra._ci_signal
+    real_deps = ra._deps_signal
+
+    def fake_ci(root, options):
+        calls.append("ci")
+        return real_ci(root, options)
+
+    def fake_deps(root):
+        calls.append("deps")
+        return real_deps(root)
+
+    monkeypatch.setattr(ra, "_ci_signal", fake_ci)
+    monkeypatch.setattr(ra, "_deps_signal", fake_deps)
+    observation = ra.observe(repo, {"ci": False})
+    assert sorted(calls) == ["ci", "deps"]
+    assert observation["summary"]["checks_total"] == 9
+    assert observation["summary"]["checks_ok"] == 9
+    assert observation["summary"]["failed"] == []
+    assert observation["ci"]["state"] == "unknown"
+    assert observation["deps"]["manifest"].startswith("requirements.txt")

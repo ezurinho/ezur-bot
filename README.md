@@ -1,11 +1,11 @@
 # ezur bot
 
-[![Install ezur-setup-0.26.0.exe](https://img.shields.io/badge/Install-ezur--setup--0.26.0.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.26.0.exe)
+[![Install ezur-setup-0.27.0.exe](https://img.shields.io/badge/Install-ezur--setup--0.27.0.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.27.0.exe)
 [![Download ezur.exe](https://img.shields.io/badge/Download-ezur.exe-1f6feb?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur.exe)
 
 ezur bot is a local **paper-trading** terminal. It runs a deterministic engine on public crypto candles, shows the result in a browser dashboard, and never places a real order.
 
-Release 0.26.0 makes the repo agent learn better and never sit idle: the score now blends a scope-aware success rate with a recency-weighted rate, every kind and scope keeps a failure streak that resets on success, a blocked action cools down for 30 minutes and then comes back as a lower-scored probe retry, and `status` shows per-kind confidence. The agent adds a memory health check with a safe repair action, runs the workflow hygiene check, offers three low-rank verify actions when every check passes, and observes faster (parallel checks, single-pass file hashes). Paper only, no real money until the forward test passes.
+Release 0.27.0 sharpens the repo agent again: a new gitignore hygiene check and safe fix keep temp files, memory archives and local downloads out of the repo; the learned rate now adds a scope recency rate so each scope reacts faster to its newest outcomes; after a successful action the agent rotates to the alternative that has waited longest instead of repeating the same verify action; `status` shows per-scope confidence and recency; and observation runs the CI and deps probes inside the same thread pool and reports a check summary. Paper only, no real money until the forward test passes.
 
 ## Research status
 
@@ -76,7 +76,7 @@ The web research notes are in `docs/research/round-0.5.0.md` (hour-of-day entry 
 
 ## Install
 
-- **Windows setup (recommended)**: download `ezur-setup-0.26.0.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
+- **Windows setup (recommended)**: download `ezur-setup-0.27.0.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
 - **Single file**: download `ezur.exe` and run it directly. The app is unsigned, so SmartScreen may warn.
 - **Source**: `python -m pip install -r requirements.txt`, then `cd frontend && npm install && npm run build && cd ..`.
 
@@ -173,10 +173,10 @@ The Lab page has a Presets card with twelve one-click presets. Each row shows th
 
 The repo agent keeps this repository healthy on its own. It is deterministic and local: no LLM, not a chatbot.
 
-- **OBSERVE**: reads the version spots, the docs index, the docs placeholders, the README truth check, the English copy check, the workflow hygiene check, the data manifests, the agent memory health, the last saved test result, CI and dependencies. The check scripts run in parallel and each data file is hashed once; the observation reports `duration_ms`.
-- **DECIDE**: turns every failing check into a ranked candidate. The score is the rule weight times the learned rate: `score = base * (0.25 + 0.75 * effective_rate)`. `effective_rate` blends a scope-aware rate (`context_rate`, with the kind rate as its prior) and a recency-weighted rate (`recency_rate`, newest outcome weight 1 and 0.75 per older step). When every check passes, three low-rank verify actions remain (`refresh_manifests`, `fix_docs_index`, `repair_memory`) so the agent never sits idle; when the top action is blocked it explores the next best one.
-- **ACT**: fixes only safe things and is idempotent: syncs version files and README asset names, fixes the docs index, replaces known doc placeholders, refreshes stale data manifests and repairs a broken agent memory file (it refuses to overwrite unreadable data).
-- **LEARN**: saves every decision and its outcome in `.agent/memory.json`. Each kind and scope keeps a failure streak that resets on success. Two failures block the action for a 30 minute cooldown (each extra failure doubles it up to one day); after the cooldown the agent may probe it again with its score multiplied by 0.6. A success clears the block. `status` shows per-kind confidence (`tries / (tries + 2)`), streak and per-scope rates.
+- **OBSERVE**: reads the version spots, the docs index, the docs placeholders, the README truth check, the English copy check, the workflow hygiene check, the gitignore hygiene check, the data manifests, the agent memory health, the last saved test result, CI and dependencies. The check scripts, the CI and deps probes and the local scans run together in a thread pool, each data file is hashed once and the observation reports `duration_ms` and a `summary` with the check counts and failed names.
+- **DECIDE**: turns every failing check into a ranked candidate. The score is the rule weight times the learned rate: `score = base * (0.25 + 0.75 * effective_rate)`. `effective_rate` blends a scope-aware rate (`context_rate`, with the kind rate as its prior), a kind recency-weighted rate (`recency_rate`, newest outcome weight 1 and 0.75 per older step) and a scope recency-weighted rate. When every check passes, four low-rank verify actions remain (`refresh_manifests`, `fix_docs_index`, `repair_memory`, `fix_gitignore`) so the agent never sits idle; when the top action is blocked it explores the next best one, and after a successful action it rotates to the alternative that has waited longest.
+- **ACT**: fixes only safe things and is idempotent: syncs version files and README asset names, fixes the docs index, replaces known doc placeholders, refreshes stale data manifests, adds the missing generated-path rules to `.gitignore` and repairs a broken agent memory file (it refuses to overwrite unreadable data or touch tracked generated files).
+- **LEARN**: saves every decision and its outcome in `.agent/memory.json`. Each kind and scope keeps a failure streak that resets on success. Two failures block the action for a 30 minute cooldown (each extra failure doubles it up to one day); after the cooldown the agent may probe it again with its score multiplied by 0.6. A success clears the block. `status` shows per-kind confidence (`tries / (tries + 2)`), streak and per-scope rates, confidence and recency.
 
 ```bash
 python -m server.repo_agent run            # observe, decide, act the best action, learn

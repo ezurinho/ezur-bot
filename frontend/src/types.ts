@@ -745,6 +745,8 @@ export interface RepoAgentContext {
   losses: number;
   tries: number;
   rate: number;
+  recency_rate?: number;
+  confidence?: number;
   streak?: number;
   last?: string | null;
 }
@@ -770,6 +772,7 @@ export interface RepoAgentLast {
   ok?: boolean;
   detail?: string;
   probe?: boolean;
+  explore?: boolean;
 }
 
 export interface RepoAgentInfo {
