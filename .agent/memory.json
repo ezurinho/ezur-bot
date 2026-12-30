@@ -2,22 +2,22 @@
   "version": 1,
   "stats": {
     "refresh_manifests": {
-      "wins": 5,
+      "wins": 6,
       "losses": 0,
-      "tries": 5,
-      "last": "2026-12-30T12:25:24Z",
+      "tries": 6,
+      "last": "2026-12-30T14:44:10Z",
       "streak": 0,
       "contexts": {
         "data": {
-          "wins": 4,
+          "wins": 5,
           "losses": 0,
-          "tries": 4,
+          "tries": 5,
           "streak": 0,
-          "last": "2026-12-30T12:25:24Z",
-          "win_streak": 2
+          "last": "2026-12-30T14:44:10Z",
+          "win_streak": 3
         }
       },
-      "win_streak": 2
+      "win_streak": 3
     },
     "fix_gitignore": {
       "wins": 2,
@@ -38,20 +38,22 @@
       "win_streak": 1
     },
     "fix_docs_index": {
-      "wins": 1,
+      "wins": 2,
       "losses": 0,
-      "tries": 1,
+      "tries": 2,
       "streak": 0,
-      "last": "2026-12-30T03:56:40Z",
+      "last": "2026-12-30T14:44:16Z",
       "contexts": {
         "docs/README.md": {
-          "wins": 1,
+          "wins": 2,
           "losses": 0,
-          "tries": 1,
+          "tries": 2,
           "streak": 0,
-          "last": "2026-12-30T03:56:40Z"
+          "last": "2026-12-30T14:44:16Z",
+          "win_streak": 1
         }
-      }
+      },
+      "win_streak": 1
     },
     "repair_memory": {
       "wins": 1,
@@ -156,6 +158,25 @@
       "score": 0.11749999999999998,
       "ok": true,
       "detail": ".gitignore already covers the generated paths",
+      "explore": true
+    },
+    {
+      "ts": "2026-12-30T14:44:10Z",
+      "kind": "refresh_manifests",
+      "context": "data",
+      "title": "Verify data manifests",
+      "score": 0.3160290629054505,
+      "ok": true,
+      "detail": "133 data manifests and 11 dataset entries match"
+    },
+    {
+      "ts": "2026-12-30T14:44:16Z",
+      "kind": "fix_docs_index",
+      "context": "docs/README.md",
+      "title": "Verify docs index",
+      "score": 0.1921580110915296,
+      "ok": true,
+      "detail": "docs index already current",
       "explore": true
     }
   ]

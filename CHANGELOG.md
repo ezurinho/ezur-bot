@@ -1,3 +1,12 @@
+## 0.30.0 - 2026-12-30
+
+- **Repo agent, new installer bundle check (`server/repo_agent.py`)**: new `installer_files` check reads the literal `ROOT / "..."` paths in `installer/ezur.spec` and fails when a bundled file is missing from the checkout; generated paths like `frontend/dist` (built by the release workflow) are skipped. On this repo it checks 111 paths and skips 1 (112 references). Observation now runs 13 checks in a 14-worker pool.
+- **Repo agent, docs links cover CHANGELOG (`server/repo_agent.py`)**: the `docs_links` check and the `fix_docs_links` action now scan `CHANGELOG.md` too, so a moved archive link there is found and repaired like the links in README.md and docs.
+- **Repo agent, time-aware recency (`server/repo_agent.py`)**: `recency_rate` multiplies each outcome's weight by `0.5 ** (age_hours / 24)` next to the newest history entry (`RECENCY_HALF_LIFE_HOURS = 24.0`), so stale evidence fades toward the prior 0.5 and fresh outcomes weigh more. Outcomes recorded at the same time keep the same weights as before.
+- **Repo agent, UCB explore flag (`server/repo_agent.py`)**: when the UCB `rank` puts a different kind on top than the plain score order, `_select_candidate` marks the pick `explore` and prefixes its reason with `explore: `, so the history and the status show when exploration changed the choice.
+- **Docs**: README release line, badge and install line, updated "Repo agent" section; `docs/API.md` repo agent section (0.30.0); CHANGELOG 0.30.0; version 0.30.0 in `server/__init__.py`, `pyproject.toml`, `frontend/package.json`, `frontend/package-lock.json`, `installer/ezur.iss`.
+- **Tests**: `tests/test_repo_agent.py` adds tests for the installer bundle check (missing file, generated path skip, no spec), docs links and the fix in CHANGELOG.md, and the time-aware recency half-life; the real observe test expects 13 checks and the UCB test checks the `explore` flag.
+
 ## 0.29.0 - 2026-12-30
 
 - **Repo agent, two new checks (`server/repo_agent.py`)**: new `frontend_english` check reads the banned word pattern from `tests/test_frontend_english.py` (one shared list, nothing to drift) and scans `frontend/src/**/*.ts,tsx` with test files skipped (153 files on this repo, 0 hits). New `requirements_sync` check reads `pyproject.toml` and `requirements.txt`: every project dependency must be pinned as `name==version` with at least one `--hash=sha256:` line and the pin must be at or above the pyproject minimum (6 dependencies on this repo). Observation now runs 12 checks.

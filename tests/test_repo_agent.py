@@ -84,6 +84,8 @@ def make_repo(root: Path) -> Path:
     docs = root / "docs"
     (docs / "research").mkdir(parents=True, exist_ok=True)
     (docs / "plans").mkdir(parents=True, exist_ok=True)
+    (docs / "changelog").mkdir(parents=True, exist_ok=True)
+    (docs / "changelog" / "CHANGELOG-0.1-0.9.md").write_text("# Old changelog\n", encoding="utf-8")
     (docs / "A.md").write_text("# Doc A\n", encoding="utf-8")
     (docs / "research" / "r.md").write_text("# Research R\n", encoding="utf-8")
     (docs / "plans" / "p.md").write_text("# Plan P\n", encoding="utf-8")
@@ -159,6 +161,7 @@ def _observation(*failing: str) -> dict:
         "manifests",
         "memory_health",
         "requirements_sync",
+        "installer_files",
     ]
     checks = [
         {"name": name, "ok": name not in failing, "detail": "failed" if name in failing else "ok"}
@@ -367,6 +370,7 @@ def test_real_cycle_on_the_repo_checks_writes_memory(repo: Path) -> None:
         "manifests",
         "memory_health",
         "requirements_sync",
+        "installer_files",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert report["chosen"]["kind"] == "refresh_manifests"
@@ -436,10 +440,11 @@ def test_observe_runs_the_real_repo_checks() -> None:
         "manifests",
         "memory_health",
         "requirements_sync",
+        "installer_files",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert observation["summary"]["checks_ok"] == len(observation["checks"])
-    assert observation["summary"]["checks_total"] == 12
+    assert observation["summary"]["checks_total"] == 13
     assert observation["summary"]["failed"] == []
     assert observation["summary"]["slowest_check"] in checks
     assert observation["summary"]["slowest_ms"] >= 0
@@ -683,7 +688,7 @@ def test_cli_plain_output_shows_the_report_line(repo: Path) -> None:
     done = _cli("run", "--root", str(repo))
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[0] == "agent: Verify data manifests · hit rate 100% (1/1) · 0 blocked"
-    assert "checks: 12/12 ok" in done.stdout
+    assert "checks: 13/13 ok" in done.stdout
     assert "slowest:" in done.stdout
     plain = _cli("status", "--root", str(repo))
     assert plain.returncode == 0
@@ -1282,8 +1287,8 @@ def test_observe_runs_ci_and_deps_inside_the_pool(repo: Path, monkeypatch) -> No
     monkeypatch.setattr(ra, "_deps_signal", fake_deps)
     observation = ra.observe(repo, {"ci": False})
     assert sorted(calls) == ["ci", "deps"]
-    assert observation["summary"]["checks_total"] == 12
-    assert observation["summary"]["checks_ok"] == 12
+    assert observation["summary"]["checks_total"] == 13
+    assert observation["summary"]["checks_ok"] == 13
     assert observation["summary"]["failed"] == []
     assert observation["ci"]["state"] == "unknown"
     assert observation["deps"]["manifest"].startswith("requirements.txt")
@@ -1474,7 +1479,10 @@ def test_ucb_exploration_prefers_untried_kind_when_close() -> None:
     selected = ra._select_candidate([tried, fresh], memory)
     assert selected[0]["kind"] == "fix_docs_index"
     assert selected[0]["rank"] == pytest.approx(0.28 + ra.exploration_bonus("fix_docs_index", memory))
+    assert selected[0]["explore"] is True
+    assert selected[0]["reason"].startswith("explore: ")
     assert selected[1]["rank"] == pytest.approx(0.32 + ra.exploration_bonus("refresh_manifests", memory))
+    assert "explore" not in selected[1]
     assert "rank" not in ra.decide(_observation(), memory=memory)[0]
 
     empty = ra._fresh_memory()
@@ -1482,6 +1490,7 @@ def test_ucb_exploration_prefers_untried_kind_when_close() -> None:
     ranked = ra._select_candidate([tried, fresh], empty)
     assert ranked[0]["kind"] == "refresh_manifests"
     assert ranked[0]["rank"] == pytest.approx(0.32)
+    assert "explore" not in ranked[0]
 
 
 def test_changelog_top_version_must_be_current(repo: Path) -> None:
@@ -1552,3 +1561,76 @@ def test_git_signal_reports_missing_repo(tmp_path: Path) -> None:
     signal = ra._git_signal(tmp_path)
     assert signal["available"] is False
     assert signal["branch"] == "" and signal["head"] == "" and signal["dirty"] == 0
+
+
+# --------------------------------------------------------------------------- #
+# round 0.30.0: installer bundle check, CHANGELOG links, time-aware recency
+# --------------------------------------------------------------------------- #
+
+
+def test_installer_files_check_catches_missing_bundle_file(repo: Path) -> None:
+    assert ra._check_installer_files(repo)["ok"] is True
+    spec = repo / "installer" / "ezur.spec"
+    spec.write_text(
+        "DATAS = [\n"
+        '    (str(ROOT / "frontend" / "dist"), "frontend/dist"),\n'
+        '    (str(ROOT / "CHANGELOG.md"), "."),\n'
+        '    (str(ROOT / "README.md"), "."),\n'
+        "]\n",
+        encoding="utf-8",
+    )
+    check = ra._check_installer_files(repo)
+    assert check["ok"] is True
+    assert check["detail"] == "2 bundled paths exist; 1 generated path skipped"
+    spec.write_text(
+        "DATAS = [\n"
+        '    (str(ROOT / "CHANGELOG.md"), "."),\n'
+        '    (str(ROOT / "docs" / "research" / "round-9.9.9-report.json"), "docs/research"),\n'
+        "]\n",
+        encoding="utf-8",
+    )
+    broken = ra._check_installer_files(repo)
+    assert broken["ok"] is False
+    assert "docs/research/round-9.9.9-report.json" in broken["detail"]
+    spec.unlink()
+    assert ra._check_installer_files(repo)["ok"] is True
+
+
+def test_docs_links_check_includes_changelog(repo: Path) -> None:
+    changelog = repo / "CHANGELOG.md"
+    original = changelog.read_text(encoding="utf-8")
+    changelog.write_text(original + "\nSee [A](A.md).\n", encoding="utf-8")
+    check = ra._check_docs_links(repo)
+    assert check["ok"] is False
+    assert "CHANGELOG.md -> A.md (moved?)" in check["detail"]
+    result = ra.act({"kind": "fix_docs_links", "context": "markdown-links"}, {"root": repo})
+    assert result["ok"] is True
+    assert result["changed"] == ["CHANGELOG.md"]
+    assert "[A](docs/A.md)" in changelog.read_text(encoding="utf-8")
+    assert ra._check_docs_links(repo)["ok"] is True
+    changelog.write_text(original + "\nSee [gone](missing.md).\n", encoding="utf-8")
+    refused = ra.act({"kind": "fix_docs_links", "context": "markdown-links"}, {"root": repo})
+    assert refused["ok"] is False
+    assert "CHANGELOG.md -> missing.md" in refused["detail"]
+    assert "[gone](missing.md)" in changelog.read_text(encoding="utf-8")
+
+
+def test_time_aware_recency_decays_older_outcomes() -> None:
+    memory = ra._fresh_memory()
+    newest = "2026-12-30T00:00:00Z"
+    memory["history"] = [
+        {"ts": "2026-12-28T00:00:00Z", "kind": "fix_docs_index", "context": "docs/README.md", "ok": False, "detail": "old loss"},
+        {"ts": newest, "kind": "fix_docs_index", "context": "docs/README.md", "ok": True, "detail": "new win"},
+    ]
+    two_days_old = 0.75 * 0.5 ** (48 / ra.RECENCY_HALF_LIFE_HOURS)
+    assert ra.recency_rate("fix_docs_index", memory) == pytest.approx((1.0 + 1.0) / (1.0 + two_days_old + 2.0))
+    memory["history"][0]["ts"] = newest
+    fresh = ra.recency_rate("fix_docs_index", memory)
+    assert fresh == pytest.approx((1.0 + 1.0) / (1.0 + 0.75 + 2.0))
+    memory["history"] = [
+        {"ts": "2026-12-27T00:00:00Z", "kind": "fix_docs_index", "context": "docs/README.md", "ok": True, "detail": "stale win"},
+        {"ts": newest, "kind": "refresh_manifests", "context": "data", "ok": True, "detail": "other kind"},
+    ]
+    stale = ra.recency_rate("fix_docs_index", memory)
+    assert stale == pytest.approx((0.5 ** (72 / ra.RECENCY_HALF_LIFE_HOURS) + 1.0) / (0.5 ** (72 / ra.RECENCY_HALF_LIFE_HOURS) + 2.0))
+    assert stale < fresh

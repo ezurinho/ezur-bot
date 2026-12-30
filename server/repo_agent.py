@@ -2,22 +2,27 @@
 
 Deterministic and local. No LLM, not a chatbot.
 
-- OBSERVE: version consistency, docs index, docs placeholders, docs links,
-  README truth, English copy, frontend English copy, workflow hygiene,
-  gitignore hygiene, data manifests, agent memory health and requirements
-  sync, plus the last saved test result, CI, deps and a git branch signal.
-  The checks, CI, deps and git probe run together in a small thread pool,
-  each check is timed, each data file is hashed once and the observation
-  carries a check summary with the slowest check.
+- OBSERVE: version consistency, docs index, docs placeholders, docs links
+  (README.md, CHANGELOG.md and docs), README truth, English copy, frontend
+  English copy, workflow hygiene, gitignore hygiene, data manifests, agent
+  memory health, requirements sync and installer bundle files, plus the last
+  saved test result, CI, deps and a git branch signal. The checks, CI, deps
+  and git probe run together in a small thread pool, each check is timed,
+  each data file is hashed once and the observation carries a check summary
+  with the slowest check.
 - DECIDE: every failing check becomes a ranked candidate. The score is the
   rule weight times the learned success rate: a context-aware rate (the kind
   rate is the prior for each scope) blended with a kind recency rate and a
   scope recency rate that react faster to the newest outcomes, plus a small
-  win-streak momentum bonus. When nothing fails, the agent still has low-rank
-  verify actions so it never sits idle. Selection adds a UCB exploration
-  bonus to each available action, so a kind that was tried less gets a small
-  boost, and after a successful verify it rotates to the action that has
-  waited longest instead of repeating the same one.
+  win-streak momentum bonus. The recency rates also decay with time: an
+  outcome loses half its weight per 24 hours of age next to the newest one,
+  so stale evidence fades toward the prior. When nothing fails, the agent
+  still has low-rank verify actions so it never sits idle. Selection adds a
+  UCB exploration bonus to each available action, so a kind that was tried
+  less gets a small boost; when that rank puts another kind on top than the
+  plain score, the pick is marked ``explore``. After a successful verify it
+  rotates to the action that has waited longest instead of repeating the
+  same one.
 - ACT: safe and idempotent fixes only. It never deletes user data, never
   pushes, never tags and never publishes a release.
 - LEARN: every action and its outcome is saved in ``.agent/memory.json``.
@@ -70,6 +75,7 @@ PROBE_DECAY = 0.7
 PROBE_FLOOR = 0.2
 RECENCY_WINDOW = 12
 RECENCY_DECAY = 0.75
+RECENCY_HALF_LIFE_HOURS = 24.0
 CONTEXT_PRIOR_WEIGHT = 2.0
 CONFIDENCE_PRIOR = 2.0
 CONTEXT_RATE_WEIGHT = 0.4
@@ -81,6 +87,8 @@ EXPLORE_FLOOR = 0.25
 EXPLORE_BONUS_WEIGHT = 0.15
 FRONTEND_ENGLISH_TEST = "tests/test_frontend_english.py"
 MARKDOWN_LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)\)")
+INSTALLER_SPEC = "installer/ezur.spec"
+SPEC_PATH = re.compile(r'ROOT((?: / "[^"]+")+)')
 DEP_SPEC = re.compile(
     r"^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]+\])?\s*(?:>=\s*([0-9][0-9A-Za-z._-]*))?"
 )
@@ -430,6 +438,17 @@ def context_rate(
     return (wins + CONTEXT_PRIOR_WEIGHT * prior) / (tries + CONTEXT_PRIOR_WEIGHT)
 
 
+def _newest_history_time(memory: dict[str, Any]) -> datetime | None:
+    newest: datetime | None = None
+    for item in memory.get("history") or []:
+        if not isinstance(item, dict):
+            continue
+        moment = _parse_iso(item.get("ts"))
+        if moment is not None and (newest is None or moment > newest):
+            newest = moment
+    return newest
+
+
 def recency_rate(
     kind: str,
     memory: dict[str, Any] | None = None,
@@ -440,10 +459,13 @@ def recency_rate(
     """Recency-weighted success rate over the newest outcomes of one kind.
 
     The newest outcome has weight 1 and each older one is multiplied by
-    ``decay``. With ``context`` it only reads the outcomes of that scope and
-    falls back to the scope rate when the scope has no history yet. Without
-    history it falls back to ``kind_rate``. This makes the agent react faster:
-    a few new wins outweigh old losses.
+    ``decay``. The weight also loses half its value per
+    ``RECENCY_HALF_LIFE_HOURS`` of age next to the newest history entry, so a
+    kind that has not run in a while fades back toward the prior. With
+    ``context`` it only reads the outcomes of that scope and falls back to the
+    scope rate when the scope has no history yet. Without history it falls
+    back to ``kind_rate``. This makes the agent react faster: a few new wins
+    outweigh old losses.
     """
     if memory is None:
         memory = load_memory()
@@ -459,13 +481,21 @@ def recency_rate(
             return context_rate(kind, context, memory)
         return kind_rate(kind, memory)
     recent = rows[-max(1, int(window)):]
+    newest = _newest_history_time(memory)
     weight = 1.0
     weight_sum = 0.0
     win_sum = 0.0
     for item in reversed(recent):
-        weight_sum += weight
+        factor = 1.0
+        if newest is not None:
+            moment = _parse_iso(item.get("ts"))
+            if moment is not None:
+                age_hours = max(0.0, (newest - moment).total_seconds() / 3600.0)
+                factor = 0.5 ** (age_hours / RECENCY_HALF_LIFE_HOURS)
+        weighted = weight * factor
+        weight_sum += weighted
         if item.get("ok"):
-            win_sum += weight
+            win_sum += weighted
         weight *= decay
     return (win_sum + 1.0) / (weight_sum + 2.0)
 
@@ -1108,6 +1138,54 @@ def _git_signal(root: Path) -> dict[str, Any]:
     }
 
 
+def _spec_bundle_paths(root: Path) -> list[str]:
+    """Literal ``ROOT / "a" / "b"`` paths from the PyInstaller spec, as posix paths."""
+    try:
+        text = (root / INSTALLER_SPEC).read_text(encoding="utf-8")
+    except OSError:
+        return []
+    paths: list[str] = []
+    for match in SPEC_PATH.finditer(text):
+        parts = re.findall(r'"([^"]+)"', match.group(1))
+        if parts:
+            paths.append("/".join(parts))
+    return paths
+
+
+def _is_generated_bundle(relative: str) -> bool:
+    return any(relative == part.rstrip("/") or relative.startswith(part) for part in GENERATED_PATH_PARTS)
+
+
+def _check_installer_files(root: Path) -> dict[str, Any]:
+    """Every literal file the installer spec bundles must exist in the checkout."""
+    spec = root / INSTALLER_SPEC
+    if not spec.is_file():
+        return {"name": "installer_files", "ok": True, "detail": "no installer spec"}
+    paths = _spec_bundle_paths(root)
+    if not paths:
+        return {"name": "installer_files", "ok": False, "detail": f"{INSTALLER_SPEC} lists no bundled paths"}
+    checked = 0
+    skipped = 0
+    missing: list[str] = []
+    for relative in paths:
+        if _is_generated_bundle(relative):
+            skipped += 1
+            continue
+        checked += 1
+        if not (root / relative).exists():
+            missing.append(relative)
+    if missing:
+        return {
+            "name": "installer_files",
+            "ok": False,
+            "detail": f"{INSTALLER_SPEC} bundles missing files: " + ", ".join(missing[:8])[:600],
+        }
+    detail = f"{checked} bundled paths exist"
+    if skipped:
+        detail += f"; {skipped} generated path skipped"
+    return {"name": "installer_files", "ok": True, "detail": detail}
+
+
 def _int_value(value: Any, default: int = 0) -> int:
     if isinstance(value, bool):
         return default
@@ -1516,15 +1594,16 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
     """Read the real repo signals: version, tests, checks, CI, errors, deps and git.
 
     The checks, the CI, deps and git probes and the local manifest, memory,
-    gitignore, link, frontend copy and requirements scans run together in a
-    small thread pool, so one slow script does not wait for the others. Each
-    check carries its ``ms`` and the observation carries a ``summary`` with
-    the check counts, the failed check names and the slowest check.
+    gitignore, link, frontend copy, requirements and installer scans run
+    together in a small thread pool, so one slow script does not wait for the
+    others. Each check carries its ``ms`` and the observation carries a
+    ``summary`` with the check counts, the failed check names and the slowest
+    check.
     """
     root_path = _root(root)
     options = dict(options or {})
     started = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=13) as pool:
+    with ThreadPoolExecutor(max_workers=14) as pool:
         spots_future = pool.submit(_timed_spots, root_path)
         manifests_future = pool.submit(_timed, _check_manifests, root_path)
         memory_future = pool.submit(_timed, _memory_health, root_path)
@@ -1532,6 +1611,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         docs_links_future = pool.submit(_timed, _check_docs_links, root_path)
         frontend_future = pool.submit(_timed, _check_frontend_english, root_path)
         requirements_future = pool.submit(_timed, _check_requirements_sync, root_path)
+        installer_future = pool.submit(_timed, _check_installer_files, root_path)
         ci_future = pool.submit(_ci_signal, root_path, options)
         deps_future = pool.submit(_deps_signal, root_path)
         git_future = pool.submit(_git_signal, root_path)
@@ -1556,6 +1636,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         checks.append(memory_future.result())
         checks.append(frontend_future.result())
         checks.append(requirements_future.result())
+        checks.append(installer_future.result())
         ci = ci_future.result()
         deps = deps_future.result()
         git = git_future.result()
@@ -1943,9 +2024,10 @@ def _local_link_target(raw: str) -> str:
 
 def _markdown_files(root: Path) -> list[Path]:
     files: list[Path] = []
-    readme = root / "README.md"
-    if readme.is_file():
-        files.append(readme)
+    for name in ("README.md", "CHANGELOG.md"):
+        path = root / name
+        if path.is_file():
+            files.append(path)
     docs = root / "docs"
     if docs.is_dir():
         files.extend(sorted(docs.rglob("*.md")))
@@ -1953,7 +2035,7 @@ def _markdown_files(root: Path) -> list[Path]:
 
 
 def _docs_link_state(root: Path) -> dict[str, Any]:
-    """Check every relative Markdown link in README.md and docs/*.md.
+    """Check every relative Markdown link in README.md, CHANGELOG.md and docs.
 
     A broken link that matches exactly one file by name in docs/ or the repo
     root is a moved file and gets a repair target; anything else is reported
@@ -2810,8 +2892,10 @@ def _select_candidate(
     blocked one with a lower priority. Every available action gets a UCB
     ``rank``: its score plus ``exploration_bonus`` (bigger for kinds with
     fewer tries), so a close lower-ranked action that was rarely tried can
-    move up. After a successful action, if the same kind is on top again, the
-    agent explores the best alternative that has waited longest.
+    move up; when that rank puts a different kind on top than the plain
+    score, the pick is marked ``explore``. After a successful action, if the
+    same kind is on top again, the agent explores the best alternative that
+    has waited longest.
     """
     moment = now or _now_utc()
     blocked: dict[tuple[str, str], dict[str, Any]] = {}
@@ -2836,6 +2920,11 @@ def _select_candidate(
         available.append(probe)
     for item in available:
         item["rank"] = float(item["score"]) + exploration_bonus(str(item["kind"]), memory)
+    score_top = min(
+        available,
+        key=lambda item: (-item["score"], -item["base"], item["kind"], item["context"]),
+        default=None,
+    )
     available.sort(
         key=lambda item: (
             -item["rank"],
@@ -2845,6 +2934,11 @@ def _select_candidate(
             item["context"],
         )
     )
+    if available and score_top is not None and available[0]["kind"] != score_top["kind"]:
+        pick = dict(available[0])
+        pick["explore"] = True
+        pick["reason"] = f"explore: {pick['reason']}"
+        available = [pick] + available[1:]
     return _explore_alternative(available, memory)
 
 
@@ -2935,12 +3029,13 @@ def agent_payload(root: str | Path | None = None) -> dict[str, Any]:
     summary["frozen"] = frozen
     summary["note"] = (
         "Deterministic repo agent, no LLM. It observes and times the repo checks in "
-        "parallel, including frontend copy, requirements pins and git branch state, "
-        "fixes the safe ones and learns from each outcome with scope-aware and "
-        "recency-weighted rates, win streak momentum, failure streaks and cooldowns "
-        "whose probe factor drops with each extra failure. Selection adds a UCB "
-        "exploration bonus for under-tried kinds, and after a successful action it "
-        "rotates to the alternative that has waited longest."
+        "parallel, including frontend copy, requirements pins, installer bundle "
+        "files and git branch state, fixes the safe ones and learns from each "
+        "outcome with scope-aware and recency-weighted rates that also decay with "
+        "time, win streak momentum, failure streaks and cooldowns whose probe factor "
+        "drops with each extra failure. Selection adds a UCB exploration bonus for "
+        "under-tried kinds (marked explore when it changes the pick), and after a "
+        "successful action it rotates to the alternative that has waited longest."
     )
     return summary
 
