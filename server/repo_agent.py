@@ -3,19 +3,26 @@
 Deterministic and local. No LLM, not a chatbot.
 
 - OBSERVE: version consistency, docs index, docs placeholders, README truth,
-  English copy, data manifests, the last saved test result, CI and deps.
+  English copy, workflow hygiene, data manifests, agent memory health, the
+  last saved test result, CI and deps. The check scripts run in parallel and
+  each data file is hashed once.
 - DECIDE: every failing check becomes a ranked candidate. The score is the
-  rule weight times the learned success rate of the action kind.
+  rule weight times the learned success rate: a context-aware rate (the kind
+  rate is the prior for each scope) blended with a recency-weighted rate that
+  reacts faster to the newest outcomes. When nothing fails, the agent still
+  has low-rank verify actions so it never sits idle.
 - ACT: safe and idempotent fixes only. It never deletes user data, never
   pushes, never tags and never publishes a release.
 - LEARN: every action and its outcome is saved in ``.agent/memory.json``.
-  An action kind and scope that fails twice is left alone until a success
-  clears it.
+  Each kind and scope keeps a failure streak that resets on success. Two
+  failures block the action for a cooldown; after the cooldown the agent may
+  probe it again with a lower score. A success clears the block.
 
 CLI:
     python -m server.repo_agent run [--dry-run] [--json]
     python -m server.repo_agent status [--json]
     python -m server.repo_agent reset-memory
+    python -m server.repo_agent record-tests --total N --passed N --failed N --skipped N --command CMD
 """
 
 from __future__ import annotations
@@ -31,8 +38,10 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 import tomllib
-from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +52,13 @@ LAST_TESTS_NAME = "last-tests.json"
 HISTORY_CAP = 200
 BLOCK_AFTER = 2
 MEMORY_VERSION = 1
+COOLDOWN_MINUTES = 30
+COOLDOWN_MAX_MINUTES = 24 * 60
+PROBE_FACTOR = 0.6
+RECENCY_WINDOW = 12
+RECENCY_DECAY = 0.75
+CONTEXT_PRIOR_WEIGHT = 2.0
+CONFIDENCE_PRIOR = 2.0
 
 # Built from parts so this file itself never trips the placeholder gate.
 PLACEHOLDER_TOKENS = ("ZPH" + "0Z", "ZPH" + "5Z", "mi-" + "servidor", "<" + "per" + "fil>")
@@ -97,15 +113,43 @@ CHECK_RULES: dict[str, dict[str, Any]] = {
         "base": 0.75,
         "reason": "scripts/check_docs_placeholders.py failed: a placeholder token survived in a tracked text file.",
     },
+    "memory_health": {
+        "kind": "repair_memory",
+        "context": ".agent/memory.json",
+        "title": "Repair agent memory",
+        "base": 0.65,
+        "reason": "The agent memory file has a broken or inconsistent field that the agent can normalize safely.",
+    },
 }
-FALLBACK_CANDIDATE = {
-    "kind": "refresh_manifests",
-    "context": "data",
-    "title": "Verify data manifests",
-    "base": 0.35,
-    "reason": "No failing check left: verify the committed data manifests and refresh any stale hash.",
-    "expected": "Every data manifest matches its CSV and the OKX dataset manifest is fresh.",
-}
+FALLBACK_CANDIDATES: list[dict[str, Any]] = [
+    {
+        "kind": "refresh_manifests",
+        "context": "data",
+        "check": "manifests",
+        "title": "Verify data manifests",
+        "base": 0.35,
+        "reason": "No failing check left: verify the committed data manifests and refresh any stale hash.",
+        "expected": "Every data manifest matches its CSV and the OKX dataset manifest is fresh.",
+    },
+    {
+        "kind": "fix_docs_index",
+        "context": "docs/README.md",
+        "check": "docs_index",
+        "title": "Verify docs index",
+        "base": 0.25,
+        "reason": "No failing check left: verify that docs/README.md still lists every doc exactly once.",
+        "expected": "scripts/check_docs_index.py passes.",
+    },
+    {
+        "kind": "repair_memory",
+        "context": ".agent/memory.json",
+        "check": "memory_health",
+        "title": "Verify agent memory",
+        "base": 0.2,
+        "reason": "No failing check left: verify that .agent/memory.json is valid, capped and consistent.",
+        "expected": "The agent memory file is valid, capped and consistent.",
+    },
+]
 
 _CYCLE_LOCK = threading.Lock()
 
@@ -169,26 +213,58 @@ def _write_text(path: Path, text: str) -> None:
     os.replace(temporary, path)
 
 
-def _file_fingerprint(path: Path) -> tuple[str, int, int]:
+def _file_fingerprint(
+    path: Path, cache: dict[str, tuple[str, int, int]] | None = None
+) -> tuple[str, int, int]:
+    """Hash and count rows in one read pass; reuse the result inside one scan."""
+    key = str(path)
+    if cache is not None and key in cache:
+        return cache[key]
     digest = hashlib.sha256()
+    size = 0
+    non_empty = 0
+    carry = b""
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
-    size = path.stat().st_size
-    rows = 0
-    try:
-        with path.open("r", encoding="utf-8", errors="replace") as handle:
-            for line in handle:
-                if line.strip():
-                    rows += 1
-    except OSError:
-        rows = 0
-    return digest.hexdigest(), size, max(0, rows - 1)
+            size += len(chunk)
+            parts = (carry + chunk).split(b"\n")
+            carry = parts.pop()
+            for part in parts:
+                if part.strip():
+                    non_empty += 1
+    if carry.strip():
+        non_empty += 1
+    result = (digest.hexdigest(), size, max(0, non_empty - 1))
+    if cache is not None:
+        cache[key] = result
+    return result
 
 
 def _version_tuple(value: str) -> tuple[int, ...]:
     parts = re.findall(r"\d+", value)
     return tuple(int(part) for part in parts[:4]) or (0,)
+
+
+def _now_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _parse_iso(value: Any) -> datetime | None:
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _iso(value: datetime) -> str:
+    return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 # --------------------------------------------------------------------------- #
@@ -233,7 +309,11 @@ def save_memory(memory: dict[str, Any], root: str | Path | None = None) -> Path:
     path = _memory_path(_root(root))
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps(memory, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    temporary.write_text(
+        json.dumps(memory, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
     os.replace(temporary, path)
     return path
 
@@ -246,6 +326,97 @@ def kind_rate(kind: str, memory: dict[str, Any] | None = None) -> float:
     wins = int(row.get("wins", 0) or 0)
     losses = int(row.get("losses", 0) or 0)
     return (wins + 1) / (wins + losses + 2)
+
+
+def context_rate(
+    kind: str, context: str, memory: dict[str, Any] | None = None
+) -> float:
+    """Success rate for one kind in one scope, with the kind rate as its prior.
+
+    With no outcomes for this scope yet it equals ``kind_rate(kind)``. Once
+    the same action works in one scope and fails in another, the scope with
+    wins moves up and the scope with losses moves down.
+    """
+    if memory is None:
+        memory = load_memory()
+    prior = kind_rate(kind, memory)
+    row = (memory.get("stats") or {}).get(kind) or {}
+    contexts = row.get("contexts") if isinstance(row, dict) else None
+    entry = contexts.get(context) if isinstance(contexts, dict) else None
+    if not isinstance(entry, dict):
+        return prior
+    wins = int(entry.get("wins", 0) or 0)
+    losses = int(entry.get("losses", 0) or 0)
+    tries = wins + losses
+    if tries <= 0:
+        return prior
+    return (wins + CONTEXT_PRIOR_WEIGHT * prior) / (tries + CONTEXT_PRIOR_WEIGHT)
+
+
+def recency_rate(
+    kind: str,
+    memory: dict[str, Any] | None = None,
+    window: int = RECENCY_WINDOW,
+    decay: float = RECENCY_DECAY,
+) -> float:
+    """Recency-weighted success rate over the newest outcomes of one kind.
+
+    The newest outcome has weight 1 and each older one is multiplied by
+    ``decay``. It falls back to ``kind_rate`` when the history has no row for
+    this kind. This makes the agent react faster: a few new wins outweigh old
+    losses.
+    """
+    if memory is None:
+        memory = load_memory()
+    rows = [
+        item
+        for item in (memory.get("history") or [])
+        if isinstance(item, dict) and item.get("kind") == kind
+    ]
+    if not rows:
+        return kind_rate(kind, memory)
+    recent = rows[-max(1, int(window)):]
+    weight = 1.0
+    weight_sum = 0.0
+    win_sum = 0.0
+    for item in reversed(recent):
+        weight_sum += weight
+        if item.get("ok"):
+            win_sum += weight
+        weight *= decay
+    return (win_sum + 1.0) / (weight_sum + 2.0)
+
+
+def effective_rate(
+    kind: str, context: str, memory: dict[str, Any] | None = None
+) -> float:
+    """The learned rate used by the score: scope-aware and recency-weighted."""
+    if memory is None:
+        memory = load_memory()
+    return 0.5 * context_rate(kind, context, memory) + 0.5 * recency_rate(kind, memory)
+
+
+def kind_confidence(tries: int) -> float:
+    """How much the learned rate can be trusted: tries / (tries + 2), 0..1."""
+    tries = max(0, int(tries or 0))
+    return tries / (tries + CONFIDENCE_PRIOR) if tries else 0.0
+
+
+def _blocked_until(item: dict[str, Any]) -> datetime:
+    """When a blocked action may be probed again."""
+    until = _parse_iso(item.get("until"))
+    if until is not None:
+        return until
+    minutes = int(item.get("cooldown_minutes", COOLDOWN_MINUTES) or COOLDOWN_MINUTES)
+    since = _parse_iso(item.get("since"))
+    if since is not None:
+        return since + timedelta(minutes=max(1, minutes))
+    return _now_utc() + timedelta(minutes=max(1, minutes))
+
+
+def _cooldown_active(item: dict[str, Any], now: datetime | None = None) -> bool:
+    moment = now or _now_utc()
+    return moment < _blocked_until(item)
 
 
 def hit_rate(memory: dict[str, Any] | None = None) -> float:
@@ -270,6 +441,45 @@ def _report_line(title: str, summary: dict[str, Any]) -> str:
     return f"agent: {title or 'nothing to do'} · hit rate {pct}% ({wins}/{tries}) · {blocked} blocked"
 
 
+def _blocked_view(blocked: list[Any], now: datetime | None = None) -> list[dict[str, Any]]:
+    moment = now or _now_utc()
+    view: list[dict[str, Any]] = []
+    for item in blocked:
+        if not isinstance(item, dict):
+            continue
+        row = dict(item)
+        until = _blocked_until(item)
+        retry_in = max(0, int((until - moment).total_seconds()))
+        row.setdefault("cooldown_minutes", COOLDOWN_MINUTES)
+        row["until"] = _iso(until)
+        row["retry_in_s"] = retry_in
+        row["cooling"] = retry_in > 0
+        view.append(row)
+    return view
+
+
+def _contexts_view(row: dict[str, Any], kind: str, memory: dict[str, Any]) -> dict[str, Any]:
+    contexts = row.get("contexts") if isinstance(row, dict) else None
+    view: dict[str, Any] = {}
+    if not isinstance(contexts, dict):
+        return view
+    for context, entry in sorted(contexts.items()):
+        if not isinstance(entry, dict):
+            continue
+        w = int(entry.get("wins", 0) or 0)
+        losses = int(entry.get("losses", 0) or 0)
+        t = w + losses
+        view[str(context)] = {
+            "wins": w,
+            "losses": losses,
+            "tries": t,
+            "rate": context_rate(kind, str(context), memory),
+            "streak": int(entry.get("streak", 0) or 0),
+            "last": entry.get("last"),
+        }
+    return view
+
+
 def _summary(memory: dict[str, Any]) -> dict[str, Any]:
     stats = memory.get("stats") or {}
     per_kind: dict[str, dict[str, Any]] = {}
@@ -288,11 +498,15 @@ def _summary(memory: dict[str, Any]) -> dict[str, Any]:
             "losses": losses,
             "tries": t,
             "rate": (w + 1) / (w + losses + 2),
+            "recency_rate": recency_rate(kind, memory),
+            "streak": int(row.get("streak", 0) or 0),
+            "confidence": kind_confidence(t),
             "last": row.get("last"),
+            "contexts": _contexts_view(row, kind, memory),
         }
     history = memory.get("history") or []
     last = history[-1] if history else None
-    blocked = list(memory.get("blocked") or [])
+    blocked = _blocked_view(list(memory.get("blocked") or []))
     summary: dict[str, Any] = {
         "hit_rate": wins / tries if tries else 0.0,
         "wins": wins,
@@ -468,6 +682,7 @@ def _manifest_state(root: Path) -> dict[str, Any]:
         if (root / "data").is_dir()
         else []
     )
+    cache: dict[str, tuple[str, int, int]] = {}
     problems: list[str] = []
     for path in manifests:
         rel = path.relative_to(root).as_posix()
@@ -483,7 +698,7 @@ def _manifest_state(root: Path) -> dict[str, Any]:
         if not data_path.is_file():
             problems.append(f"{rel}: missing data file {data_path.name}")
             continue
-        digest, size, rows = _file_fingerprint(data_path)
+        digest, size, rows = _file_fingerprint(data_path, cache)
         if manifest.get("sha256") != digest:
             problems.append(f"{rel}: sha256 mismatch")
         if "bytes" in manifest and manifest.get("bytes") != size:
@@ -509,7 +724,7 @@ def _manifest_state(root: Path) -> dict[str, Any]:
                 if not data_path.is_file():
                     problems.append(f"okx-datasets-manifest: missing {entry['path']}")
                     continue
-                digest, size, rows = _file_fingerprint(data_path)
+                digest, size, rows = _file_fingerprint(data_path, cache)
                 if entry.get("sha256") != digest:
                     problems.append(f"okx-datasets-manifest: sha256 mismatch for {entry['path']}")
                 if "bytes" in entry and entry.get("bytes") != size:
@@ -534,6 +749,198 @@ def _check_manifests(root: Path) -> dict[str, Any]:
         }
     detail = f"{len(problems)} stale: " + "; ".join(problems[:5])
     return {"name": "manifests", "ok": False, "detail": detail[:600]}
+
+
+def _int_value(value: Any, default: int = 0) -> int:
+    if isinstance(value, bool):
+        return default
+    if isinstance(value, int):
+        return max(0, value)
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return default
+
+
+def _is_count(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _memory_problems(root: Path) -> list[str]:
+    """What is wrong with .agent/memory.json, from the raw file on disk."""
+    path = root / AGENT_DIR / MEMORY_NAME
+    problems: list[str] = []
+    temporary = path.with_name(path.name + ".tmp")
+    if temporary.exists():
+        problems.append(f"{AGENT_DIR}/{MEMORY_NAME}.tmp left over")
+    if not path.is_file():
+        return problems
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        return problems + [f"unreadable memory: {error}"]
+    if not isinstance(data, dict):
+        return problems + ["memory is not a JSON object"]
+    if data.get("version") != MEMORY_VERSION:
+        problems.append(f"version={data.get('version')} (want {MEMORY_VERSION})")
+    stats = data.get("stats")
+    if not isinstance(stats, dict):
+        problems.append("stats is not an object")
+        stats = {}
+    for kind, row in sorted(stats.items()):
+        if not isinstance(row, dict):
+            problems.append(f"stats.{kind} is not an object")
+            continue
+        wins = row.get("wins", 0)
+        losses = row.get("losses", 0)
+        tries = row.get("tries", 0)
+        if not all(_is_count(value) for value in (wins, losses, tries)):
+            problems.append(f"stats.{kind} counts are invalid")
+        elif tries != wins + losses:
+            problems.append(f"stats.{kind} tries does not equal wins + losses")
+        streak = row.get("streak", 0)
+        if not _is_count(streak):
+            problems.append(f"stats.{kind} streak is invalid")
+        contexts = row.get("contexts")
+        if contexts is not None and not isinstance(contexts, dict):
+            problems.append(f"stats.{kind}.contexts is not an object")
+        elif isinstance(contexts, dict):
+            for context, entry in sorted(contexts.items()):
+                if not isinstance(entry, dict):
+                    problems.append(f"stats.{kind}.contexts.{context} is not an object")
+                    continue
+                cw = entry.get("wins", 0)
+                cl = entry.get("losses", 0)
+                ct = entry.get("tries", 0)
+                if not all(_is_count(value) for value in (cw, cl, ct)):
+                    problems.append(f"stats.{kind}.contexts.{context} counts are invalid")
+                elif ct != cw + cl:
+                    problems.append(f"stats.{kind}.contexts.{context} tries does not equal wins + losses")
+    blocked = data.get("blocked")
+    if not isinstance(blocked, list):
+        problems.append("blocked is not a list")
+    else:
+        for item in blocked:
+            if not isinstance(item, dict) or not item.get("kind") or not item.get("context"):
+                problems.append("blocked entry is incomplete")
+            elif not _is_count(item.get("failures", 0)) or int(item.get("failures", 0) or 0) < BLOCK_AFTER:
+                problems.append(f"blocked {item.get('kind')}/{item.get('context')} has too few failures")
+    history = data.get("history")
+    if not isinstance(history, list):
+        problems.append("history is not a list")
+    else:
+        if len(history) > HISTORY_CAP:
+            problems.append(f"history has {len(history)} entries (cap {HISTORY_CAP})")
+        for item in history[-HISTORY_CAP:]:
+            if not isinstance(item, dict) or not item.get("kind") or not item.get("ts") or "ok" not in item:
+                problems.append("history entry is incomplete")
+                break
+    idle = data.get("idle_cycles", 0)
+    if not _is_count(idle):
+        problems.append("idle_cycles is invalid")
+    return problems
+
+
+def _memory_health(root: Path) -> dict[str, Any]:
+    path = root / AGENT_DIR / MEMORY_NAME
+    problems = _memory_problems(root)
+    if problems:
+        return {"name": "memory_health", "ok": False, "detail": "; ".join(problems[:5])[:600]}
+    if not path.is_file():
+        return {"name": "memory_health", "ok": True, "detail": "no memory file yet"}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    stats = data.get("stats") if isinstance(data.get("stats"), dict) else {}
+    history = data.get("history") if isinstance(data.get("history"), list) else []
+    return {
+        "name": "memory_health",
+        "ok": True,
+        "detail": f"memory ok: {len(stats)} kinds, {len(history)} history entries",
+    }
+
+
+def _normalize_memory(data: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
+    moment = now or _now_utc()
+    normalized: dict[str, Any] = {"version": MEMORY_VERSION}
+    raw_stats = data.get("stats") if isinstance(data.get("stats"), dict) else {}
+    stats: dict[str, Any] = {}
+    for kind, row in raw_stats.items():
+        if not isinstance(row, dict) or not str(kind).strip():
+            continue
+        wins = _int_value(row.get("wins"))
+        losses = _int_value(row.get("losses"))
+        entry: dict[str, Any] = {
+            "wins": wins,
+            "losses": losses,
+            "tries": wins + losses,
+            "streak": _int_value(row.get("streak")),
+            "last": row.get("last"),
+        }
+        raw_contexts = row.get("contexts") if isinstance(row.get("contexts"), dict) else {}
+        contexts: dict[str, Any] = {}
+        for context, crow in raw_contexts.items():
+            if not isinstance(crow, dict):
+                continue
+            cw = _int_value(crow.get("wins"))
+            cl = _int_value(crow.get("losses"))
+            contexts[str(context)] = {
+                "wins": cw,
+                "losses": cl,
+                "tries": cw + cl,
+                "streak": _int_value(crow.get("streak")),
+                "last": crow.get("last"),
+            }
+        if contexts:
+            entry["contexts"] = contexts
+        stats[str(kind)] = entry
+    normalized["stats"] = stats
+    raw_blocked = data.get("blocked") if isinstance(data.get("blocked"), list) else []
+    blocked: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for item in raw_blocked:
+        if not isinstance(item, dict) or not item.get("kind") or not item.get("context"):
+            continue
+        kind = str(item["kind"])
+        context = str(item["context"])
+        if (kind, context) in seen:
+            continue
+        failures = _int_value(item.get("failures"))
+        if failures < BLOCK_AFTER:
+            continue
+        minutes = max(1, _int_value(item.get("cooldown_minutes"), COOLDOWN_MINUTES) or COOLDOWN_MINUTES)
+        since = _parse_iso(item.get("since")) or moment
+        until = _parse_iso(item.get("until")) or (since + timedelta(minutes=minutes))
+        seen.add((kind, context))
+        blocked.append(
+            {
+                "kind": kind,
+                "context": context,
+                "failures": failures,
+                "since": _iso(since),
+                "until": _iso(until),
+                "cooldown_minutes": minutes,
+            }
+        )
+    normalized["blocked"] = blocked
+    raw_history = data.get("history") if isinstance(data.get("history"), list) else []
+    history: list[dict[str, Any]] = []
+    for item in raw_history:
+        if not isinstance(item, dict) or not item.get("kind") or not item.get("ts") or "ok" not in item:
+            continue
+        row = dict(item)
+        row["kind"] = str(row["kind"])
+        row["ts"] = str(row["ts"])
+        row["ok"] = bool(row.get("ok"))
+        row["context"] = str(row.get("context") or "")
+        row["detail"] = str(row.get("detail") or "")[:300]
+        history.append(row)
+    normalized["history"] = history[-HISTORY_CAP:]
+    if isinstance(data.get("last_observation"), dict):
+        normalized["last_observation"] = data["last_observation"]
+    normalized["idle_cycles"] = _int_value(data.get("idle_cycles"))
+    return normalized
 
 
 def _saved_tests(root: Path) -> dict[str, Any]:
@@ -718,22 +1125,41 @@ def _errors(observation: dict[str, Any], memory: dict[str, Any]) -> list[str]:
     return unique
 
 
+CHECK_COMMANDS: list[tuple[str, str, int]] = [
+    ("docs_index", "scripts/check_docs_index.py", 60),
+    ("docs_placeholders", "scripts/check_docs_placeholders.py", 60),
+    ("readme_truth", "tools/check_readme_truth.py", 120),
+    ("english", "tools/check_english.py", 60),
+    ("workflow_hygiene", "tools/check_workflow_hygiene.py", 60),
+]
+
+
 def observe(root: str | Path | None = None, options: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Read the real repo signals: version, tests, checks, CI, errors and deps."""
+    """Read the real repo signals: version, tests, checks, CI, errors and deps.
+
+    The check scripts and the local manifest and memory scans run together in
+    a small thread pool, so one slow script does not wait for the others.
+    """
     root_path = _root(root)
     options = dict(options or {})
+    started = time.perf_counter()
     version = _read_version(root_path)
 
     spots = version_spots(root_path)
     version_ok, version_detail = _version_detail(spots)
-    checks: list[dict[str, Any]] = [
-        {"name": "version_consistency", "ok": version_ok, "detail": version_detail},
-        _check_command("docs_index", "scripts/check_docs_index.py", root_path),
-        _check_command("docs_placeholders", "scripts/check_docs_placeholders.py", root_path),
-        _check_command("readme_truth", "tools/check_readme_truth.py", root_path, timeout=60),
-        _check_command("english", "tools/check_english.py", root_path),
-        _check_manifests(root_path),
-    ]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        manifests_future = pool.submit(_check_manifests, root_path)
+        memory_future = pool.submit(_memory_health, root_path)
+        check_futures = [
+            (name, pool.submit(_check_command, name, script, root_path, timeout))
+            for name, script, timeout in CHECK_COMMANDS
+        ]
+        checks: list[dict[str, Any]] = [
+            {"name": "version_consistency", "ok": version_ok, "detail": version_detail}
+        ]
+        checks.extend(future.result() for _name, future in check_futures)
+        checks.append(manifests_future.result())
+        checks.append(memory_future.result())
 
     memory = load_memory(root_path)
     observation: dict[str, Any] = {
@@ -744,6 +1170,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         "errors": [],
         "deps": _deps_signal(root_path),
         "timestamp": _now_iso(),
+        "duration_ms": int((time.perf_counter() - started) * 1000),
         "root": str(root_path),
     }
     observation["errors"] = _errors(observation, memory)
@@ -767,7 +1194,35 @@ def _expected_for(kind: str, observation: dict[str, Any]) -> str:
         return "scripts/check_docs_placeholders.py passes."
     if kind == "refresh_manifests":
         return "Every data manifest matches its CSV and the OKX dataset manifest is fresh."
+    if kind == "repair_memory":
+        return "The agent memory file is valid, capped and consistent."
     return "The check passes."
+
+
+def _candidate(
+    kind: str,
+    context: str,
+    title: str,
+    reason: str,
+    base: float,
+    expected: str,
+    memory: dict[str, Any],
+) -> dict[str, Any]:
+    rate = effective_rate(kind, context, memory)
+    row = (memory.get("stats") or {}).get(kind) or {}
+    tries = int(row.get("tries", 0) or 0) if isinstance(row, dict) else 0
+    return {
+        "id": f"{kind}:{context}",
+        "kind": kind,
+        "context": context,
+        "title": title,
+        "reason": reason,
+        "base": base,
+        "score": base * (0.25 + 0.75 * rate),
+        "rate": rate,
+        "confidence": kind_confidence(tries),
+        "expected": expected,
+    }
 
 
 def decide(
@@ -780,45 +1235,43 @@ def decide(
         memory = load_memory(root or observation.get("root"))
     candidates: list[dict[str, Any]] = []
     failed_names: set[str] = set()
+    passed_names: set[str] = set()
     for check in observation.get("checks") or []:
-        if check.get("ok"):
-            continue
         name = str(check.get("name") or "")
+        if check.get("ok"):
+            passed_names.add(name)
+            continue
         rule = CHECK_RULES.get(name)
         if rule is None:
             continue
         failed_names.add(name)
         kind = rule["kind"]
-        base = float(rule["base"])
-        rate = kind_rate(kind, memory)
         candidates.append(
-            {
-                "id": f"{kind}:{rule['context']}",
-                "kind": kind,
-                "context": rule["context"],
-                "title": rule["title"],
-                "reason": f"{rule['reason']} ({str(check.get('detail') or '')[:220]})",
-                "base": base,
-                "score": base * (0.25 + 0.75 * rate),
-                "expected": _expected_for(kind, observation),
-            }
+            _candidate(
+                kind,
+                rule["context"],
+                rule["title"],
+                f"{rule['reason']} ({str(check.get('detail') or '')[:220]})",
+                float(rule["base"]),
+                _expected_for(kind, observation),
+                memory,
+            )
         )
 
-    if "manifests" not in failed_names:
-        kind = FALLBACK_CANDIDATE["kind"]
-        base = float(FALLBACK_CANDIDATE["base"])
-        rate = kind_rate(kind, memory)
+    for fallback in FALLBACK_CANDIDATES:
+        check_name = fallback["check"]
+        if check_name in failed_names or check_name not in passed_names:
+            continue
         candidates.append(
-            {
-                "id": f"{kind}:{FALLBACK_CANDIDATE['context']}",
-                "kind": kind,
-                "context": FALLBACK_CANDIDATE["context"],
-                "title": FALLBACK_CANDIDATE["title"],
-                "reason": FALLBACK_CANDIDATE["reason"],
-                "base": base,
-                "score": base * (0.25 + 0.75 * rate),
-                "expected": FALLBACK_CANDIDATE["expected"],
-            }
+            _candidate(
+                fallback["kind"],
+                fallback["context"],
+                fallback["title"],
+                fallback["reason"],
+                float(fallback["base"]),
+                fallback["expected"],
+                memory,
+            )
         )
 
     candidates.sort(
@@ -1131,7 +1584,7 @@ def _act_fix_readme_truth(root: Path, dry_run: bool) -> dict[str, Any]:
     script = root / "tools" / "check_readme_truth.py"
     if not script.is_file():
         return {"ok": False, "changed": [], "detail": "tools/check_readme_truth.py not found"}
-    rc, out, err = _run([sys.executable, "tools/check_readme_truth.py"], root, timeout=60)
+    rc, out, err = _run([sys.executable, "tools/check_readme_truth.py"], root, timeout=120)
     if rc == 0:
         return {"ok": True, "changed": [], "detail": "README truth already passes"}
     output = "\n".join(part for part in (out, err) if part)
@@ -1153,7 +1606,7 @@ def _act_fix_readme_truth(root: Path, dry_run: bool) -> dict[str, Any]:
         }
     if updated != current:
         _write_text(readme, updated)
-    rc, out, err = _run([sys.executable, "tools/check_readme_truth.py"], root, timeout=60)
+    rc, out, err = _run([sys.executable, "tools/check_readme_truth.py"], root, timeout=120)
     if rc == 0:
         return {"ok": True, "changed": changed, "detail": f"README versions synced to {version}"}
     return {"ok": False, "changed": changed, "detail": _output_line(rc, out, err)}
@@ -1162,6 +1615,7 @@ def _act_fix_readme_truth(root: Path, dry_run: bool) -> dict[str, Any]:
 def _act_refresh_manifests(root: Path, dry_run: bool) -> dict[str, Any]:
     changes: dict[Path, str] = {}
     keys: list[str] = []
+    cache: dict[str, tuple[str, int, int]] = {}
     manifests = (
         sorted((root / "data").rglob("*.csv.manifest.json"))
         if (root / "data").is_dir()
@@ -1176,7 +1630,7 @@ def _act_refresh_manifests(root: Path, dry_run: bool) -> dict[str, Any]:
             continue
         if not isinstance(manifest, dict) or not data_path.is_file():
             continue
-        digest, size, rows = _file_fingerprint(data_path)
+        digest, size, rows = _file_fingerprint(data_path, cache)
         updated = dict(manifest)
         touched: list[str] = []
         if updated.get("sha256") != digest:
@@ -1207,7 +1661,7 @@ def _act_refresh_manifests(root: Path, dry_run: bool) -> dict[str, Any]:
                 data_path = root / str(entry["path"])
                 if not data_path.is_file():
                     continue
-                digest, size, rows = _file_fingerprint(data_path)
+                digest, size, rows = _file_fingerprint(data_path, cache)
                 touched: list[str] = []
                 if entry.get("sha256") != digest:
                     entry["sha256"] = digest
@@ -1260,6 +1714,69 @@ def _act_refresh_manifests(root: Path, dry_run: bool) -> dict[str, Any]:
     }
 
 
+def _act_repair_memory(root: Path, dry_run: bool) -> dict[str, Any]:
+    path = root / AGENT_DIR / MEMORY_NAME
+    temporary = path.with_name(path.name + ".tmp")
+    problems = _memory_problems(root)
+    if not problems:
+        return {"ok": True, "changed": [], "detail": "agent memory already valid"}
+    content_problems = [problem for problem in problems if ".tmp" not in problem]
+    if not content_problems:
+        if dry_run:
+            return {
+                "ok": True,
+                "changed": [f"{AGENT_DIR}/{MEMORY_NAME}.tmp"],
+                "detail": f"dry run: would remove the leftover temp file {AGENT_DIR}/{MEMORY_NAME}.tmp",
+            }
+        try:
+            temporary.unlink()
+        except OSError as error:
+            return {"ok": False, "changed": [], "detail": f"could not remove temp file: {error}"[:400]}
+        return {
+            "ok": True,
+            "changed": [f"{AGENT_DIR}/{MEMORY_NAME}.tmp"],
+            "detail": f"removed the leftover temp file {AGENT_DIR}/{MEMORY_NAME}.tmp",
+        }
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        return {"ok": False, "changed": [], "detail": f"memory is unreadable; left alone ({error})"[:400]}
+    if not isinstance(raw, dict):
+        return {"ok": False, "changed": [], "detail": "memory is not a JSON object; left alone"}
+    normalized = _normalize_memory(raw)
+    text = json.dumps(normalized, indent=2, ensure_ascii=False) + "\n"
+    try:
+        current = path.read_text(encoding="utf-8")
+    except OSError:
+        current = ""
+    changed: list[str] = []
+    if text != current:
+        changed.append(f"{AGENT_DIR}/{MEMORY_NAME}")
+    if temporary.exists():
+        changed.append(f"{AGENT_DIR}/{MEMORY_NAME}.tmp")
+    if dry_run:
+        return {
+            "ok": True,
+            "changed": changed,
+            "detail": f"dry run: would repair {len(problems)} memory problem(s): {'; '.join(problems[:3])}"[:400],
+        }
+    if text != current:
+        _write_text(path, text)
+    if temporary.exists():
+        try:
+            temporary.unlink()
+        except OSError:
+            pass
+    remaining = _memory_problems(root)
+    if remaining:
+        return {"ok": False, "changed": changed, "detail": "; ".join(remaining[:3])[:400]}
+    return {
+        "ok": True,
+        "changed": changed,
+        "detail": f"repaired agent memory: {'; '.join(problems[:3])}"[:400],
+    }
+
+
 def act(candidate: dict[str, Any], options: dict[str, Any] | None = None) -> dict[str, Any]:
     """Apply one action for real. Safe, idempotent and honest about failures."""
     options = dict(options or {})
@@ -1277,6 +1794,8 @@ def act(candidate: dict[str, Any], options: dict[str, Any] | None = None) -> dic
             return _act_fix_readme_truth(root, dry_run)
         if kind == "refresh_manifests":
             return _act_refresh_manifests(root, dry_run)
+        if kind == "repair_memory":
+            return _act_repair_memory(root, dry_run)
     except Exception as error:  # noqa: BLE001 - an action failure is learned, never hidden
         return {"ok": False, "changed": [], "detail": f"{type(error).__name__}: {error}"[:400]}
     return {"ok": False, "changed": [], "detail": f"unknown action kind: {kind}"}
@@ -1293,11 +1812,18 @@ def learn(
     root: str | Path | None = None,
     memory: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Save one outcome, move the learned rate and return the memory summary."""
+    """Save one outcome, move the learned rate and return the memory summary.
+
+    The failure streak of the kind and of the kind+scope resets on success.
+    At ``BLOCK_AFTER`` failures the scope is blocked for a cooldown; each
+    extra failure doubles the cooldown up to one day. A success clears the
+    block.
+    """
     root_path = _root(root)
     if memory is None:
         memory = load_memory(root_path)
-    timestamp = _now_iso()
+    now = _now_utc()
+    timestamp = _iso(now)
     kind = str(candidate.get("kind") or "unknown")
     context = str(candidate.get("context") or "")
     ok = bool(result.get("ok")) if isinstance(result, dict) else False
@@ -1308,27 +1834,45 @@ def learn(
     stats = memory.setdefault("stats", {})
     row = stats.get(kind)
     if not isinstance(row, dict):
-        row = {"wins": 0, "losses": 0, "tries": 0, "last": None}
+        row = {"wins": 0, "losses": 0, "tries": 0, "streak": 0, "last": None}
         stats[kind] = row
     row["tries"] = int(row.get("tries", 0) or 0) + 1
     if ok:
         row["wins"] = int(row.get("wins", 0) or 0) + 1
+        row["streak"] = 0
     else:
         row["losses"] = int(row.get("losses", 0) or 0) + 1
+        row["streak"] = int(row.get("streak", 0) or 0) + 1
     row["last"] = timestamp
 
+    contexts = row.get("contexts")
+    if not isinstance(contexts, dict):
+        contexts = {}
+        row["contexts"] = contexts
+    ctx = contexts.get(context)
+    if not isinstance(ctx, dict):
+        ctx = {"wins": 0, "losses": 0, "tries": 0, "streak": 0, "last": None}
+        contexts[context] = ctx
+    ctx["tries"] = int(ctx.get("tries", 0) or 0) + 1
+    if ok:
+        ctx["wins"] = int(ctx.get("wins", 0) or 0) + 1
+        ctx["streak"] = 0
+    else:
+        ctx["losses"] = int(ctx.get("losses", 0) or 0) + 1
+        ctx["streak"] = int(ctx.get("streak", 0) or 0) + 1
+    ctx["last"] = timestamp
+
     history = memory.setdefault("history", [])
-    streak = 0
     streak_since = timestamp
-    for item in reversed(history):
-        if not isinstance(item, dict):
-            continue
-        if item.get("kind") != kind or item.get("context") != context:
-            continue
-        if item.get("ok"):
-            break
-        streak += 1
-        streak_since = str(item.get("ts") or timestamp)
+    if not ok:
+        for item in reversed(history):
+            if not isinstance(item, dict):
+                continue
+            if item.get("kind") != kind or item.get("context") != context:
+                continue
+            if item.get("ok"):
+                break
+            streak_since = str(item.get("ts") or timestamp)
 
     blocked = memory.setdefault("blocked", [])
     blocked = [item for item in blocked if isinstance(item, dict)]
@@ -1339,8 +1883,13 @@ def learn(
             if not (item.get("kind") == kind and item.get("context") == context)
         ]
     else:
-        failures = streak + 1
+        failures = int(ctx.get("streak", 0) or 0)
         if failures >= BLOCK_AFTER:
+            cooldown = min(
+                COOLDOWN_MAX_MINUTES,
+                COOLDOWN_MINUTES * (2 ** (failures - BLOCK_AFTER)),
+            )
+            until = _iso(now + timedelta(minutes=cooldown))
             existing = next(
                 (
                     item
@@ -1351,6 +1900,9 @@ def learn(
             )
             if existing is not None:
                 existing["failures"] = failures
+                existing["until"] = until
+                existing["cooldown_minutes"] = cooldown
+                existing.setdefault("since", streak_since)
             else:
                 blocked.append(
                     {
@@ -1358,21 +1910,24 @@ def learn(
                         "context": context,
                         "failures": failures,
                         "since": streak_since,
+                        "until": until,
+                        "cooldown_minutes": cooldown,
                     }
                 )
     memory["blocked"] = blocked
 
-    history.append(
-        {
-            "ts": timestamp,
-            "kind": kind,
-            "context": context,
-            "title": title,
-            "score": score,
-            "ok": ok,
-            "detail": detail,
-        }
-    )
+    entry = {
+        "ts": timestamp,
+        "kind": kind,
+        "context": context,
+        "title": title,
+        "score": score,
+        "ok": ok,
+        "detail": detail,
+    }
+    if candidate.get("probe"):
+        entry["probe"] = True
+    history.append(entry)
     memory["history"] = history[-HISTORY_CAP:]
     memory["version"] = MEMORY_VERSION
     save_memory(memory, root_path)
@@ -1388,11 +1943,59 @@ def _compact_observation(observation: dict[str, Any]) -> dict[str, Any]:
     return {
         "version": observation.get("version"),
         "timestamp": observation.get("timestamp"),
+        "duration_ms": observation.get("duration_ms"),
         "tests": observation.get("tests"),
         "checks": observation.get("checks"),
         "ci": observation.get("ci"),
         "errors": observation.get("errors"),
         "deps": observation.get("deps"),
+    }
+
+
+def _select_candidate(
+    candidates: list[dict[str, Any]],
+    memory: dict[str, Any],
+    now: datetime | None = None,
+) -> list[dict[str, Any]]:
+    """Drop blocked actions in cooldown; after cooldown, offer a probe retry.
+
+    A probe keeps the learned score but is multiplied by ``PROBE_FACTOR`` so
+    the agent tries the next best action first and only comes back to the
+    blocked one with a lower priority.
+    """
+    moment = now or _now_utc()
+    blocked: dict[tuple[str, str], dict[str, Any]] = {}
+    for item in memory.get("blocked") or []:
+        if isinstance(item, dict):
+            blocked[(str(item.get("kind")), str(item.get("context")))] = item
+    available: list[dict[str, Any]] = []
+    for candidate in candidates:
+        key = (candidate["kind"], candidate["context"])
+        item = blocked.get(key)
+        if item is None:
+            available.append(dict(candidate))
+            continue
+        if _cooldown_active(item, moment):
+            continue
+        probe = dict(candidate)
+        probe["probe"] = True
+        probe["score"] = float(candidate["score"]) * PROBE_FACTOR
+        probe["reason"] = f"probe retry after cooldown: {candidate['reason']}"
+        available.append(probe)
+    available.sort(
+        key=lambda item: (-item["score"], -item["base"], item["kind"], item["context"])
+    )
+    return available
+
+
+def _cycle_memory(summary: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "hit_rate": summary["hit_rate"],
+        "wins": summary["wins"],
+        "tries": summary["tries"],
+        "per_kind": summary["per_kind"],
+        "blocked": summary["blocked"],
+        "last": summary.get("last"),
     }
 
 
@@ -1409,16 +2012,7 @@ def run_cycle(options: dict[str, Any] | None = None) -> dict[str, Any]:
         observation = observe(root, options)
         memory = load_memory(root)
         candidates = decide(observation, memory=memory, root=root)
-        blocked_keys = {
-            (str(item.get("kind")), str(item.get("context")))
-            for item in memory.get("blocked") or []
-            if isinstance(item, dict)
-        }
-        available = [
-            candidate
-            for candidate in candidates
-            if (candidate["kind"], candidate["context"]) not in blocked_keys
-        ]
+        available = _select_candidate(candidates, memory)
         chosen = available[0] if available else None
 
         if dry_run:
@@ -1428,15 +2022,10 @@ def run_cycle(options: dict[str, Any] | None = None) -> dict[str, Any]:
             return {
                 "observation": observation,
                 "candidates": candidates,
+                "available": available,
                 "chosen": chosen,
                 "result": None,
-                "memory": {
-                    "hit_rate": summary["hit_rate"],
-                    "wins": summary["wins"],
-                    "tries": summary["tries"],
-                    "per_kind": summary["per_kind"],
-                    "blocked": summary["blocked"],
-                },
+                "memory": _cycle_memory(summary),
                 "report_line": report_line,
                 "dry_run": True,
             }
@@ -1451,15 +2040,10 @@ def run_cycle(options: dict[str, Any] | None = None) -> dict[str, Any]:
             return {
                 "observation": observation,
                 "candidates": candidates,
+                "available": available,
                 "chosen": None,
                 "result": None,
-                "memory": {
-                    "hit_rate": summary["hit_rate"],
-                    "wins": summary["wins"],
-                    "tries": summary["tries"],
-                    "per_kind": summary["per_kind"],
-                    "blocked": summary["blocked"],
-                },
+                "memory": _cycle_memory(summary),
                 "report_line": report_line,
                 "dry_run": False,
             }
@@ -1471,15 +2055,10 @@ def run_cycle(options: dict[str, Any] | None = None) -> dict[str, Any]:
         return {
             "observation": observation,
             "candidates": candidates,
+            "available": available,
             "chosen": chosen,
             "result": result,
-            "memory": {
-                "hit_rate": learned["hit_rate"],
-                "wins": learned["wins"],
-                "tries": learned["tries"],
-                "per_kind": learned["per_kind"],
-                "blocked": learned["blocked"],
-            },
+            "memory": _cycle_memory(learned),
             "report_line": learned["report_line"],
             "dry_run": False,
         }
@@ -1495,8 +2074,9 @@ def agent_payload(root: str | Path | None = None) -> dict[str, Any]:
     summary["available"] = (not frozen) and (root_path / "scripts" / "check_docs_index.py").is_file()
     summary["frozen"] = frozen
     summary["note"] = (
-        "Deterministic repo agent, no LLM. It observes the repo checks, "
-        "fixes the safe ones and learns from each outcome."
+        "Deterministic repo agent, no LLM. It observes the repo checks in parallel, "
+        "fixes the safe ones and learns from each outcome with scope-aware and "
+        "recency-weighted rates, failure streaks and cooldowns."
     )
     return summary
 
@@ -1576,6 +2156,8 @@ def main(argv: list[str] | None = None) -> int:
         ok_count = sum(1 for check in checks if check.get("ok"))
         chosen = report.get("chosen")
         chosen_text = f"{chosen['kind']}/{chosen['context']}" if chosen else "nothing to do"
+        if chosen and chosen.get("probe"):
+            chosen_text += " (probe)"
         print(f"checks: {ok_count}/{len(checks)} ok · candidates: {len(report.get('candidates') or [])} · chosen: {chosen_text}")
         result = report.get("result")
         if result is None:
@@ -1593,12 +2175,14 @@ def main(argv: list[str] | None = None) -> int:
         for kind, row in summary["per_kind"].items():
             print(
                 f"  {kind}: {row['wins']}/{row['tries']} wins · "
-                f"rate {round(row['rate'] * 100)}% · last {row.get('last') or 'never'}"
+                f"rate {round(row['rate'] * 100)}% · confidence {round(row['confidence'] * 100)}% · "
+                f"streak {row['streak']} · last {row.get('last') or 'never'}"
             )
         for item in summary["blocked"]:
+            retry = "retry now" if not item.get("cooling") else f"retry in {item.get('retry_in_s', 0)}s"
             print(
                 f"  blocked: {item.get('kind')}/{item.get('context')} "
-                f"after {item.get('failures')} failures (since {item.get('since')})"
+                f"after {item.get('failures')} failures (since {item.get('since')}; {retry})"
             )
         last = summary.get("last")
         if isinstance(last, dict):

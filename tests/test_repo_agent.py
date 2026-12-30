@@ -12,6 +12,7 @@ import hashlib
 import json
 import subprocess
 import sys
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -38,6 +39,7 @@ COPY_FILES = (
     "scripts/check_docs_placeholders.py",
     "tools/check_readme_truth.py",
     "tools/check_english.py",
+    "tools/check_workflow_hygiene.py",
 )
 
 
@@ -140,13 +142,22 @@ def _candidate(kind: str, context: str = "ctx", base: float = 0.8) -> dict:
 
 
 def _observation(*failing: str) -> dict:
-    names = ["version_consistency", "docs_index", "docs_placeholders", "readme_truth", "english", "manifests"]
+    names = [
+        "version_consistency",
+        "docs_index",
+        "docs_placeholders",
+        "readme_truth",
+        "english",
+        "workflow_hygiene",
+        "manifests",
+        "memory_health",
+    ]
     checks = [
         {"name": name, "ok": name not in failing, "detail": "failed" if name in failing else "ok"}
         for name in names
     ]
     return {
-        "version": "0.25.0",
+        "version": "0.26.0",
         "tests": {"total": 0, "passed": 0, "failed": 0, "skipped": 0, "command": "test"},
         "checks": checks,
         "ci": {"state": "unknown", "workflows": []},
@@ -164,12 +175,28 @@ def _observation(*failing: str) -> dict:
 def test_initial_rate_is_half_and_scores_use_it() -> None:
     memory = ra._fresh_memory()
     assert ra.kind_rate("fix_docs_index", memory) == pytest.approx(0.5)
+    assert ra.context_rate("fix_docs_index", "docs/README.md", memory) == pytest.approx(0.5)
+    assert ra.recency_rate("fix_docs_index", memory) == pytest.approx(0.5)
+    assert ra.effective_rate("fix_docs_index", "docs/README.md", memory) == pytest.approx(0.5)
     assert ra.hit_rate(memory) == 0.0
     candidates = ra.decide(_observation("docs_index"), memory=memory)
     docs = next(item for item in candidates if item["kind"] == "fix_docs_index")
     assert docs["base"] == 0.85
+    assert docs["rate"] == pytest.approx(0.5)
+    assert docs["confidence"] == 0.0
     assert docs["score"] == pytest.approx(0.85 * (0.25 + 0.75 * 0.5))
-    assert set(docs) == {"id", "kind", "context", "title", "reason", "base", "score", "expected"}
+    assert set(docs) == {
+        "id",
+        "kind",
+        "context",
+        "title",
+        "reason",
+        "base",
+        "score",
+        "rate",
+        "confidence",
+        "expected",
+    }
     assert [item["score"] for item in candidates] == sorted((item["score"] for item in candidates), reverse=True)
 
 
@@ -177,10 +204,12 @@ def test_success_raises_rate_and_changes_the_chosen_action(tmp_path: Path) -> No
     memory = ra._fresh_memory()
     memory["stats"]["refresh_manifests"] = {"wins": 4, "losses": 0, "tries": 4, "last": "2026-12-29T19:00:00Z"}
     assert ra.kind_rate("refresh_manifests", memory) == pytest.approx(5 / 6)
+    assert ra.effective_rate("refresh_manifests", "data", memory) == pytest.approx(5 / 6)
     observation = _observation("docs_index", "manifests")
     candidates = ra.decide(observation, memory=memory)
     by_kind = {item["kind"]: item for item in candidates}
     assert by_kind["refresh_manifests"]["score"] == pytest.approx(0.8 * (0.25 + 0.75 * 5 / 6))
+    assert by_kind["refresh_manifests"]["confidence"] == pytest.approx(4 / 6)
     assert by_kind["fix_docs_index"]["score"] == pytest.approx(0.85 * 0.625)
     assert candidates[0]["kind"] == "refresh_manifests"
 
@@ -192,10 +221,14 @@ def test_success_raises_rate_and_changes_the_chosen_action(tmp_path: Path) -> No
         memory=memory,
     )
     assert ra.kind_rate("fix_docs_index", memory) == pytest.approx(2 / 3)
+    assert ra.context_rate("fix_docs_index", "docs/README.md", memory) == pytest.approx(7 / 9)
+    assert ra.recency_rate("fix_docs_index", memory) == pytest.approx(2 / 3)
+    assert ra.effective_rate("fix_docs_index", "docs/README.md", memory) == pytest.approx(13 / 18)
     after = ra.decide(observation, memory=memory)
     docs_after = next(item for item in after if item["kind"] == "fix_docs_index")
     assert docs_after["score"] > before
-    assert docs_after["score"] == pytest.approx(0.85 * (0.25 + 0.75 * 2 / 3))
+    assert docs_after["score"] == pytest.approx(0.85 * (0.25 + 0.75 * 13 / 18))
+    assert docs_after["confidence"] == pytest.approx(1 / 3)
 
 
 def test_two_failures_block_an_action_and_the_cycle_skips_it(repo: Path, monkeypatch) -> None:
@@ -318,7 +351,9 @@ def test_real_cycle_on_the_repo_checks_writes_memory(repo: Path) -> None:
         "docs_placeholders",
         "readme_truth",
         "english",
+        "workflow_hygiene",
         "manifests",
+        "memory_health",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert report["chosen"]["kind"] == "refresh_manifests"
@@ -328,6 +363,7 @@ def test_real_cycle_on_the_repo_checks_writes_memory(repo: Path) -> None:
     memory = ra.load_memory(repo)
     assert memory["stats"]["refresh_manifests"]["wins"] == 1
     assert memory["stats"]["refresh_manifests"]["tries"] == 1
+    assert memory["stats"]["refresh_manifests"]["contexts"]["data"]["wins"] == 1
     assert len(memory["history"]) == 1
     assert memory["history"][0]["kind"] == "refresh_manifests"
     assert memory["history"][0]["ok"] is True
@@ -338,14 +374,17 @@ def test_real_cycle_on_the_repo_checks_writes_memory(repo: Path) -> None:
 
 def test_nothing_to_do_keeps_the_observation_in_memory(repo: Path) -> None:
     memory = ra._fresh_memory()
+    future = "2099-01-01T00:00:00Z"
     memory["blocked"] = [
-        {"kind": "refresh_manifests", "context": "data", "failures": 2, "since": "2026-12-29T19:00:00Z"}
+        {"kind": "refresh_manifests", "context": "data", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
+        {"kind": "fix_docs_index", "context": "docs/README.md", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
+        {"kind": "repair_memory", "context": ".agent/memory.json", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
     ]
     ra.save_memory(memory, repo)
     report = ra.run_cycle({"root": repo, "ci": False})
     assert report["chosen"] is None
     assert report["result"] is None
-    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 1 blocked"
+    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 3 blocked"
     saved = ra.load_memory(repo)
     assert saved["idle_cycles"] == 1
     assert saved["last_observation"]["checks"]
@@ -362,6 +401,7 @@ def test_observe_runs_the_real_repo_checks() -> None:
     assert observation["version"] == __version__
     assert observation["timestamp"].endswith("Z")
     assert observation["root"] == str(ROOT.resolve())
+    assert isinstance(observation["duration_ms"], int) and observation["duration_ms"] >= 0
     checks = {check["name"]: check for check in observation["checks"]}
     assert set(checks) == {
         "version_consistency",
@@ -369,7 +409,9 @@ def test_observe_runs_the_real_repo_checks() -> None:
         "docs_placeholders",
         "readme_truth",
         "english",
+        "workflow_hygiene",
         "manifests",
+        "memory_health",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert set(observation["tests"]) == {"total", "passed", "failed", "skipped", "command"}
@@ -607,7 +649,7 @@ def test_cli_plain_output_shows_the_report_line(repo: Path) -> None:
     done = _cli("run", "--root", str(repo))
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[0] == "agent: Verify data manifests · hit rate 100% (1/1) · 0 blocked"
-    assert "checks: 6/6 ok" in done.stdout
+    assert "checks: 8/8 ok" in done.stdout
     plain = _cli("status", "--root", str(repo))
     assert plain.returncode == 0
     assert plain.stdout.splitlines()[0].startswith("agent: Verify data manifests")
@@ -661,3 +703,361 @@ def test_api_route_runs_the_real_cycle_on_a_temp_checkout(client, repo, monkeypa
     status_after = client.get("/api/repo-agent").json()
     assert status_after["wins"] == 1 and status_after["tries"] == 1
     assert status_after["available"] is True
+
+
+# --------------------------------------------------------------------------- #
+# round 0.26.0: sharper learning, cooldowns, new checks and faster observe
+# --------------------------------------------------------------------------- #
+
+
+def test_context_rate_differs_by_scope_and_moves_the_score() -> None:
+    memory = ra._fresh_memory()
+    memory["stats"]["refresh_manifests"] = {
+        "wins": 3,
+        "losses": 1,
+        "tries": 4,
+        "streak": 0,
+        "last": "2026-12-29T19:00:00Z",
+        "contexts": {
+            "data": {"wins": 3, "losses": 0, "tries": 3, "streak": 0, "last": "2026-12-29T19:00:00Z"},
+            "docs": {"wins": 0, "losses": 1, "tries": 1, "streak": 1, "last": "2026-12-29T19:00:00Z"},
+        },
+    }
+    kind = ra.kind_rate("refresh_manifests", memory)
+    good = ra.context_rate("refresh_manifests", "data", memory)
+    bad = ra.context_rate("refresh_manifests", "docs", memory)
+    assert good > kind > bad
+    assert ra.context_rate("refresh_manifests", "unknown", memory) == pytest.approx(kind)
+    cand_good = ra._candidate("refresh_manifests", "data", "t", "r", 0.8, "e", memory)
+    cand_bad = ra._candidate("refresh_manifests", "docs", "t", "r", 0.8, "e", memory)
+    assert cand_good["score"] > cand_bad["score"]
+    assert cand_good["rate"] > cand_bad["rate"]
+
+
+def test_recency_rate_reacts_faster_than_laplace(tmp_path: Path) -> None:
+    memory = ra._fresh_memory()
+    cand = _candidate("fix_docs_index", "docs/README.md")
+    for _ in range(5):
+        ra.learn(cand, {"ok": False, "changed": [], "detail": "fail"}, root=tmp_path, memory=memory)
+    laplace_before = ra.kind_rate("fix_docs_index", memory)
+    recency_before = ra.recency_rate("fix_docs_index", memory)
+    for _ in range(2):
+        ra.learn(cand, {"ok": True, "changed": [], "detail": "fixed"}, root=tmp_path, memory=memory)
+    laplace_after = ra.kind_rate("fix_docs_index", memory)
+    recency_after = ra.recency_rate("fix_docs_index", memory)
+    assert laplace_after == pytest.approx(3 / 9)
+    assert recency_after > laplace_after
+    assert (recency_after - recency_before) > (laplace_after - laplace_before)
+
+    other = ra._fresh_memory()
+    cand2 = _candidate("refresh_manifests", "data")
+    for _ in range(5):
+        ra.learn(cand2, {"ok": True, "changed": [], "detail": "ok"}, root=tmp_path, memory=other)
+    for _ in range(2):
+        ra.learn(cand2, {"ok": False, "changed": [], "detail": "bad"}, root=tmp_path, memory=other)
+    assert ra.recency_rate("refresh_manifests", other) < ra.kind_rate("refresh_manifests", other)
+
+
+def test_failure_streak_resets_on_success_and_shows_in_status(tmp_path: Path) -> None:
+    cand = _candidate("fix_docs_index", "docs/README.md")
+    ra.learn(cand, {"ok": False, "changed": [], "detail": "1"}, root=tmp_path)
+    ra.learn(cand, {"ok": False, "changed": [], "detail": "2"}, root=tmp_path)
+    memory = ra.load_memory(tmp_path)
+    assert memory["stats"]["fix_docs_index"]["streak"] == 2
+    assert memory["stats"]["fix_docs_index"]["contexts"]["docs/README.md"]["streak"] == 2
+    assert memory["blocked"][0]["failures"] == 2
+    assert memory["blocked"][0]["cooldown_minutes"] == ra.COOLDOWN_MINUTES
+    summary = ra.learn(cand, {"ok": True, "changed": [], "detail": "ok"}, root=tmp_path)
+    assert summary["per_kind"]["fix_docs_index"]["streak"] == 0
+    assert summary["per_kind"]["fix_docs_index"]["contexts"]["docs/README.md"]["streak"] == 0
+    assert summary["per_kind"]["fix_docs_index"]["confidence"] == pytest.approx(3 / 5)
+    assert summary["blocked"] == []
+    assert ra.kind_confidence(0) == 0.0
+    assert ra.kind_confidence(2) == pytest.approx(0.5)
+    assert ra.kind_confidence(10) == pytest.approx(10 / 12)
+
+
+def test_status_shows_confidence_streak_and_cooldown(tmp_path: Path) -> None:
+    cand = _candidate("fix_docs_index", "docs/README.md")
+    ra.learn(cand, {"ok": True, "changed": [], "detail": "ok"}, root=tmp_path)
+    ra.learn(cand, {"ok": False, "changed": [], "detail": "bad"}, root=tmp_path)
+    summary = ra.status(tmp_path)
+    row = summary["per_kind"]["fix_docs_index"]
+    assert row["tries"] == 2
+    assert row["streak"] == 1
+    assert row["confidence"] == pytest.approx(0.5)
+    assert row["contexts"]["docs/README.md"]["tries"] == 2
+    assert row["contexts"]["docs/README.md"]["streak"] == 1
+    assert row["recency_rate"] > 0.0
+    assert summary["blocked"] == []
+    blocked_summary = ra.learn(cand, {"ok": False, "changed": [], "detail": "bad again"}, root=tmp_path)
+    blocked = blocked_summary["blocked"][0]
+    assert blocked["kind"] == "fix_docs_index"
+    assert blocked["failures"] == 2
+    assert blocked["cooldown_minutes"] == ra.COOLDOWN_MINUTES
+    assert blocked["cooling"] is True
+    assert blocked["retry_in_s"] > 0
+    assert blocked["until"].endswith("Z")
+    assert blocked_summary["per_kind"]["fix_docs_index"]["streak"] == 2
+
+
+def test_probe_failure_extends_the_cooldown_and_success_clears_it(tmp_path: Path) -> None:
+    cand = _candidate("fix_docs_index", "docs/README.md")
+    ra.learn(cand, {"ok": False, "changed": [], "detail": "1"}, root=tmp_path)
+    ra.learn(cand, {"ok": False, "changed": [], "detail": "2"}, root=tmp_path)
+    first = ra.status(tmp_path)["blocked"][0]
+    assert first["cooldown_minutes"] == ra.COOLDOWN_MINUTES
+    probe = dict(cand)
+    probe["probe"] = True
+    summary = ra.learn(probe, {"ok": False, "changed": [], "detail": "3"}, root=tmp_path)
+    second = summary["blocked"][0]
+    assert second["failures"] == 3
+    assert second["cooldown_minutes"] == ra.COOLDOWN_MINUTES * 2
+    assert second["until"] > first["until"]
+    assert summary["per_kind"]["fix_docs_index"]["streak"] == 3
+    cleared = ra.learn(probe, {"ok": True, "changed": [], "detail": "fixed"}, root=tmp_path)
+    assert cleared["blocked"] == []
+    assert cleared["per_kind"]["fix_docs_index"]["streak"] == 0
+    assert cleared["per_kind"]["fix_docs_index"]["contexts"]["docs/README.md"]["streak"] == 0
+
+
+def _blocked_memory(kind: str, context: str, until: str) -> dict:
+    memory = ra._fresh_memory()
+    memory["stats"][kind] = {
+        "wins": 4,
+        "losses": 2,
+        "tries": 6,
+        "streak": 2,
+        "last": "2026-12-29T19:00:00Z",
+        "contexts": {
+            context: {"wins": 4, "losses": 2, "tries": 6, "streak": 2, "last": "2026-12-29T19:00:00Z"}
+        },
+    }
+    memory["history"] = [
+        {"ts": f"2026-12-29T18:0{i}:00Z", "kind": kind, "context": context, "title": kind, "score": 0.6, "ok": True, "detail": "ok"}
+        for i in range(4)
+    ] + [
+        {"ts": "2026-12-29T19:00:00Z", "kind": kind, "context": context, "title": kind, "score": 0.6, "ok": False, "detail": "bad"},
+        {"ts": "2026-12-29T19:05:00Z", "kind": kind, "context": context, "title": kind, "score": 0.6, "ok": False, "detail": "bad"},
+    ]
+    memory["blocked"] = [
+        {
+            "kind": kind,
+            "context": context,
+            "failures": 2,
+            "since": "2026-12-29T19:00:00Z",
+            "until": until,
+            "cooldown_minutes": ra.COOLDOWN_MINUTES,
+        }
+    ]
+    return memory
+
+
+def test_blocked_action_cools_down_then_probes_with_a_lower_score() -> None:
+    memory = _blocked_memory("fix_version_consistency", "version-files", "2026-12-29T19:30:00Z")
+    observation = _observation("version_consistency")
+    candidates = ra.decide(observation, memory=memory)
+    top = candidates[0]
+    assert top["kind"] == "fix_version_consistency"
+    cooling = ra._select_candidate(candidates, memory, now=ra._parse_iso("2026-12-29T19:10:00Z"))
+    assert all(item["kind"] != "fix_version_consistency" for item in cooling)
+    assert cooling[0]["kind"] == "refresh_manifests"
+    later = ra._select_candidate(candidates, memory, now=ra._parse_iso("2026-12-29T19:31:00Z"))
+    probe = next(item for item in later if item["kind"] == "fix_version_consistency")
+    assert probe["probe"] is True
+    assert probe["score"] == pytest.approx(top["score"] * ra.PROBE_FACTOR)
+    assert later[0]["kind"] == "fix_version_consistency"
+
+
+def test_blocked_top_explores_the_next_best_action(repo: Path, monkeypatch) -> None:
+    observation = _observation("docs_index")
+    now = ra._now_utc()
+    memory = ra._fresh_memory()
+    memory["blocked"] = [
+        {
+            "kind": "fix_docs_index",
+            "context": "docs/README.md",
+            "failures": 2,
+            "since": ra._iso(now),
+            "until": ra._iso(now + timedelta(minutes=ra.COOLDOWN_MINUTES)),
+        }
+    ]
+    ra.save_memory(memory, repo)
+    monkeypatch.setattr(ra, "observe", lambda root=None, options=None: observation)
+    report = ra.run_cycle({"root": repo, "dryRun": True, "ci": False})
+    assert report["candidates"][0]["kind"] == "fix_docs_index"
+    assert report["chosen"]["kind"] == "refresh_manifests"
+    assert report["chosen"]["title"] == "Verify data manifests"
+    assert ra.load_memory(repo)["blocked"][0]["kind"] == "fix_docs_index"
+
+
+def test_cycle_probes_an_expired_block_and_clears_it_on_success(repo: Path, monkeypatch) -> None:
+    observation = _observation("version_consistency")
+    now = ra._now_utc()
+    memory = _blocked_memory(
+        "fix_version_consistency",
+        "version-files",
+        ra._iso(now - timedelta(minutes=5)),
+    )
+    ra.save_memory(memory, repo)
+    monkeypatch.setattr(ra, "observe", lambda root=None, options=None: observation)
+    calls: list[tuple[str, bool]] = []
+
+    def fake_act(candidate, options=None):
+        calls.append((candidate["kind"], bool(candidate.get("probe"))))
+        return {"ok": True, "changed": [], "detail": "probe worked"}
+
+    monkeypatch.setattr(ra, "act", fake_act)
+    report = ra.run_cycle({"root": repo, "ci": False})
+    assert report["chosen"]["kind"] == "fix_version_consistency"
+    assert report["chosen"]["probe"] is True
+    assert calls == [("fix_version_consistency", True)]
+    saved = ra.load_memory(repo)
+    assert saved["blocked"] == []
+    assert saved["stats"]["fix_version_consistency"]["streak"] == 0
+    assert saved["history"][-1]["probe"] is True
+    assert saved["history"][-1]["ok"] is True
+
+
+def test_memory_health_detects_problems_and_repair_memory_fixes_them(repo: Path) -> None:
+    path = repo / ".agent" / "memory.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(
+            {
+                "version": 0,
+                "stats": {"fix_docs_index": {"wins": 2, "losses": 0, "tries": 5, "streak": -1}},
+                "blocked": [
+                    {
+                        "kind": "fix_docs_index",
+                        "context": "docs/README.md",
+                        "failures": 1,
+                        "since": "2026-12-29T19:00:00Z",
+                    }
+                ],
+                "history": [{"ts": "2026-12-29T19:00:00Z", "kind": "fix_docs_index", "ok": True}] * 205,
+                "idle_cycles": -3,
+            }
+        ),
+        encoding="utf-8",
+    )
+    (repo / ".agent" / "memory.json.tmp").write_text("stale", encoding="utf-8")
+    health = ra._memory_health(repo)
+    assert health["ok"] is False
+    assert "tmp left over" in health["detail"]
+    chosen = ra.decide(_observation("memory_health"))[0]
+    assert chosen["kind"] == "repair_memory"
+    preview = ra.act(chosen, {"root": repo, "dryRun": True})
+    assert preview["ok"] is True
+    assert preview["changed"] == [".agent/memory.json", ".agent/memory.json.tmp"]
+    assert (repo / ".agent" / "memory.json.tmp").exists()
+    result = ra.act(chosen, {"root": repo})
+    assert result["ok"] is True
+    assert set(result["changed"]) == {".agent/memory.json", ".agent/memory.json.tmp"}
+    assert not (repo / ".agent" / "memory.json.tmp").exists()
+    fixed = json.loads(path.read_text(encoding="utf-8"))
+    assert fixed["version"] == 1
+    assert fixed["stats"]["fix_docs_index"]["tries"] == 2
+    assert fixed["stats"]["fix_docs_index"]["streak"] == 0
+    assert fixed["blocked"] == []
+    assert len(fixed["history"]) == ra.HISTORY_CAP
+    assert fixed["idle_cycles"] == 0
+    assert ra._memory_health(repo)["ok"] is True
+    again = ra.act(chosen, {"root": repo})
+    assert again["ok"] is True
+    assert again["changed"] == []
+
+
+def test_repair_memory_refuses_unreadable_memory(repo: Path) -> None:
+    path = repo / ".agent" / "memory.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("{not json", encoding="utf-8")
+    assert ra._memory_health(repo)["ok"] is False
+    result = ra.act({"kind": "repair_memory", "context": ".agent/memory.json"}, {"root": repo})
+    assert result["ok"] is False
+    assert "unreadable" in result["detail"]
+    assert path.read_text(encoding="utf-8") == "{not json"
+
+
+def test_memory_health_passes_after_a_real_cycle(repo: Path) -> None:
+    ra.run_cycle({"root": repo, "ci": False})
+    assert ra._memory_health(repo)["ok"] is True
+    memory = ra.load_memory(repo)
+    assert memory["stats"]["refresh_manifests"]["contexts"]["data"]["tries"] == 1
+    assert memory["history"][-1]["ok"] is True
+
+
+def test_workflow_hygiene_check_catches_a_bad_workflow(repo: Path) -> None:
+    workflow = repo / ".github" / "workflows" / "bad.yml"
+    workflow.parent.mkdir(parents=True, exist_ok=True)
+    workflow.write_text(
+        "name: bad\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n"
+        "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n",
+        encoding="utf-8",
+    )
+    check = ra._check_command("workflow_hygiene", "tools/check_workflow_hygiene.py", repo)
+    assert check["ok"] is False
+    assert "timeout-minutes" in check["detail"] or "persist-credentials" in check["detail"]
+    observation = ra.observe(repo, {"ci": False})
+    hygiene = next(item for item in observation["checks"] if item["name"] == "workflow_hygiene")
+    assert hygiene["ok"] is False
+    assert any("workflow_hygiene" in error for error in observation["errors"])
+
+
+def test_file_fingerprint_counts_rows_in_one_pass(tmp_path: Path) -> None:
+    path = tmp_path / "data.csv"
+    path.write_text("date,close\n2026-01-01,1.0\n\n2026-01-02,2.0", encoding="utf-8")
+    digest, size, rows = ra._file_fingerprint(path)
+    assert digest == _sha256(path)
+    assert size == path.stat().st_size
+    assert rows == 2
+    cache: dict[str, tuple[str, int, int]] = {}
+    ra._file_fingerprint(path, cache)
+    assert str(path) in cache
+
+
+def test_manifest_scan_hashes_each_file_once(repo: Path, monkeypatch) -> None:
+    calls: list[Path] = []
+    real = ra._file_fingerprint
+
+    def counting(path, cache=None):
+        if cache is None or str(path) not in cache:
+            calls.append(Path(path).resolve())
+        return real(path, cache)
+
+    monkeypatch.setattr(ra, "_file_fingerprint", counting)
+    state = ra._manifest_state(repo)
+    assert state["problems"] == []
+    assert state["manifests"] == 1 and state["datasets"] == 1
+    csv_path = (repo / "data" / "macro" / "X_1d.csv").resolve()
+    assert calls.count(csv_path) == 1
+
+
+def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None:
+    observation = ra.observe(repo, {"ci": False})
+    candidates = ra.decide(observation, memory=ra._fresh_memory())
+    assert [item["kind"] for item in candidates] == [
+        "refresh_manifests",
+        "fix_docs_index",
+        "repair_memory",
+    ]
+    assert [item["title"] for item in candidates] == [
+        "Verify data manifests",
+        "Verify docs index",
+        "Verify agent memory",
+    ]
+    for candidate in candidates:
+        result = ra.act(candidate, {"root": repo})
+        assert result["ok"] is True
+        assert result["changed"] == []
+
+
+def test_cli_status_shows_confidence_streak_and_retry(repo: Path) -> None:
+    cand = _candidate("fix_docs_index", "docs/README.md")
+    ra.learn(cand, {"ok": False, "changed": [], "detail": "1"}, root=repo)
+    ra.learn(cand, {"ok": False, "changed": [], "detail": "2"}, root=repo)
+    done = _cli("status", "--root", str(repo))
+    assert done.returncode == 0, done.stderr
+    assert "confidence 50%" in done.stdout
+    assert "streak 2" in done.stdout
+    assert "retry in" in done.stdout

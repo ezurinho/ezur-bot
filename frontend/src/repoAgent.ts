@@ -24,9 +24,16 @@ export function repoAgentLine(info?: RepoAgentInfo | null): string {
 
 /** The blocked entries as short lines for the tooltip. */
 export function repoAgentBlockedLines(info?: RepoAgentInfo | null): string[] {
-  return (info?.blocked ?? []).map(
-    (item) => `${item.kind} (${item.context}) after ${num(item.failures)} failures`,
-  );
+  return (info?.blocked ?? []).map((item) => {
+    const base = `${item.kind} (${item.context}) after ${num(item.failures)} failures`;
+    const retry = num(item.retry_in_s);
+    if (item.cooling || retry > 0) {
+      const minutes = Math.max(1, Math.round(retry / 60));
+      return `${base}, retry in ${minutes}m`;
+    }
+    if (item.until) return `${base}, retry now`;
+    return base;
+  });
 }
 
 /** The kinds ordered by tries, so the tooltip shows what the agent learned most. */
@@ -37,9 +44,16 @@ export function repoAgentKindLines(info?: RepoAgentInfo | null): string[] {
       tries: num(row.tries),
       wins: num(row.wins),
       rate: Math.round(num(row.rate) * 100),
+      confidence: typeof row.confidence === "number" ? Math.round(row.confidence * 100) : null,
+      streak: num(row.streak),
     }))
     .sort((a, b) => b.tries - a.tries || a.kind.localeCompare(b.kind));
-  return rows.map((row) => `${row.kind}: ${row.wins}/${row.tries} wins, rate ${row.rate}%`);
+  return rows.map((row) => {
+    let line = `${row.kind}: ${row.wins}/${row.tries} wins, rate ${row.rate}%`;
+    if (row.confidence !== null) line += `, confidence ${row.confidence}%`;
+    if (row.streak > 0) line += `, streak ${row.streak}`;
+    return line;
+  });
 }
 
 /** The tooltip title: memory path, learned rates and blocked actions. */
