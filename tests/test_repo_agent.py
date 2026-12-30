@@ -456,6 +456,7 @@ def test_observe_runs_the_real_repo_checks() -> None:
     assert isinstance(observation["git"]["branch"], str) and observation["git"]["branch"]
     assert observation["git"]["head"] and len(observation["git"]["head"]) >= 7
     assert isinstance(observation["git"]["dirty"], int) and observation["git"]["dirty"] >= 0
+    assert observation["git"]["ahead"] == 0 and observation["git"]["behind"] == 0
     assert isinstance(observation["errors"], list) and len(observation["errors"]) <= 10
     assert observation["ci"]["state"] in {"unknown", "success", "failure", "completed", "queued", "in_progress"}
 
@@ -1296,6 +1297,7 @@ def test_observe_runs_ci_and_deps_inside_the_pool(repo: Path, monkeypatch) -> No
     assert observation["git"]["branch"] in {"master", "main"}
     assert observation["git"]["head"] == ""
     assert observation["git"]["dirty"] >= 1
+    assert observation["git"]["ahead"] == 0 and observation["git"]["behind"] == 0
 
 
 # --------------------------------------------------------------------------- #
@@ -1561,6 +1563,7 @@ def test_git_signal_reports_missing_repo(tmp_path: Path) -> None:
     signal = ra._git_signal(tmp_path)
     assert signal["available"] is False
     assert signal["branch"] == "" and signal["head"] == "" and signal["dirty"] == 0
+    assert signal["ahead"] == 0 and signal["behind"] == 0
 
 
 # --------------------------------------------------------------------------- #
@@ -1634,3 +1637,105 @@ def test_time_aware_recency_decays_older_outcomes() -> None:
     stale = ra.recency_rate("fix_docs_index", memory)
     assert stale == pytest.approx((0.5 ** (72 / ra.RECENCY_HALF_LIFE_HOURS) + 1.0) / (0.5 ** (72 / ra.RECENCY_HALF_LIFE_HOURS) + 2.0))
     assert stale < fresh
+
+
+# --------------------------------------------------------------------------- #
+# round 0.31.0: installer spec fix action, per-scope UCB bonus, ahead/behind
+# --------------------------------------------------------------------------- #
+
+
+def test_fix_installer_files_rewrites_moved_bundle_path(repo: Path) -> None:
+    spec = repo / "installer" / "ezur.spec"
+    spec.write_text(
+        "DATAS = [\n"
+        '    (str(ROOT / "data" / "old" / "X_1d.csv"), "data"),\n'
+        '    (str(ROOT / "CHANGELOG.md"), "."),\n'
+        "]\n",
+        encoding="utf-8",
+    )
+    check = ra._check_installer_files(repo)
+    assert check["ok"] is False
+    assert "data/old/X_1d.csv" in check["detail"]
+    chosen = ra.decide(_observation("installer_files"), memory=ra._fresh_memory())[0]
+    assert chosen["kind"] == "fix_installer_files"
+    assert chosen["title"] == "Fix installer bundle files"
+    assert chosen["context"] == "installer/ezur.spec"
+    preview = ra.act(chosen, {"root": repo, "dryRun": True})
+    assert preview["ok"] is True
+    assert preview["changed"] == ["installer/ezur.spec"]
+    assert 'ROOT / "data" / "old" / "X_1d.csv"' in spec.read_text(encoding="utf-8")
+    result = ra.act(chosen, {"root": repo})
+    assert result["ok"] is True
+    assert result["changed"] == ["installer/ezur.spec"]
+    fixed = spec.read_text(encoding="utf-8")
+    assert 'ROOT / "data" / "macro" / "X_1d.csv"' in fixed
+    assert 'ROOT / "data" / "old" / "X_1d.csv"' not in fixed
+    assert ra._check_installer_files(repo)["ok"] is True
+    again = ra.act(chosen, {"root": repo})
+    assert again["ok"] is True
+    assert again["changed"] == []
+    assert "bundle paths already exist" in again["detail"]
+
+
+def test_fix_installer_files_refuses_unknown_and_duplicate_names(repo: Path) -> None:
+    spec = repo / "installer" / "ezur.spec"
+    spec.write_text(
+        'DATAS = [\n    (str(ROOT / "data" / "nope.csv"), "data"),\n]\n',
+        encoding="utf-8",
+    )
+    original = spec.read_text(encoding="utf-8")
+    refused = ra.act({"kind": "fix_installer_files", "context": "installer/ezur.spec"}, {"root": repo})
+    assert refused["ok"] is False
+    assert "cannot fix 1 missing bundle path(s): data/nope.csv" in refused["detail"]
+    assert spec.read_text(encoding="utf-8") == original
+    (repo / "a").mkdir()
+    (repo / "b").mkdir()
+    (repo / "a" / "dup.csv").write_text("x\n", encoding="utf-8")
+    (repo / "b" / "dup.csv").write_text("x\n", encoding="utf-8")
+    spec.write_text(
+        'DATAS = [\n    (str(ROOT / "c" / "dup.csv"), "data"),\n]\n',
+        encoding="utf-8",
+    )
+    duplicate = ra.act({"kind": "fix_installer_files", "context": "installer/ezur.spec"}, {"root": repo})
+    assert duplicate["ok"] is False
+    assert "c/dup.csv (2 matches)" in duplicate["detail"]
+    assert 'ROOT / "c" / "dup.csv"' in spec.read_text(encoding="utf-8")
+
+
+def test_ucb_bonus_prefers_under_tried_scope() -> None:
+    memory = ra._fresh_memory()
+    memory["stats"]["fix_docs_index"] = {
+        "wins": 4,
+        "losses": 0,
+        "tries": 4,
+        "contexts": {
+            "docs/README.md": {"wins": 4, "losses": 0, "tries": 4},
+            "docs/API.md": {"wins": 0, "losses": 0, "tries": 0},
+        },
+    }
+    assert ra._arm_tries("fix_docs_index", "docs/README.md", memory) == 4
+    assert ra._arm_tries("fix_docs_index", "docs/API.md", memory) == 0
+    assert ra._arm_tries("fix_docs_index", "docs/other.md", memory) == 4
+    assert ra._arm_tries("fix_docs_index", None, memory) == 4
+    tried = ra.exploration_bonus("fix_docs_index", memory, "docs/README.md")
+    fresh = ra.exploration_bonus("fix_docs_index", memory, "docs/API.md")
+    assert fresh == pytest.approx(ra.EXPLORE_BONUS_WEIGHT * math.sqrt(math.log(5)))
+    assert tried == pytest.approx(ra.EXPLORE_BONUS_WEIGHT * math.sqrt(math.log(5) / 5))
+    assert fresh > tried
+    old = _candidate("fix_docs_index", "docs/README.md", 0.25)
+    new = _candidate("fix_docs_index", "docs/API.md", 0.25)
+    old["score"] = 0.24
+    new["score"] = 0.22
+    selected = ra._select_candidate([old, new], memory)
+    assert selected[0]["context"] == "docs/API.md"
+    assert selected[0]["explore"] is True
+    assert "explore" not in selected[1]
+
+
+def test_branch_state_reads_ahead_behind() -> None:
+    assert ra._branch_state("master...origin/master [ahead 2, behind 1]") == ("master", 2, 1)
+    assert ra._branch_state("main...origin/main [behind 3]") == ("main", 0, 3)
+    assert ra._branch_state("feature...origin/feature [ahead 1]") == ("feature", 1, 0)
+    assert ra._branch_state("master...origin/master") == ("master", 0, 0)
+    assert ra._branch_state("HEAD (no branch)") == ("detached", 0, 0)
+    assert ra._branch_state("No commits yet on master") == ("master", 0, 0)

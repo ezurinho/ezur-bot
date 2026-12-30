@@ -2,22 +2,22 @@
   "version": 1,
   "stats": {
     "refresh_manifests": {
-      "wins": 6,
+      "wins": 7,
       "losses": 0,
-      "tries": 6,
-      "last": "2026-12-30T14:44:10Z",
+      "tries": 7,
+      "last": "2026-12-30T18:34:18Z",
       "streak": 0,
       "contexts": {
         "data": {
-          "wins": 5,
+          "wins": 6,
           "losses": 0,
-          "tries": 5,
+          "tries": 6,
           "streak": 0,
-          "last": "2026-12-30T14:44:10Z",
-          "win_streak": 3
+          "last": "2026-12-30T18:34:18Z",
+          "win_streak": 4
         }
       },
-      "win_streak": 3
+      "win_streak": 4
     },
     "fix_gitignore": {
       "wins": 2,
@@ -56,20 +56,20 @@
       "win_streak": 1
     },
     "repair_memory": {
-      "wins": 1,
+      "wins": 2,
       "losses": 0,
-      "tries": 1,
+      "tries": 2,
       "streak": 0,
-      "win_streak": 1,
-      "last": "2026-12-30T08:09:51Z",
+      "win_streak": 2,
+      "last": "2026-12-30T18:34:27Z",
       "contexts": {
         ".agent/memory.json": {
-          "wins": 1,
+          "wins": 2,
           "losses": 0,
-          "tries": 1,
+          "tries": 2,
           "streak": 0,
-          "win_streak": 1,
-          "last": "2026-12-30T08:09:51Z"
+          "win_streak": 2,
+          "last": "2026-12-30T18:34:27Z"
         }
       }
     }
@@ -177,6 +177,25 @@
       "score": 0.1921580110915296,
       "ok": true,
       "detail": "docs index already current",
+      "explore": true
+    },
+    {
+      "ts": "2026-12-30T18:34:18Z",
+      "kind": "refresh_manifests",
+      "context": "data",
+      "title": "Verify data manifests",
+      "score": 0.324113437905824,
+      "ok": true,
+      "detail": "133 data manifests and 11 dataset entries match"
+    },
+    {
+      "ts": "2026-12-30T18:34:27Z",
+      "kind": "repair_memory",
+      "context": ".agent/memory.json",
+      "title": "Verify agent memory",
+      "score": 0.15382460657268449,
+      "ok": true,
+      "detail": "agent memory already valid",
       "explore": true
     }
   ]

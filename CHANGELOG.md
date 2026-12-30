@@ -1,3 +1,11 @@
+## 0.31.0 - 2026-12-30
+
+- **Repo agent, new installer bundle fix (`server/repo_agent.py`)**: the `installer_files` check now has a real action, `fix_installer_files` (CHECK_RULES entry, title "Fix installer bundle files", base 0.55). When `installer/ezur.spec` bundles a path that is missing, the action finds every file in the checkout by name (skipping `.git`, caches, `node_modules`, `dist`, `.build` and `downloaded_files`) and rewrites the spec path when exactly one file has that name; unknown or duplicate names are refused without touching the spec. It is idempotent and supports dry run.
+- **Repo agent, sharper exploration (`server/repo_agent.py`)**: the UCB exploration bonus now counts tries per arm (kind and scope) through `_arm_tries`, so a rarely tried scope of a well tried kind gets a bigger boost; `exploration_bonus(kind, memory, context=None)` keeps the old two-argument call. The `explore` flag now compares the full arm (kind and scope), so a rank that moves another scope on top is marked `explore` too.
+- **Repo agent, richer git signal (`server/repo_agent.py`)**: `git` in the observation adds `ahead` and `behind` counts parsed from the branch line (`[ahead N, behind M]`), with a `_branch_state` helper for detached HEAD and unborn branches.
+- **Docs**: README release line, badge and install line, updated "Repo agent" section; `docs/API.md` repo agent section (0.31.0); CHANGELOG 0.31.0; version 0.31.0 in `server/__init__.py`, `pyproject.toml`, `frontend/package.json`, `frontend/package-lock.json`, `installer/ezur.iss`.
+- **Tests**: `tests/test_repo_agent.py` adds tests for the installer spec fix (moved path, dry run, idempotence, unknown and duplicate refusals), the per-scope UCB bonus and `_branch_state`; the observe tests check `ahead` and `behind`.
+
 ## 0.30.0 - 2026-12-30
 
 - **Repo agent, new installer bundle check (`server/repo_agent.py`)**: new `installer_files` check reads the literal `ROOT / "..."` paths in `installer/ezur.spec` and fails when a bundled file is missing from the checkout; generated paths like `frontend/dist` (built by the release workflow) are skipped. On this repo it checks 111 paths and skips 1 (112 references). Observation now runs 13 checks in a 14-worker pool.

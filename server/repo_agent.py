@@ -6,10 +6,11 @@ Deterministic and local. No LLM, not a chatbot.
   (README.md, CHANGELOG.md and docs), README truth, English copy, frontend
   English copy, workflow hygiene, gitignore hygiene, data manifests, agent
   memory health, requirements sync and installer bundle files, plus the last
-  saved test result, CI, deps and a git branch signal. The checks, CI, deps
-  and git probe run together in a small thread pool, each check is timed,
-  each data file is hashed once and the observation carries a check summary
-  with the slowest check.
+  saved test result, CI, deps and a git branch signal (branch, short HEAD,
+  ahead/behind counts and dirty files). The checks, CI, deps and git probe
+  run together in a small thread pool, each check is timed, each data file is
+  hashed once and the observation carries a check summary with the slowest
+  check.
 - DECIDE: every failing check becomes a ranked candidate. The score is the
   rule weight times the learned success rate: a context-aware rate (the kind
   rate is the prior for each scope) blended with a kind recency rate and a
@@ -18,13 +19,14 @@ Deterministic and local. No LLM, not a chatbot.
   outcome loses half its weight per 24 hours of age next to the newest one,
   so stale evidence fades toward the prior. When nothing fails, the agent
   still has low-rank verify actions so it never sits idle. Selection adds a
-  UCB exploration bonus to each available action, so a kind that was tried
-  less gets a small boost; when that rank puts another kind on top than the
-  plain score, the pick is marked ``explore``. After a successful verify it
-  rotates to the action that has waited longest instead of repeating the
-  same one.
-- ACT: safe and idempotent fixes only. It never deletes user data, never
-  pushes, never tags and never publishes a release.
+  UCB exploration bonus to each available arm (kind+scope), so a kind or
+  scope that was tried less gets a small boost; when that rank puts another
+  arm on top than the plain score, the pick is marked ``explore``. After a
+  successful verify it rotates to the action that has waited longest instead
+  of repeating the same one.
+- ACT: safe and idempotent fixes only. It rewrites a moved bundle path in
+  the installer spec when one file with that name exists. It never deletes
+  user data, never pushes, never tags and never publishes a release.
 - LEARN: every action and its outcome is saved in ``.agent/memory.json``.
   Each kind and scope keeps a failure streak that resets on success and a
   win streak that resets on failure. Two failures block the action for a
@@ -195,6 +197,13 @@ CHECK_RULES: dict[str, dict[str, Any]] = {
         "title": "Fix workflow hygiene",
         "base": 0.6,
         "reason": "tools/check_workflow_hygiene.py failed: a workflow job misses timeout-minutes or a checkout keeps the token.",
+    },
+    "installer_files": {
+        "kind": "fix_installer_files",
+        "context": "installer/ezur.spec",
+        "title": "Fix installer bundle files",
+        "base": 0.55,
+        "reason": "installer/ezur.spec bundles a file that is missing from the checkout (moved or renamed).",
     },
 }
 FALLBACK_CANDIDATES: list[dict[str, Any]] = [
@@ -1109,8 +1118,26 @@ def _check_requirements_sync(root: Path) -> dict[str, Any]:
     }
 
 
+def _branch_state(head_line: str) -> tuple[str, int, int]:
+    """Branch name, commits ahead and behind from the first git status line."""
+    branch = head_line.split("...", 1)[0].strip()
+    ahead = 0
+    behind = 0
+    track = re.search(r"\[([^\]]+)\]\s*$", head_line)
+    if track:
+        ahead_match = re.search(r"ahead (\d+)", track.group(1))
+        behind_match = re.search(r"behind (\d+)", track.group(1))
+        ahead = int(ahead_match.group(1)) if ahead_match else 0
+        behind = int(behind_match.group(1)) if behind_match else 0
+    if branch.startswith("HEAD (no branch)"):
+        branch = "detached"
+    elif branch.startswith("No commits yet on "):
+        branch = branch[len("No commits yet on "):]
+    return branch, ahead, behind
+
+
 def _git_signal(root: Path) -> dict[str, Any]:
-    """Current branch, short HEAD and dirty file count from git status."""
+    """Current branch, short HEAD, ahead/behind counts and dirty file count."""
     rc, out, err = _run(["git", "status", "--porcelain=v1", "--branch"], root, timeout=15)
     if rc != 0:
         return {
@@ -1118,23 +1145,24 @@ def _git_signal(root: Path) -> dict[str, Any]:
             "branch": "",
             "head": "",
             "dirty": 0,
+            "ahead": 0,
+            "behind": 0,
             "detail": _output_line(rc, out, err)[:200],
         }
     lines = [line for line in out.splitlines() if line.strip()]
     branch = ""
+    ahead = 0
+    behind = 0
     if lines and lines[0].startswith("## "):
-        head_line = lines.pop(0)[3:]
-        branch = head_line.split("...", 1)[0].strip()
-        if branch.startswith("HEAD (no branch)"):
-            branch = "detached"
-        elif branch.startswith("No commits yet on "):
-            branch = branch[len("No commits yet on "):]
+        branch, ahead, behind = _branch_state(lines.pop(0)[3:])
     rc_sha, sha, _err = _run(["git", "rev-parse", "--short", "HEAD"], root, timeout=15)
     return {
         "available": True,
         "branch": branch or "unknown",
         "head": sha.strip() if rc_sha == 0 else "",
         "dirty": len(lines),
+        "ahead": ahead,
+        "behind": behind,
     }
 
 
@@ -1184,6 +1212,99 @@ def _check_installer_files(root: Path) -> dict[str, Any]:
     if skipped:
         detail += f"; {skipped} generated path skipped"
     return {"name": "installer_files", "ok": True, "detail": detail}
+
+
+def _installer_missing(root: Path) -> list[str]:
+    """Literal bundle paths from the spec that do not exist and are not generated."""
+    missing: list[str] = []
+    for relative in _spec_bundle_paths(root):
+        if _is_generated_bundle(relative) or (root / relative).exists():
+            continue
+        missing.append(relative)
+    return missing
+
+
+BUNDLE_SKIP_DIRS = frozenset(
+    {".git", "node_modules", "__pycache__", ".pytest_cache", ".build", "dist", "downloaded_files"}
+)
+
+
+def _bundle_candidates(root: Path) -> dict[str, list[str]]:
+    """Every checkout file by basename, skipping generated and tool folders."""
+    index: dict[str, list[str]] = {}
+    for base, dirs, files in os.walk(root):
+        dirs[:] = sorted(name for name in dirs if name not in BUNDLE_SKIP_DIRS)
+        for name in files:
+            relative = os.path.relpath(os.path.join(base, name), root).replace("\\", "/")
+            index.setdefault(name, []).append(relative)
+    return index
+
+
+def _act_fix_installer_files(root: Path, dry_run: bool) -> dict[str, Any]:
+    spec = root / INSTALLER_SPEC
+    if not spec.is_file():
+        return {"ok": True, "changed": [], "detail": "no installer spec"}
+    missing = _installer_missing(root)
+    if not missing:
+        return {
+            "ok": True,
+            "changed": [],
+            "detail": f"{len(_spec_bundle_paths(root))} bundle paths already exist",
+        }
+    index = _bundle_candidates(root)
+    moves: dict[str, str] = {}
+    unresolved: list[str] = []
+    for relative in missing:
+        matches = index.get(Path(relative).name, [])
+        if len(matches) == 1:
+            moves[relative] = matches[0]
+        elif matches:
+            unresolved.append(f"{relative} ({len(matches)} matches)")
+        else:
+            unresolved.append(relative)
+    if unresolved:
+        return {
+            "ok": False,
+            "changed": [],
+            "detail": f"cannot fix {len(unresolved)} missing bundle path(s): " + ", ".join(unresolved[:5])[:400],
+        }
+    try:
+        text = spec.read_text(encoding="utf-8")
+    except OSError as error:
+        return {"ok": False, "changed": [], "detail": f"cannot read {INSTALLER_SPEC}: {error}"[:400]}
+    updated = text
+    count = 0
+    for old, new in moves.items():
+        old_expr = "ROOT / " + " / ".join(f'"{part}"' for part in old.split("/"))
+        new_expr = "ROOT / " + " / ".join(f'"{part}"' for part in new.split("/"))
+        if old_expr in updated:
+            updated = updated.replace(old_expr, new_expr)
+            count += 1
+    if updated == text:
+        return {
+            "ok": False,
+            "changed": [],
+            "detail": f"could not rewrite {INSTALLER_SPEC} for {len(moves)} missing path(s)",
+        }
+    if dry_run:
+        return {
+            "ok": True,
+            "changed": [INSTALLER_SPEC],
+            "detail": f"dry run: would rewrite {count} bundle path(s) in {INSTALLER_SPEC}",
+        }
+    _write_text(spec, updated)
+    remaining = _installer_missing(root)
+    if remaining:
+        return {
+            "ok": False,
+            "changed": [INSTALLER_SPEC],
+            "detail": "bundle paths still missing: " + ", ".join(remaining[:5])[:400],
+        }
+    return {
+        "ok": True,
+        "changed": [INSTALLER_SPEC],
+        "detail": f"rewrote {count} moved bundle path(s) in {INSTALLER_SPEC}",
+    }
 
 
 def _int_value(value: Any, default: int = 0) -> int:
@@ -1693,6 +1814,8 @@ def _expected_for(kind: str, observation: dict[str, Any]) -> str:
         return "Every relative Markdown link points to a real file."
     if kind == "fix_workflow_hygiene":
         return "tools/check_workflow_hygiene.py passes."
+    if kind == "fix_installer_files":
+        return "Every literal file the installer spec bundles exists in the checkout."
     return "The check passes."
 
 
@@ -2635,6 +2758,8 @@ def act(candidate: dict[str, Any], options: dict[str, Any] | None = None) -> dic
             return _act_fix_docs_links(root, dry_run)
         if kind == "fix_workflow_hygiene":
             return _act_fix_workflow_hygiene(root, dry_run)
+        if kind == "fix_installer_files":
+            return _act_fix_installer_files(root, dry_run)
         if kind == "repair_memory":
             return _act_repair_memory(root, dry_run)
     except Exception as error:  # noqa: BLE001 - an action failure is learned, never hidden
@@ -2824,12 +2949,21 @@ def _kind_tries(kind: str, memory: dict[str, Any]) -> int:
     return _int_value(row.get("tries")) if isinstance(row, dict) else 0
 
 
-def exploration_bonus(kind: str, memory: dict[str, Any]) -> float:
-    """UCB bonus for under-tried kinds; zero until at least one action was tried."""
+def _arm_tries(kind: str, context: str | None, memory: dict[str, Any]) -> int:
+    row = (memory.get("stats") or {}).get(kind)
+    if isinstance(row, dict) and context is not None:
+        contexts = row.get("contexts")
+        if isinstance(contexts, dict) and isinstance(contexts.get(context), dict):
+            return _int_value(contexts[context].get("tries"))
+    return _int_value(row.get("tries")) if isinstance(row, dict) else 0
+
+
+def exploration_bonus(kind: str, memory: dict[str, Any], context: str | None = None) -> float:
+    """UCB bonus for an under-tried arm (kind+scope); zero until something was tried."""
     total = _total_tries(memory)
     if total <= 0:
         return 0.0
-    tries = _kind_tries(kind, memory)
+    tries = _arm_tries(kind, context, memory)
     return EXPLORE_BONUS_WEIGHT * math.sqrt(math.log(1 + total) / (1 + tries))
 
 
@@ -2890,12 +3024,12 @@ def _select_candidate(
     A probe keeps the learned score but is multiplied by ``PROBE_FACTOR`` so
     the agent tries the next best action first and only comes back to the
     blocked one with a lower priority. Every available action gets a UCB
-    ``rank``: its score plus ``exploration_bonus`` (bigger for kinds with
-    fewer tries), so a close lower-ranked action that was rarely tried can
-    move up; when that rank puts a different kind on top than the plain
-    score, the pick is marked ``explore``. After a successful action, if the
-    same kind is on top again, the agent explores the best alternative that
-    has waited longest.
+    ``rank``: its score plus ``exploration_bonus`` (bigger for arms, kind and
+    scope, with fewer tries), so a close lower-ranked action that was rarely
+    tried can move up; when that rank puts a different arm (kind and scope)
+    on top than the plain score, the pick is marked ``explore``. After a
+    successful action, if the same kind is on top again, the agent explores
+    the best alternative that has waited longest.
     """
     moment = now or _now_utc()
     blocked: dict[tuple[str, str], dict[str, Any]] = {}
@@ -2919,7 +3053,9 @@ def _select_candidate(
         probe["reason"] = f"probe retry after cooldown: {candidate['reason']}"
         available.append(probe)
     for item in available:
-        item["rank"] = float(item["score"]) + exploration_bonus(str(item["kind"]), memory)
+        item["rank"] = float(item["score"]) + exploration_bonus(
+            str(item["kind"]), memory, str(item["context"])
+        )
     score_top = min(
         available,
         key=lambda item: (-item["score"], -item["base"], item["kind"], item["context"]),
@@ -2934,7 +3070,11 @@ def _select_candidate(
             item["context"],
         )
     )
-    if available and score_top is not None and available[0]["kind"] != score_top["kind"]:
+    if (
+        available
+        and score_top is not None
+        and (available[0]["kind"], available[0]["context"]) != (score_top["kind"], score_top["context"])
+    ):
         pick = dict(available[0])
         pick["explore"] = True
         pick["reason"] = f"explore: {pick['reason']}"
@@ -3030,12 +3170,14 @@ def agent_payload(root: str | Path | None = None) -> dict[str, Any]:
     summary["note"] = (
         "Deterministic repo agent, no LLM. It observes and times the repo checks in "
         "parallel, including frontend copy, requirements pins, installer bundle "
-        "files and git branch state, fixes the safe ones and learns from each "
-        "outcome with scope-aware and recency-weighted rates that also decay with "
-        "time, win streak momentum, failure streaks and cooldowns whose probe factor "
-        "drops with each extra failure. Selection adds a UCB exploration bonus for "
-        "under-tried kinds (marked explore when it changes the pick), and after a "
-        "successful action it rotates to the alternative that has waited longest."
+        "files and git branch state with ahead and behind counts, fixes the safe "
+        "ones (including a moved bundle path in the installer spec) and learns from "
+        "each outcome with scope-aware and recency-weighted rates that also decay "
+        "with time, win streak momentum, failure streaks and cooldowns whose probe "
+        "factor drops with each extra failure. Selection adds a UCB exploration "
+        "bonus for under-tried arms (kind and scope, marked explore when it changes "
+        "the pick), and after a successful action it rotates to the alternative "
+        "that has waited longest."
     )
     return summary
 
