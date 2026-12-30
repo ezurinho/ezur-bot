@@ -3,19 +3,21 @@
 Deterministic and local. No LLM, not a chatbot.
 
 - OBSERVE: version consistency, docs index, docs placeholders, docs links,
-  README truth, English copy, workflow hygiene, gitignore hygiene, data
-  manifests, agent memory health, the last saved test result, CI and deps.
-  The checks, CI and deps run together in a small thread pool, each check is
-  timed, each data file is hashed once and the observation carries a check
-  summary with the slowest check.
+  README truth, English copy, frontend English copy, workflow hygiene,
+  gitignore hygiene, data manifests, agent memory health and requirements
+  sync, plus the last saved test result, CI, deps and a git branch signal.
+  The checks, CI, deps and git probe run together in a small thread pool,
+  each check is timed, each data file is hashed once and the observation
+  carries a check summary with the slowest check.
 - DECIDE: every failing check becomes a ranked candidate. The score is the
   rule weight times the learned success rate: a context-aware rate (the kind
   rate is the prior for each scope) blended with a kind recency rate and a
   scope recency rate that react faster to the newest outcomes, plus a small
   win-streak momentum bonus. When nothing fails, the agent still has low-rank
-  verify actions so it never sits idle, and after a successful verify it
-  rotates to the action that has waited longest instead of repeating the same
-  one.
+  verify actions so it never sits idle. Selection adds a UCB exploration
+  bonus to each available action, so a kind that was tried less gets a small
+  boost, and after a successful verify it rotates to the action that has
+  waited longest instead of repeating the same one.
 - ACT: safe and idempotent fixes only. It never deletes user data, never
   pushes, never tags and never publishes a release.
 - LEARN: every action and its outcome is saved in ``.agent/memory.json``.
@@ -35,10 +37,12 @@ CLI:
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import importlib.metadata
 import importlib.util
 import json
+import math
 import os
 import re
 import shutil
@@ -74,7 +78,12 @@ SCOPE_RECENCY_WEIGHT = 0.3
 MOMENTUM_STEP = 0.02
 MOMENTUM_CAP = 4
 EXPLORE_FLOOR = 0.25
+EXPLORE_BONUS_WEIGHT = 0.15
+FRONTEND_ENGLISH_TEST = "tests/test_frontend_english.py"
 MARKDOWN_LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)\)")
+DEP_SPEC = re.compile(
+    r"^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]+\])?\s*(?:>=\s*([0-9][0-9A-Za-z._-]*))?"
+)
 WORKFLOW_JOB = re.compile(r"^  (?P<name>[^\s:#][^:#]*?):\s*$")
 WORKFLOW_TIMEOUT = re.compile(r"^    timeout-minutes:\s*[1-9]\d*\s*$")
 WORKFLOW_PUSH = re.compile(r"git push|gh release create|gh release upload|npm publish|git tag ", re.I)
@@ -687,6 +696,12 @@ def _readme_versions(text: str) -> tuple[list[str], str, str]:
     )
 
 
+def _changelog_top_version(text: str) -> str:
+    """The newest version heading in CHANGELOG.md: the first ``## X.Y.Z`` line."""
+    match = re.search(r"^##\s+(\d+\.\d+\.\d+)(?:\s|$)", text, re.MULTILINE)
+    return match.group(1) if match else ""
+
+
 def _changelog_has_section(text: str, version: str) -> bool:
     if not version:
         return False
@@ -761,7 +776,11 @@ def version_spots(root: str | Path | None = None) -> list[dict[str, Any]]:
 
     try:
         changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
-        add("CHANGELOG.md", expected if _changelog_has_section(changelog, expected) else "")
+        top = _changelog_top_version(changelog)
+        if _changelog_has_section(changelog, expected) and top == expected:
+            add("CHANGELOG.md", expected)
+        else:
+            add("CHANGELOG.md", top if top != expected else "")
     except OSError:
         add("CHANGELOG.md", "")
 
@@ -920,6 +939,173 @@ def _check_gitignore(root: Path) -> dict[str, Any]:
     if tracked:
         parts.append("tracked generated files: " + ", ".join(tracked[:5]))
     return {"name": "gitignore_hygiene", "ok": False, "detail": "; ".join(parts)[:600]}
+
+
+def _frontend_english_pattern(root: Path) -> re.Pattern[str] | None:
+    """Read the banned word pattern from the frontend English test.
+
+    The agent and the test share one word list, so there is nothing to drift.
+    """
+    path = root / FRONTEND_ENGLISH_TEST
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+    except (OSError, SyntaxError):
+        return None
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Assign):
+            continue
+        names = [target.id for target in node.targets if isinstance(target, ast.Name)]
+        if "BANNED" not in names or not isinstance(node.value, ast.Call):
+            continue
+        if not node.value.args:
+            continue
+        argument = node.value.args[0]
+        if isinstance(argument, ast.Constant) and isinstance(argument.value, str):
+            try:
+                return re.compile(argument.value, re.IGNORECASE)
+            except re.error:
+                return None
+    return None
+
+
+def _check_frontend_english(root: Path) -> dict[str, Any]:
+    source = root / "frontend" / "src"
+    if not source.is_dir():
+        return {"name": "frontend_english", "ok": True, "detail": "no frontend source"}
+    pattern = _frontend_english_pattern(root)
+    if pattern is None:
+        return {
+            "name": "frontend_english",
+            "ok": False,
+            "detail": f"{FRONTEND_ENGLISH_TEST} has no BANNED pattern for the frontend copy check",
+        }
+    files = 0
+    hits: list[str] = []
+    for path in sorted(source.rglob("*")):
+        if path.suffix not in {".ts", ".tsx"} or not path.is_file():
+            continue
+        relative = path.relative_to(source)
+        if "__tests__" in relative.parts:
+            continue
+        files += 1
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        for number, line in enumerate(lines, 1):
+            match = pattern.search(line)
+            if match:
+                hits.append(f"{relative.as_posix()}:{number}: {match.group(0)}")
+    if hits:
+        return {
+            "name": "frontend_english",
+            "ok": False,
+            "detail": f"{len(hits)} banned word(s) in frontend source: " + "; ".join(hits[:5])[:600],
+        }
+    return {
+        "name": "frontend_english",
+        "ok": True,
+        "detail": f"{files} frontend files checked, 0 banned words",
+    }
+
+
+def _requirements_pins(text: str) -> dict[str, dict[str, Any]]:
+    """Read ``name==version`` pins from requirements.txt with their sha256 hash flag."""
+    pins: dict[str, dict[str, Any]] = {}
+    current: str | None = None
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            current = None
+            continue
+        if stripped.startswith("--hash="):
+            if current is not None and stripped.startswith("--hash=sha256:"):
+                pins[current]["hash"] = True
+            continue
+        if "==" in stripped:
+            name, _, rest = stripped.partition("==")
+            key = name.strip().lower().replace("_", "-")
+            version = rest.split()[0].strip()
+            pins[key] = {"version": version, "hash": "--hash=sha256:" in stripped}
+            current = key
+        else:
+            current = None
+    return pins
+
+
+def _check_requirements_sync(root: Path) -> dict[str, Any]:
+    """Every pyproject dependency must be pinned in requirements.txt with a sha256 hash."""
+    pyproject = root / "pyproject.toml"
+    requirements = root / "requirements.txt"
+    if not pyproject.is_file() or not requirements.is_file():
+        return {"name": "requirements_sync", "ok": True, "detail": "no requirements manifest to compare"}
+    try:
+        payload = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+        specs = [str(item) for item in (payload.get("project") or {}).get("dependencies") or []]
+    except (OSError, ValueError) as error:
+        return {"name": "requirements_sync", "ok": False, "detail": f"pyproject.toml is unreadable: {error}"[:400]}
+    try:
+        pins = _requirements_pins(requirements.read_text(encoding="utf-8"))
+    except OSError as error:
+        return {"name": "requirements_sync", "ok": False, "detail": f"requirements.txt is unreadable: {error}"[:400]}
+    problems: list[str] = []
+    checked = 0
+    for spec in specs:
+        match = DEP_SPEC.match(spec.strip())
+        if not match:
+            continue
+        name = match.group(1)
+        key = name.lower().replace("_", "-")
+        minimum = match.group(2)
+        pin = pins.get(key)
+        checked += 1
+        if pin is None:
+            problems.append(f"{name} is not pinned in requirements.txt")
+            continue
+        if minimum and _version_tuple(str(pin["version"])) < _version_tuple(minimum):
+            problems.append(f"{name} pin {pin['version']} is below pyproject minimum {minimum}")
+        if not pin.get("hash"):
+            problems.append(f"{name} pin has no sha256 hash")
+    if problems:
+        return {
+            "name": "requirements_sync",
+            "ok": False,
+            "detail": f"{len(problems)} requirements problem(s): " + "; ".join(problems[:5])[:600],
+        }
+    return {
+        "name": "requirements_sync",
+        "ok": True,
+        "detail": f"{checked} pyproject dependencies pinned with sha256 hashes in requirements.txt",
+    }
+
+
+def _git_signal(root: Path) -> dict[str, Any]:
+    """Current branch, short HEAD and dirty file count from git status."""
+    rc, out, err = _run(["git", "status", "--porcelain=v1", "--branch"], root, timeout=15)
+    if rc != 0:
+        return {
+            "available": False,
+            "branch": "",
+            "head": "",
+            "dirty": 0,
+            "detail": _output_line(rc, out, err)[:200],
+        }
+    lines = [line for line in out.splitlines() if line.strip()]
+    branch = ""
+    if lines and lines[0].startswith("## "):
+        head_line = lines.pop(0)[3:]
+        branch = head_line.split("...", 1)[0].strip()
+        if branch.startswith("HEAD (no branch)"):
+            branch = "detached"
+        elif branch.startswith("No commits yet on "):
+            branch = branch[len("No commits yet on "):]
+    rc_sha, sha, _err = _run(["git", "rev-parse", "--short", "HEAD"], root, timeout=15)
+    return {
+        "available": True,
+        "branch": branch or "unknown",
+        "head": sha.strip() if rc_sha == 0 else "",
+        "dirty": len(lines),
+    }
 
 
 def _int_value(value: Any, default: int = 0) -> int:
@@ -1327,25 +1513,28 @@ def _timed_spots(root: Path) -> tuple[list[dict[str, Any]], int]:
 
 
 def observe(root: str | Path | None = None, options: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Read the real repo signals: version, tests, checks, CI, errors and deps.
+    """Read the real repo signals: version, tests, checks, CI, errors, deps and git.
 
-    The checks, the CI and deps probes and the local manifest, memory,
-    gitignore and link scans run together in a small thread pool, so one slow
-    script does not wait for the others. Each check carries its ``ms`` and the
-    observation carries a ``summary`` with the check counts, the failed check
-    names and the slowest check.
+    The checks, the CI, deps and git probes and the local manifest, memory,
+    gitignore, link, frontend copy and requirements scans run together in a
+    small thread pool, so one slow script does not wait for the others. Each
+    check carries its ``ms`` and the observation carries a ``summary`` with
+    the check counts, the failed check names and the slowest check.
     """
     root_path = _root(root)
     options = dict(options or {})
     started = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=12) as pool:
+    with ThreadPoolExecutor(max_workers=13) as pool:
         spots_future = pool.submit(_timed_spots, root_path)
         manifests_future = pool.submit(_timed, _check_manifests, root_path)
         memory_future = pool.submit(_timed, _memory_health, root_path)
         gitignore_future = pool.submit(_timed, _check_gitignore, root_path)
         docs_links_future = pool.submit(_timed, _check_docs_links, root_path)
+        frontend_future = pool.submit(_timed, _check_frontend_english, root_path)
+        requirements_future = pool.submit(_timed, _check_requirements_sync, root_path)
         ci_future = pool.submit(_ci_signal, root_path, options)
         deps_future = pool.submit(_deps_signal, root_path)
+        git_future = pool.submit(_git_signal, root_path)
         check_futures = [
             (name, pool.submit(_timed, _check_command, name, script, root_path, timeout))
             for name, script, timeout in CHECK_COMMANDS
@@ -1365,8 +1554,11 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         checks.append(gitignore_future.result())
         checks.append(docs_links_future.result())
         checks.append(memory_future.result())
+        checks.append(frontend_future.result())
+        checks.append(requirements_future.result())
         ci = ci_future.result()
         deps = deps_future.result()
+        git = git_future.result()
 
     version = spots[0]["expected"] if spots else _read_version(root_path)
     memory = load_memory(root_path)
@@ -1386,6 +1578,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         "ci": ci,
         "errors": [],
         "deps": deps,
+        "git": git,
         "timestamp": _now_iso(),
         "duration_ms": int((time.perf_counter() - started) * 1000),
         "root": str(root_path),
@@ -2522,6 +2715,7 @@ def _compact_observation(observation: dict[str, Any]) -> dict[str, Any]:
         "ci": observation.get("ci"),
         "errors": observation.get("errors"),
         "deps": observation.get("deps"),
+        "git": observation.get("git"),
     }
 
 
@@ -2533,6 +2727,28 @@ def _last_success_kind(memory: dict[str, Any]) -> str | None:
     if last.get("ok") and last.get("kind"):
         return str(last["kind"])
     return None
+
+
+def _total_tries(memory: dict[str, Any]) -> int:
+    total = 0
+    for row in (memory.get("stats") or {}).values():
+        if isinstance(row, dict):
+            total += _int_value(row.get("tries"))
+    return total
+
+
+def _kind_tries(kind: str, memory: dict[str, Any]) -> int:
+    row = (memory.get("stats") or {}).get(kind)
+    return _int_value(row.get("tries")) if isinstance(row, dict) else 0
+
+
+def exploration_bonus(kind: str, memory: dict[str, Any]) -> float:
+    """UCB bonus for under-tried kinds; zero until at least one action was tried."""
+    total = _total_tries(memory)
+    if total <= 0:
+        return 0.0
+    tries = _kind_tries(kind, memory)
+    return EXPLORE_BONUS_WEIGHT * math.sqrt(math.log(1 + total) / (1 + tries))
 
 
 def _kind_last_used(memory: dict[str, Any]) -> dict[str, int]:
@@ -2591,9 +2807,11 @@ def _select_candidate(
 
     A probe keeps the learned score but is multiplied by ``PROBE_FACTOR`` so
     the agent tries the next best action first and only comes back to the
-    blocked one with a lower priority. After a successful action, if the same
-    kind is on top again, the agent explores the best alternative that has
-    waited longest.
+    blocked one with a lower priority. Every available action gets a UCB
+    ``rank``: its score plus ``exploration_bonus`` (bigger for kinds with
+    fewer tries), so a close lower-ranked action that was rarely tried can
+    move up. After a successful action, if the same kind is on top again, the
+    agent explores the best alternative that has waited longest.
     """
     moment = now or _now_utc()
     blocked: dict[tuple[str, str], dict[str, Any]] = {}
@@ -2616,8 +2834,16 @@ def _select_candidate(
         probe["score"] = float(candidate["score"]) * factor
         probe["reason"] = f"probe retry after cooldown: {candidate['reason']}"
         available.append(probe)
+    for item in available:
+        item["rank"] = float(item["score"]) + exploration_bonus(str(item["kind"]), memory)
     available.sort(
-        key=lambda item: (-item["score"], -item["base"], item["kind"], item["context"])
+        key=lambda item: (
+            -item["rank"],
+            -item["score"],
+            -item["base"],
+            item["kind"],
+            item["context"],
+        )
     )
     return _explore_alternative(available, memory)
 
@@ -2709,10 +2935,12 @@ def agent_payload(root: str | Path | None = None) -> dict[str, Any]:
     summary["frozen"] = frozen
     summary["note"] = (
         "Deterministic repo agent, no LLM. It observes and times the repo checks in "
-        "parallel, fixes the safe ones and learns from each outcome with scope-aware "
-        "and recency-weighted rates, win streak momentum, failure streaks and "
-        "cooldowns whose probe factor drops with each extra failure. After a "
-        "successful action it rotates to the alternative that has waited longest."
+        "parallel, including frontend copy, requirements pins and git branch state, "
+        "fixes the safe ones and learns from each outcome with scope-aware and "
+        "recency-weighted rates, win streak momentum, failure streaks and cooldowns "
+        "whose probe factor drops with each extra failure. Selection adds a UCB "
+        "exploration bonus for under-tried kinds, and after a successful action it "
+        "rotates to the alternative that has waited longest."
     )
     return summary
 

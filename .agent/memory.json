@@ -2,38 +2,40 @@
   "version": 1,
   "stats": {
     "refresh_manifests": {
-      "wins": 4,
+      "wins": 5,
       "losses": 0,
-      "tries": 4,
-      "last": "2026-12-30T08:09:48Z",
+      "tries": 5,
+      "last": "2026-12-30T12:25:24Z",
       "streak": 0,
       "contexts": {
         "data": {
-          "wins": 3,
+          "wins": 4,
           "losses": 0,
-          "tries": 3,
+          "tries": 4,
           "streak": 0,
-          "last": "2026-12-30T08:09:48Z",
+          "last": "2026-12-30T12:25:24Z",
+          "win_streak": 2
+        }
+      },
+      "win_streak": 2
+    },
+    "fix_gitignore": {
+      "wins": 2,
+      "losses": 0,
+      "tries": 2,
+      "streak": 0,
+      "last": "2026-12-30T12:25:44Z",
+      "contexts": {
+        ".gitignore": {
+          "wins": 2,
+          "losses": 0,
+          "tries": 2,
+          "streak": 0,
+          "last": "2026-12-30T12:25:44Z",
           "win_streak": 1
         }
       },
       "win_streak": 1
-    },
-    "fix_gitignore": {
-      "wins": 1,
-      "losses": 0,
-      "tries": 1,
-      "streak": 0,
-      "last": "2026-12-30T01:48:04Z",
-      "contexts": {
-        ".gitignore": {
-          "wins": 1,
-          "losses": 0,
-          "tries": 1,
-          "streak": 0,
-          "last": "2026-12-30T01:48:04Z"
-        }
-      }
     },
     "fix_docs_index": {
       "wins": 1,
@@ -135,6 +137,25 @@
       "score": 0.125,
       "ok": true,
       "detail": "agent memory already valid",
+      "explore": true
+    },
+    {
+      "ts": "2026-12-30T12:25:24Z",
+      "kind": "refresh_manifests",
+      "context": "data",
+      "title": "Verify data manifests",
+      "score": 0.3097326732673267,
+      "ok": true,
+      "detail": "133 data manifests and 11 dataset entries match"
+    },
+    {
+      "ts": "2026-12-30T12:25:44Z",
+      "kind": "fix_gitignore",
+      "context": ".gitignore",
+      "title": "Verify gitignore rules",
+      "score": 0.11749999999999998,
+      "ok": true,
+      "detail": ".gitignore already covers the generated paths",
       "explore": true
     }
   ]

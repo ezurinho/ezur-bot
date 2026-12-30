@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import subprocess
 import sys
 from datetime import timedelta
@@ -24,6 +25,7 @@ COPY_FILES = (
     "run.py",
     "desktop.py",
     "pyproject.toml",
+    "requirements.txt",
     "README.md",
     "CHANGELOG.md",
     ".gitignore",
@@ -41,6 +43,7 @@ COPY_FILES = (
     "tools/check_readme_truth.py",
     "tools/check_english.py",
     "tools/check_workflow_hygiene.py",
+    "tests/test_frontend_english.py",
 )
 
 
@@ -150,10 +153,12 @@ def _observation(*failing: str) -> dict:
         "docs_links",
         "readme_truth",
         "english",
+        "frontend_english",
         "workflow_hygiene",
         "gitignore_hygiene",
         "manifests",
         "memory_health",
+        "requirements_sync",
     ]
     checks = [
         {"name": name, "ok": name not in failing, "detail": "failed" if name in failing else "ok"}
@@ -356,10 +361,12 @@ def test_real_cycle_on_the_repo_checks_writes_memory(repo: Path) -> None:
         "docs_links",
         "readme_truth",
         "english",
+        "frontend_english",
         "workflow_hygiene",
         "gitignore_hygiene",
         "manifests",
         "memory_health",
+        "requirements_sync",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert report["chosen"]["kind"] == "refresh_manifests"
@@ -423,14 +430,16 @@ def test_observe_runs_the_real_repo_checks() -> None:
         "docs_links",
         "readme_truth",
         "english",
+        "frontend_english",
         "workflow_hygiene",
         "gitignore_hygiene",
         "manifests",
         "memory_health",
+        "requirements_sync",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert observation["summary"]["checks_ok"] == len(observation["checks"])
-    assert observation["summary"]["checks_total"] == 10
+    assert observation["summary"]["checks_total"] == 12
     assert observation["summary"]["failed"] == []
     assert observation["summary"]["slowest_check"] in checks
     assert observation["summary"]["slowest_ms"] >= 0
@@ -438,6 +447,10 @@ def test_observe_runs_the_real_repo_checks() -> None:
     assert set(observation["tests"]) == {"total", "passed", "failed", "skipped", "command"}
     assert observation["deps"]["missing"] == 0
     assert observation["deps"]["pinned"] >= 30
+    assert observation["git"]["available"] is True
+    assert isinstance(observation["git"]["branch"], str) and observation["git"]["branch"]
+    assert observation["git"]["head"] and len(observation["git"]["head"]) >= 7
+    assert isinstance(observation["git"]["dirty"], int) and observation["git"]["dirty"] >= 0
     assert isinstance(observation["errors"], list) and len(observation["errors"]) <= 10
     assert observation["ci"]["state"] in {"unknown", "success", "failure", "completed", "queued", "in_progress"}
 
@@ -670,7 +683,7 @@ def test_cli_plain_output_shows_the_report_line(repo: Path) -> None:
     done = _cli("run", "--root", str(repo))
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[0] == "agent: Verify data manifests · hit rate 100% (1/1) · 0 blocked"
-    assert "checks: 10/10 ok" in done.stdout
+    assert "checks: 12/12 ok" in done.stdout
     assert "slowest:" in done.stdout
     plain = _cli("status", "--root", str(repo))
     assert plain.returncode == 0
@@ -1269,11 +1282,15 @@ def test_observe_runs_ci_and_deps_inside_the_pool(repo: Path, monkeypatch) -> No
     monkeypatch.setattr(ra, "_deps_signal", fake_deps)
     observation = ra.observe(repo, {"ci": False})
     assert sorted(calls) == ["ci", "deps"]
-    assert observation["summary"]["checks_total"] == 10
-    assert observation["summary"]["checks_ok"] == 10
+    assert observation["summary"]["checks_total"] == 12
+    assert observation["summary"]["checks_ok"] == 12
     assert observation["summary"]["failed"] == []
     assert observation["ci"]["state"] == "unknown"
     assert observation["deps"]["manifest"].startswith("requirements.txt")
+    assert observation["git"]["available"] is True
+    assert observation["git"]["branch"] in {"master", "main"}
+    assert observation["git"]["head"] == ""
+    assert observation["git"]["dirty"] >= 1
 
 
 # --------------------------------------------------------------------------- #
@@ -1430,3 +1447,108 @@ def test_fix_workflow_hygiene_keeps_token_when_workflow_pushes(repo: Path) -> No
     assert "    timeout-minutes: 30" in fixed.splitlines()
     assert "persist-credentials" not in fixed
     assert ra._check_command("workflow_hygiene", "tools/check_workflow_hygiene.py", repo)["ok"] is True
+
+
+# --------------------------------------------------------------------------- #
+# round 0.29.0: frontend English and requirements checks, CHANGELOG top rule,
+# UCB exploration bonus and git branch signal
+# --------------------------------------------------------------------------- #
+
+
+def test_ucb_exploration_prefers_untried_kind_when_close() -> None:
+    memory = ra._fresh_memory()
+    memory["stats"]["refresh_manifests"] = {"wins": 12, "losses": 0, "tries": 12}
+    tried = _candidate("refresh_manifests", "data", 0.35)
+    fresh = _candidate("fix_docs_index", "docs/README.md", 0.25)
+    tried["score"] = 0.32
+    fresh["score"] = 0.28
+    assert ra._total_tries(memory) == 12
+    assert ra._kind_tries("refresh_manifests", memory) == 12
+    assert ra._kind_tries("fix_docs_index", memory) == 0
+    assert ra.exploration_bonus("refresh_manifests", memory) == pytest.approx(
+        ra.EXPLORE_BONUS_WEIGHT * math.sqrt(math.log(13) / 13)
+    )
+    assert ra.exploration_bonus("fix_docs_index", memory) == pytest.approx(
+        ra.EXPLORE_BONUS_WEIGHT * math.sqrt(math.log(13))
+    )
+    selected = ra._select_candidate([tried, fresh], memory)
+    assert selected[0]["kind"] == "fix_docs_index"
+    assert selected[0]["rank"] == pytest.approx(0.28 + ra.exploration_bonus("fix_docs_index", memory))
+    assert selected[1]["rank"] == pytest.approx(0.32 + ra.exploration_bonus("refresh_manifests", memory))
+    assert "rank" not in ra.decide(_observation(), memory=memory)[0]
+
+    empty = ra._fresh_memory()
+    assert ra.exploration_bonus("fix_docs_index", empty) == 0.0
+    ranked = ra._select_candidate([tried, fresh], empty)
+    assert ranked[0]["kind"] == "refresh_manifests"
+    assert ranked[0]["rank"] == pytest.approx(0.32)
+
+
+def test_changelog_top_version_must_be_current(repo: Path) -> None:
+    changelog = repo / "CHANGELOG.md"
+    original = changelog.read_text(encoding="utf-8")
+    assert ra._changelog_top_version(original) == __version__
+    changelog.write_text("## 9.9.9 - 2026-12-30\n\n- newer draft\n\n" + original, encoding="utf-8")
+    assert ra._changelog_top_version(changelog.read_text(encoding="utf-8")) == "9.9.9"
+    spots = {spot["name"]: spot for spot in ra.version_spots(repo)}
+    assert spots["CHANGELOG.md"]["ok"] is False
+    assert spots["CHANGELOG.md"]["found"] == "9.9.9"
+    ok, detail = ra._version_detail(list(spots.values()))
+    assert ok is False
+    assert "CHANGELOG.md=9.9.9" in detail
+    result = ra.act({"kind": "fix_version_consistency", "context": "version-files"}, {"root": repo})
+    assert result["ok"] is False
+    assert "CHANGELOG.md" in result["detail"]
+    assert changelog.read_text(encoding="utf-8").startswith("## 9.9.9")
+
+
+def test_frontend_english_check_catches_spanish_copy(repo: Path) -> None:
+    source = repo / "frontend" / "src"
+    assert ra._check_frontend_english(repo)["ok"] is True
+    (source / "__tests__").mkdir(parents=True, exist_ok=True)
+    (source / "__tests__" / "copy.test.ts").write_text("// abrir la ventana\n", encoding="utf-8")
+    assert ra._check_frontend_english(repo)["ok"] is True
+    (source / "panel.tsx").write_text("export const label = 'Abrir ventana';\n", encoding="utf-8")
+    check = ra._check_frontend_english(repo)
+    assert check["ok"] is False
+    assert "panel.tsx:1: Abrir" in check["detail"]
+    (source / "panel.tsx").write_text("export const label = 'Open window';\n", encoding="utf-8")
+    check = ra._check_frontend_english(repo)
+    assert check["ok"] is True
+    assert "1 frontend files checked" in check["detail"]
+    (repo / "tests" / "test_frontend_english.py").unlink()
+    broken = ra._check_frontend_english(repo)
+    assert broken["ok"] is False
+    assert "no BANNED pattern" in broken["detail"]
+
+
+def test_requirements_sync_check_catches_drift(repo: Path, tmp_path: Path) -> None:
+    check = ra._check_requirements_sync(repo)
+    assert check["ok"] is True
+    assert "6 pyproject dependencies pinned with sha256 hashes" in check["detail"]
+    assert ra._check_requirements_sync(tmp_path)["ok"] is True
+    requirements = repo / "requirements.txt"
+    original = requirements.read_text(encoding="utf-8")
+    requirements.write_text(original.replace("fastapi==0.165.1", "fastapi==0.100.0"), encoding="utf-8")
+    low = ra._check_requirements_sync(repo)
+    assert low["ok"] is False
+    assert "fastapi pin 0.100.0 is below pyproject minimum 0.115" in low["detail"]
+    lines = [line for line in original.splitlines() if not line.startswith("tzdata==")]
+    requirements.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    missing = ra._check_requirements_sync(repo)
+    assert missing["ok"] is False
+    assert "tzdata is not pinned in requirements.txt" in missing["detail"]
+    requirements.write_text(
+        "fastapi==0.165.1\nuvicorn==0.55.0\npydantic==2.14.4\n"
+        "numpy==2.5.5\npandas==3.1.2\ntzdata==2026.6\n",
+        encoding="utf-8",
+    )
+    no_hash = ra._check_requirements_sync(repo)
+    assert no_hash["ok"] is False
+    assert "fastapi pin has no sha256 hash" in no_hash["detail"]
+
+
+def test_git_signal_reports_missing_repo(tmp_path: Path) -> None:
+    signal = ra._git_signal(tmp_path)
+    assert signal["available"] is False
+    assert signal["branch"] == "" and signal["head"] == "" and signal["dirty"] == 0
