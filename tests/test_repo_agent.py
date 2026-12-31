@@ -169,6 +169,7 @@ def _observation(*failing: str) -> dict:
         "requirements_sync",
         "installer_files",
         "api_docs",
+        "frontend_lock",
     ]
     checks = [
         {"name": name, "ok": name not in failing, "detail": "failed" if name in failing else "ok"}
@@ -379,6 +380,7 @@ def test_real_cycle_on_the_repo_checks_writes_memory(repo: Path) -> None:
         "requirements_sync",
         "installer_files",
         "api_docs",
+        "frontend_lock",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert report["chosen"]["kind"] == "refresh_manifests"
@@ -412,12 +414,13 @@ def test_nothing_to_do_keeps_the_observation_in_memory(repo: Path) -> None:
         {"kind": "repair_memory", "context": ".agent/memory.json", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "fix_gitignore", "context": ".gitignore", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "verify_installer_files", "context": "installer/ezur.spec", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
+        {"kind": "verify_frontend_lock", "context": "frontend/package-lock.json", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
     ]
     ra.save_memory(memory, repo)
     report = ra.run_cycle({"root": repo, "ci": False})
     assert report["chosen"] is None
     assert report["result"] is None
-    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 5 blocked"
+    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 6 blocked"
     saved = ra.load_memory(repo)
     assert saved["idle_cycles"] == 1
     assert saved["last_observation"]["checks"]
@@ -451,10 +454,11 @@ def test_observe_runs_the_real_repo_checks() -> None:
         "requirements_sync",
         "installer_files",
         "api_docs",
+        "frontend_lock",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert observation["summary"]["checks_ok"] == len(observation["checks"])
-    assert observation["summary"]["checks_total"] == 14
+    assert observation["summary"]["checks_total"] == 15
     assert observation["summary"]["failed"] == []
     assert observation["summary"]["slowest_check"] in checks
     assert observation["summary"]["slowest_ms"] >= 0
@@ -699,7 +703,7 @@ def test_cli_plain_output_shows_the_report_line(repo: Path) -> None:
     done = _cli("run", "--root", str(repo))
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[0] == "agent: Verify data manifests · hit rate 100% (1/1) · 0 blocked"
-    assert "checks: 14/14 ok" in done.stdout
+    assert "checks: 15/15 ok" in done.stdout
     assert "slowest:" in done.stdout
     plain = _cli("status", "--root", str(repo))
     assert plain.returncode == 0
@@ -1093,6 +1097,7 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "repair_memory",
         "fix_gitignore",
         "verify_installer_files",
+        "verify_frontend_lock",
     ]
     assert [item["title"] for item in candidates] == [
         "Verify data manifests",
@@ -1100,6 +1105,7 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "Verify agent memory",
         "Verify gitignore rules",
         "Verify installer bundle files",
+        "Verify frontend lock",
     ]
     for candidate in candidates:
         result = ra.act(candidate, {"root": repo})
@@ -1301,8 +1307,8 @@ def test_observe_runs_ci_and_deps_inside_the_pool(repo: Path, monkeypatch) -> No
     monkeypatch.setattr(ra, "_deps_signal", fake_deps)
     observation = ra.observe(repo, {"ci": False})
     assert sorted(calls) == ["ci", "deps"]
-    assert observation["summary"]["checks_total"] == 14
-    assert observation["summary"]["checks_ok"] == 14
+    assert observation["summary"]["checks_total"] == 15
+    assert observation["summary"]["checks_ok"] == 15
     assert observation["summary"]["failed"] == []
     assert observation["ci"]["state"] == "unknown"
     assert observation["deps"]["manifest"].startswith("requirements.txt")
@@ -1783,13 +1789,23 @@ def test_api_docs_check_catches_missing_route(repo: Path) -> None:
     (repo / "docs" / "API.md").write_text(
         "# API\n\n"
         "| GET | `/api/health` | ok |\n"
+        "| GET | `/api/new-route` | wrong method |\n"
+        "| DELETE | `/api/from-main` | ok |\n",
+        encoding="utf-8",
+    )
+    wrong = ra._check_api_docs(repo)
+    assert wrong["ok"] is False
+    assert "POST /api/new-route" in wrong["detail"]
+    (repo / "docs" / "API.md").write_text(
+        "# API\n\n"
+        "| GET | `/api/health` | ok |\n"
         "| POST | `/api/new-route` | ok |\n"
         "| DELETE | `/api/from-main` | ok |\n",
         encoding="utf-8",
     )
     check = ra._check_api_docs(repo)
     assert check["ok"] is True
-    assert check["detail"] == "3 routes documented in docs/API.md"
+    assert check["detail"] == "3 route method/path pairs documented in docs/API.md"
 
 
 def test_verify_installer_files_action_reports_the_check(repo: Path) -> None:
@@ -1827,3 +1843,92 @@ def test_context_prior_follows_kind_recency(tmp_path: Path) -> None:
     assert recent > kind
     assert ra.context_rate("fix_docs_index", "docs/fresh.md", memory) == pytest.approx(recent)
     assert ra.context_rate("fix_docs_index", "docs/fresh.md", memory) > kind
+
+
+# --------------------------------------------------------------------------- #
+# round 0.33.0: frontend lock check, API method rows, API heading spot, fresh momentum
+# --------------------------------------------------------------------------- #
+
+
+def test_frontend_lock_check_catches_drift(repo: Path) -> None:
+    assert ra._check_frontend_lock(repo)["ok"] is True
+    assert ra._check_frontend_lock(repo)["detail"] == "14 frontend dependencies match package-lock.json"
+    package = repo / "frontend" / "package.json"
+    payload = json.loads(package.read_text(encoding="utf-8"))
+    payload["dependencies"]["left-pad"] = "^1.3.0"
+    package.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    missing = ra._check_frontend_lock(repo)
+    assert missing["ok"] is False
+    assert "left-pad missing from package-lock.json" in missing["detail"]
+    lock = repo / "frontend" / "package-lock.json"
+    locked = json.loads(lock.read_text(encoding="utf-8"))
+    locked["packages"][""]["dependencies"]["left-pad"] = "^1.2.0"
+    lock.write_text(json.dumps(locked, indent=2) + "\n", encoding="utf-8")
+    drift = ra._check_frontend_lock(repo)
+    assert drift["ok"] is False
+    assert "left-pad ^1.2.0 != ^1.3.0" in drift["detail"]
+    locked["packages"][""]["dependencies"]["left-pad"] = "^1.3.0"
+    lock.write_text(json.dumps(locked, indent=2) + "\n", encoding="utf-8")
+    assert ra._check_frontend_lock(repo)["ok"] is True
+
+
+def test_verify_frontend_lock_action_reports_the_check(repo: Path) -> None:
+    candidate = {"kind": "verify_frontend_lock", "context": "frontend/package-lock.json"}
+    result = ra.act(candidate, {"root": repo})
+    assert result["ok"] is True
+    assert result["changed"] == []
+    assert result["detail"] == "14 frontend dependencies match package-lock.json"
+    package = repo / "frontend" / "package.json"
+    payload = json.loads(package.read_text(encoding="utf-8"))
+    payload["dependencies"]["left-pad"] = "^1.3.0"
+    package.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    bad = ra.act(candidate, {"root": repo})
+    assert bad["ok"] is False
+    assert "frontend lock check failed" in bad["detail"]
+    assert "left-pad" in bad["detail"]
+    (repo / "frontend" / "package-lock.json").unlink()
+    assert ra.act(candidate, {"root": repo})["detail"] == "no frontend lock to check"
+
+
+def test_version_spots_include_the_api_reference_heading(repo: Path) -> None:
+    version = ra._read_version(repo)
+    reference = repo / "docs" / "API.md"
+    assert "docs/API.md" not in {spot["name"] for spot in ra.version_spots(repo)}
+    reference.write_text("# API\n\n## Repo agent (0.0.1)\n\n| GET | `/x` | ok |\n", encoding="utf-8")
+    spots = {spot["name"]: spot for spot in ra.version_spots(repo)}
+    assert spots["docs/API.md"]["found"] == "0.0.1"
+    assert spots["docs/API.md"]["ok"] is False
+    result = ra.act({"kind": "fix_version_consistency", "context": "version-files"}, {"root": repo})
+    assert result["ok"] is True
+    assert result["changed"] == ["docs/API.md"]
+    assert reference.read_text(encoding="utf-8").startswith(f"# API\n\n## Repo agent ({version})\n")
+    assert ra._version_detail(ra.version_spots(repo))[0] is True
+    reference.write_text("# API\n\nNo heading here.\n", encoding="utf-8")
+    refused = ra.act({"kind": "fix_version_consistency", "context": "version-files"}, {"root": repo})
+    assert refused["ok"] is False
+    assert "docs/API.md" in refused["detail"]
+    assert "No heading here." in reference.read_text(encoding="utf-8")
+
+
+def test_momentum_bonus_fades_with_age() -> None:
+    memory = ra._fresh_memory()
+    memory["stats"]["fix_docs_index"] = {
+        "wins": 2,
+        "losses": 0,
+        "tries": 2,
+        "win_streak": 2,
+        "contexts": {
+            "docs/README.md": {"wins": 2, "losses": 0, "tries": 2, "win_streak": 2},
+        },
+    }
+    memory["history"] = [
+        {"ts": "2026-12-29T10:00:00Z", "kind": "fix_docs_index", "context": "docs/README.md", "ok": True},
+        {"ts": "2026-12-29T10:01:00Z", "kind": "fix_docs_index", "context": "docs/README.md", "ok": True},
+    ]
+    assert ra.momentum_bonus("fix_docs_index", "docs/README.md", memory) == pytest.approx(0.02)
+    memory["history"].append({"ts": "2026-12-29T10:30:00Z", "kind": "refresh_manifests", "context": "data", "ok": True})
+    assert ra.momentum_bonus("fix_docs_index", "docs/README.md", memory) == pytest.approx(0.02)
+    memory["history"].append({"ts": "2026-12-31T10:01:00Z", "kind": "refresh_manifests", "context": "data", "ok": True})
+    faded = ra.momentum_bonus("fix_docs_index", "docs/README.md", memory)
+    assert faded == pytest.approx(0.02 * (0.5 ** 2))
+    assert 0.0 < faded < 0.02

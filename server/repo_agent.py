@@ -2,32 +2,35 @@
 
 Deterministic and local. No LLM, not a chatbot.
 
-- OBSERVE: version consistency, docs index, docs placeholders, docs links
-  (README.md, CHANGELOG.md and docs), README truth, English copy, frontend
-  English copy, workflow hygiene, gitignore hygiene, data manifests, agent
-  memory health, requirements sync, installer bundle files and the API
-  reference (every registered route is in docs/API.md), plus the last saved
-  test result, CI, deps and a git branch signal (branch, short HEAD,
-  ahead/behind counts and dirty files). The checks, CI, deps and git probe
-  run together in a small thread pool, each check is timed, each data file is
-  hashed once and the observation carries a check summary with the slowest
-  check.
+- OBSERVE: version consistency (including the Repo agent heading in
+  docs/API.md), docs index, docs placeholders, docs links (README.md,
+  CHANGELOG.md and docs), README truth, English copy, frontend English copy,
+  workflow hygiene, gitignore hygiene, data manifests, agent memory health,
+  requirements sync, installer bundle files, the API reference (every route
+  method and path registered in server/api.py and server/main.py is on one
+  line of docs/API.md) and the frontend lock (package.json dependencies match
+  package-lock.json), plus the last saved test result, CI, deps and a git
+  branch signal (branch, short HEAD, ahead/behind counts and dirty files).
+  The checks, CI, deps and git probe run together in a small thread pool,
+  each check is timed, each data file is hashed once and the observation
+  carries a check summary with the slowest check.
 - DECIDE: every failing check becomes a ranked candidate. The score is the
   rule weight times the learned success rate: a context-aware rate (the kind
   recency rate is the prior for each scope) blended with a kind recency rate
   and a scope recency rate that react faster to the newest outcomes, plus a
-  small win-streak momentum bonus. The recency rates also decay with time: an
-  outcome loses half its weight per 24 hours of age next to the newest one,
-  so stale evidence fades toward the prior. When nothing fails, the agent
-  still has five low-rank verify actions so it never sits idle. Selection adds
-  a UCB exploration bonus to each available arm (kind+scope), so a kind or
-  scope that was tried less gets a small boost; when that rank puts another
-  arm on top than the plain score, the pick is marked ``explore``. After a
-  successful verify it rotates to the action that has waited longest instead
-  of repeating the same one.
+  small win-streak momentum bonus. The recency rates and the momentum bonus
+  decay with time: an outcome loses half its weight per 24 hours of age next
+  to the newest one, so stale evidence and stale streaks fade. When nothing
+  fails, the agent still has six low-rank verify actions so it never sits
+  idle. Selection adds a UCB exploration bonus to each available arm
+  (kind+scope), so a kind or scope that was tried less gets a small boost;
+  when that rank puts another arm on top than the plain score, the pick is
+  marked ``explore``. After a successful verify it rotates to the action that
+  has waited longest instead of repeating the same one.
 - ACT: safe and idempotent fixes only. It rewrites a moved bundle path in
-  the installer spec when one file with that name exists. It never deletes
-  user data, never pushes, never tags and never publishes a release.
+  the installer spec when one file with that name exists and keeps the
+  docs/API.md heading in step with the version. It never deletes user data,
+  never pushes, never tags and never publishes a release.
 - LEARN: every action and its outcome is saved in ``.agent/memory.json``.
   Each kind and scope keeps a failure streak that resets on success and a
   win streak that resets on failure. Two failures block the action for a
@@ -92,9 +95,13 @@ FRONTEND_ENGLISH_TEST = "tests/test_frontend_english.py"
 MARKDOWN_LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)\)")
 INSTALLER_SPEC = "installer/ezur.spec"
 SPEC_PATH = re.compile(r'ROOT((?: / "[^"]+")+)')
-API_ROUTE = re.compile(r'@(?:app|router)\.(?:get|post|put|delete|patch)\(\s*"([^"]+)"')
+API_ROUTE = re.compile(r'@(?:app|router)\.(get|post|put|delete|patch)\(\s*"([^"]+)"')
 API_SOURCES = ("api.py", "main.py")
 API_REFERENCE = "docs/API.md"
+API_VERSION_HEADING = re.compile(r"^## Repo agent \((\d+\.\d+\.\d+)\)", re.MULTILINE)
+FRONTEND_PACKAGE = "frontend/package.json"
+FRONTEND_LOCK = "frontend/package-lock.json"
+LOCK_SECTIONS = ("dependencies", "devDependencies")
 DEP_SPEC = re.compile(
     r"^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]+\])?\s*(?:>=\s*([0-9][0-9A-Za-z._-]*))?"
 )
@@ -255,6 +262,15 @@ FALLBACK_CANDIDATES: list[dict[str, Any]] = [
         "base": 0.12,
         "reason": "No failing check left: verify that every file the installer spec bundles exists in the checkout.",
         "expected": "Every literal file the installer spec bundles exists in the checkout.",
+    },
+    {
+        "kind": "verify_frontend_lock",
+        "context": "frontend/package-lock.json",
+        "check": "frontend_lock",
+        "title": "Verify frontend lock",
+        "base": 0.10,
+        "reason": "No failing check left: verify that frontend/package.json dependencies match package-lock.json.",
+        "expected": "package.json and package-lock.json list the same dependencies with the same specs.",
     },
 ]
 
@@ -535,12 +551,41 @@ def _win_streak(kind: str, context: str, memory: dict[str, Any]) -> int:
     return max(kind_streak, ctx_streak)
 
 
+def _streak_freshness(kind: str, context: str, memory: dict[str, Any]) -> float:
+    """Time decay of a streak: 1.0 in the newest hour, half per 24 hours of age."""
+    newest = _newest_history_time(memory)
+    if newest is None:
+        return 1.0
+    kind_times: list[datetime] = []
+    scope_times: list[datetime] = []
+    for item in memory.get("history") or []:
+        if not isinstance(item, dict) or item.get("kind") != kind:
+            continue
+        moment = _parse_iso(item.get("ts"))
+        if moment is None:
+            continue
+        kind_times.append(moment)
+        if item.get("context") == context:
+            scope_times.append(moment)
+    times = scope_times or kind_times
+    if not times:
+        return 1.0
+    age_hours = max(0, int((newest - max(times)).total_seconds() // 3600))
+    return 0.5 ** (age_hours / RECENCY_HALF_LIFE_HOURS)
+
+
 def momentum_bonus(kind: str, context: str, memory: dict[str, Any]) -> float:
-    """Small bonus for a run of wins: 2 wins +0.02, 3 wins +0.04, 4+ wins +0.06."""
+    """Small bonus for a run of wins: 2 wins +0.02, 3 wins +0.04, 4+ wins +0.06.
+
+    The bonus loses half its value per 24 hours of age of the newest outcome
+    of that kind and scope next to the newest history entry, so a stale streak
+    fades away.
+    """
     streak = _win_streak(kind, context, memory)
     if streak < 2:
         return 0.0
-    return MOMENTUM_STEP * (min(streak, MOMENTUM_CAP) - 1)
+    bonus = MOMENTUM_STEP * (min(streak, MOMENTUM_CAP) - 1)
+    return bonus * _streak_freshness(kind, context, memory)
 
 
 def effective_rate(
@@ -837,6 +882,14 @@ def version_spots(root: str | Path | None = None) -> list[dict[str, Any]]:
             add("CHANGELOG.md", top if top != expected else "")
     except OSError:
         add("CHANGELOG.md", "")
+
+    try:
+        reference = (root / API_REFERENCE).read_text(encoding="utf-8")
+    except OSError:
+        reference = ""
+    if reference:
+        match = API_VERSION_HEADING.search(reference)
+        add("docs/API.md", match.group(1) if match else "")
 
     return spots
 
@@ -1322,19 +1375,24 @@ def _act_fix_installer_files(root: Path, dry_run: bool) -> dict[str, Any]:
     }
 
 
-def _api_routes(root: Path) -> list[str]:
-    routes: set[str] = set()
+def _api_routes(root: Path) -> list[tuple[str, str]]:
+    routes: set[tuple[str, str]] = set()
     for name in API_SOURCES:
         try:
             text = (root / "server" / name).read_text(encoding="utf-8")
         except OSError:
             continue
-        routes.update(API_ROUTE.findall(text))
+        routes.update((method.upper(), path) for method, path in API_ROUTE.findall(text))
     return sorted(routes)
 
 
+def _route_documented(lines: list[str], method: str, path: str) -> bool:
+    pattern = re.compile(rf"\b{re.escape(method)}\b")
+    return any(path in line and pattern.search(line) for line in lines)
+
+
 def _check_api_docs(root: Path) -> dict[str, Any]:
-    """Every route registered in server/api.py and server/main.py is in docs/API.md."""
+    """Every route method and path in server/api.py and server/main.py is on one line of docs/API.md."""
     routes = _api_routes(root)
     if not routes:
         return {"name": "api_docs", "ok": True, "detail": "no API routes to check"}
@@ -1342,14 +1400,65 @@ def _check_api_docs(root: Path) -> dict[str, Any]:
         reference = (root / API_REFERENCE).read_text(encoding="utf-8")
     except OSError:
         return {"name": "api_docs", "ok": False, "detail": f"{API_REFERENCE} not found"}
-    missing = [route for route in routes if route not in reference]
+    lines = reference.splitlines()
+    missing = [
+        f"{method} {path}" for method, path in routes if not _route_documented(lines, method, path)
+    ]
     if missing:
         return {
             "name": "api_docs",
             "ok": False,
             "detail": f"{len(missing)} route(s) missing from {API_REFERENCE}: " + ", ".join(missing[:8])[:600],
         }
-    return {"name": "api_docs", "ok": True, "detail": f"{len(routes)} routes documented in {API_REFERENCE}"}
+    return {
+        "name": "api_docs",
+        "ok": True,
+        "detail": f"{len(routes)} route method/path pairs documented in {API_REFERENCE}",
+    }
+
+
+def _frontend_lock_problems(root: Path) -> tuple[int, list[str]]:
+    try:
+        package = json.loads((root / FRONTEND_PACKAGE).read_text(encoding="utf-8"))
+        lock = json.loads((root / FRONTEND_LOCK).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return 0, ["unreadable package.json or package-lock.json"]
+    packages = lock.get("packages") if isinstance(lock, dict) else None
+    locked = packages.get("") if isinstance(packages, dict) else None
+    if not isinstance(package, dict) or not isinstance(locked, dict):
+        return 0, ["unreadable package.json or package-lock.json"]
+    count = 0
+    problems: list[str] = []
+    for section in LOCK_SECTIONS:
+        wanted = package.get(section) if isinstance(package.get(section), dict) else {}
+        found = locked.get(section) if isinstance(locked.get(section), dict) else {}
+        count += len(wanted)
+        for name in sorted(set(wanted) - set(found)):
+            problems.append(f"{name} missing from package-lock.json")
+        for name in sorted(set(found) - set(wanted)):
+            problems.append(f"{name} only in package-lock.json")
+        for name in sorted(set(wanted) & set(found)):
+            if wanted[name] != found[name]:
+                problems.append(f"{name} {found[name]} != {wanted[name]}")
+    return count, problems
+
+
+def _check_frontend_lock(root: Path) -> dict[str, Any]:
+    """frontend/package.json dependencies match the root entry of package-lock.json."""
+    if not (root / FRONTEND_PACKAGE).is_file() or not (root / FRONTEND_LOCK).is_file():
+        return {"name": "frontend_lock", "ok": True, "detail": "no frontend lock to check"}
+    count, problems = _frontend_lock_problems(root)
+    if problems:
+        return {
+            "name": "frontend_lock",
+            "ok": False,
+            "detail": "package.json and package-lock.json differ: " + "; ".join(problems[:8])[:600],
+        }
+    return {
+        "name": "frontend_lock",
+        "ok": True,
+        "detail": f"{count} frontend dependencies match package-lock.json",
+    }
 
 
 def _act_verify_installer_files(root: Path, dry_run: bool) -> dict[str, Any]:
@@ -1357,6 +1466,13 @@ def _act_verify_installer_files(root: Path, dry_run: bool) -> dict[str, Any]:
     if check["ok"]:
         return {"ok": True, "changed": [], "detail": str(check["detail"])}
     return {"ok": False, "changed": [], "detail": f"installer bundle check failed: {check['detail']}"[:400]}
+
+
+def _act_verify_frontend_lock(root: Path, dry_run: bool) -> dict[str, Any]:
+    check = _check_frontend_lock(root)
+    if check["ok"]:
+        return {"ok": True, "changed": [], "detail": str(check["detail"])}
+    return {"ok": False, "changed": [], "detail": f"frontend lock check failed: {check['detail']}"[:400]}
 
 
 def _int_value(value: Any, default: int = 0) -> int:
@@ -1767,16 +1883,16 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
     """Read the real repo signals: version, tests, checks, CI, errors, deps and git.
 
     The checks, the CI, deps and git probes and the local manifest, memory,
-    gitignore, link, frontend copy, requirements, installer and API reference
-    scans run together in a small thread pool, so one slow script does not
-    wait for the others. Each check carries its ``ms`` and the observation
-    carries a ``summary`` with the check counts, the failed check names and
-    the slowest check.
+    gitignore, link, frontend copy, requirements, installer, API reference and
+    frontend lock scans run together in a small thread pool, so one slow
+    script does not wait for the others. Each check carries its ``ms`` and
+    the observation carries a ``summary`` with the check counts, the failed
+    check names and the slowest check.
     """
     root_path = _root(root)
     options = dict(options or {})
     started = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=17) as pool:
+    with ThreadPoolExecutor(max_workers=18) as pool:
         spots_future = pool.submit(_timed_spots, root_path)
         manifests_future = pool.submit(_timed, _check_manifests, root_path)
         memory_future = pool.submit(_timed, _memory_health, root_path)
@@ -1786,6 +1902,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         requirements_future = pool.submit(_timed, _check_requirements_sync, root_path)
         installer_future = pool.submit(_timed, _check_installer_files, root_path)
         api_docs_future = pool.submit(_timed, _check_api_docs, root_path)
+        frontend_lock_future = pool.submit(_timed, _check_frontend_lock, root_path)
         ci_future = pool.submit(_ci_signal, root_path, options)
         deps_future = pool.submit(_deps_signal, root_path)
         git_future = pool.submit(_git_signal, root_path)
@@ -1812,6 +1929,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         checks.append(requirements_future.result())
         checks.append(installer_future.result())
         checks.append(api_docs_future.result())
+        checks.append(frontend_lock_future.result())
         ci = ci_future.result()
         deps = deps_future.result()
         git = git_future.result()
@@ -1870,6 +1988,8 @@ def _expected_for(kind: str, observation: dict[str, Any]) -> str:
         return "tools/check_workflow_hygiene.py passes."
     if kind in {"fix_installer_files", "verify_installer_files"}:
         return "Every literal file the installer spec bundles exists in the checkout."
+    if kind == "verify_frontend_lock":
+        return "package.json and package-lock.json list the same dependencies with the same specs."
     return "The check passes."
 
 
@@ -1986,6 +2106,14 @@ def _act_fix_version_consistency(root: Path, dry_run: bool) -> dict[str, Any]:
             "changed": [],
             "detail": f"cannot sync {', '.join(unfixable)}: write the README release line, badge and CHANGELOG {expected} section first",
         }
+    reference = root / API_REFERENCE
+    api_text = reference.read_text(encoding="utf-8") if reference.is_file() else ""
+    if "docs/API.md" in bad and not API_VERSION_HEADING.search(api_text):
+        return {
+            "ok": False,
+            "changed": [],
+            "detail": f"cannot sync docs/API.md: add the '## Repo agent ({expected})' heading first",
+        }
 
     changes: dict[Path, str] = {}
 
@@ -2037,6 +2165,11 @@ def _act_fix_version_consistency(root: Path, dry_run: bool) -> dict[str, Any]:
         updated = _sync_readme_versions(text, expected)
         if updated != text:
             changes[readme] = updated
+
+    if "docs/API.md" in bad and reference.is_file():
+        updated = API_VERSION_HEADING.sub(f"## Repo agent ({expected})", api_text, count=1)
+        if updated != api_text:
+            changes[reference] = updated
 
     changed = [path.relative_to(root).as_posix() for path in changes]
     if dry_run:
@@ -2816,6 +2949,8 @@ def act(candidate: dict[str, Any], options: dict[str, Any] | None = None) -> dic
             return _act_fix_installer_files(root, dry_run)
         if kind == "verify_installer_files":
             return _act_verify_installer_files(root, dry_run)
+        if kind == "verify_frontend_lock":
+            return _act_verify_frontend_lock(root, dry_run)
         if kind == "repair_memory":
             return _act_repair_memory(root, dry_run)
     except Exception as error:  # noqa: BLE001 - an action failure is learned, never hidden
@@ -3226,13 +3361,14 @@ def agent_payload(root: str | Path | None = None) -> dict[str, Any]:
     summary["note"] = (
         "Deterministic repo agent, no LLM. It observes and times the repo checks in "
         "parallel, including frontend copy, requirements pins, installer bundle "
-        "files, the API reference and git branch state with ahead and behind "
-        "counts, fixes the safe ones (including a moved bundle path in the "
-        "installer spec) and learns from each outcome with scope-aware rates whose "
-        "prior follows the kind recency and decays with time, win streak momentum, "
-        "failure streaks and cooldowns whose probe factor drops with each extra "
-        "failure. Selection adds a UCB exploration bonus for under-tried arms (kind "
-        "and scope, marked explore when it changes the pick), and after a "
+        "files, the API reference (method and path), the frontend lock and git "
+        "branch state with ahead and behind counts, fixes the safe ones (including "
+        "a moved bundle path in the installer spec and the docs/API.md heading) and "
+        "learns from each outcome with scope-aware rates whose prior follows the "
+        "kind recency and decays with time, win streak momentum that fades with "
+        "age, failure streaks and cooldowns whose probe factor drops with each "
+        "extra failure. Selection adds a UCB exploration bonus for under-tried arms "
+        "(kind and scope, marked explore when it changes the pick), and after a "
         "successful action it rotates to the alternative that has waited longest."
     )
     return summary

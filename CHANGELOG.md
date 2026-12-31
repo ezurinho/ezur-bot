@@ -1,3 +1,13 @@
+## 0.33.0 - 2026-12-30
+
+- **Repo agent, new frontend lock check (`server/repo_agent.py`)**: new `frontend_lock` check compares the `frontend/package.json` dependencies and devDependencies with the root entry of `frontend/package-lock.json` and fails when a package is missing, extra or pinned to a different spec (14 dependencies on this repo). Observation now runs 15 checks in an 18-worker pool.
+- **Repo agent, new verify action (`server/repo_agent.py`)**: new `verify_frontend_lock` fallback action (base 0.10, title "Verify frontend lock") re-runs the frontend lock check and reports its real detail, so idle cycles have a sixth useful action.
+- **Repo agent, sharper API reference check (`server/repo_agent.py`)**: the `api_docs` check now needs the route method and path on the same line of `docs/API.md` (106 method/path pairs on this repo), not just the path anywhere in the file.
+- **Repo agent, docs heading version spot (`server/repo_agent.py`)**: `version_spots` now reads the `## Repo agent (X.Y.Z)` heading in `docs/API.md` when the file exists (11 spots on this repo), and `fix_version_consistency` updates it; when the heading is missing the fix refuses instead of guessing.
+- **Repo agent, time-aware momentum (`server/repo_agent.py`)**: the win streak momentum bonus now fades with the age of the newest outcome of that kind and scope next to the newest history entry (full value in the newest hour, half per 24 hours), so a stale streak does not lift a score.
+- **Docs**: README release line, badge and install line, updated "Repo agent" section; `docs/API.md` repo agent section (0.33.0) and POST row 15 checks; CHANGELOG 0.33.0; version 0.33.0 in `server/__init__.py`, `pyproject.toml`, `frontend/package.json`, `frontend/package-lock.json`, `installer/ezur.iss`.
+- **Tests**: `tests/test_repo_agent.py` adds tests for the frontend lock check and verify action, the method-and-path API reference rule, the docs/API.md version spot and fix, and the fading momentum bonus; the observe tests expect 15 checks and the fallback list has six actions.
+
 ## 0.32.0 - 2026-12-30
 
 - **Repo agent, new API reference check (`server/repo_agent.py`)**: new `api_docs` check reads the route decorators in `server/api.py` and `server/main.py` and fails when a registered route path is missing from `docs/API.md` (95 routes on this repo). Observation now runs 14 checks in a 17-worker pool.

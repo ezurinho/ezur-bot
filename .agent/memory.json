@@ -2,22 +2,22 @@
   "version": 1,
   "stats": {
     "refresh_manifests": {
-      "wins": 8,
+      "wins": 9,
       "losses": 0,
-      "tries": 8,
-      "last": "2026-12-31T01:58:20Z",
+      "tries": 9,
+      "last": "2026-12-31T03:23:23Z",
       "streak": 0,
       "contexts": {
         "data": {
-          "wins": 7,
+          "wins": 8,
           "losses": 0,
-          "tries": 7,
+          "tries": 8,
           "streak": 0,
-          "last": "2026-12-31T01:58:20Z",
-          "win_streak": 5
+          "last": "2026-12-31T03:23:23Z",
+          "win_streak": 6
         }
       },
-      "win_streak": 5
+      "win_streak": 6
     },
     "fix_gitignore": {
       "wins": 3,
@@ -38,22 +38,22 @@
       "win_streak": 2
     },
     "fix_docs_index": {
-      "wins": 2,
+      "wins": 3,
       "losses": 0,
-      "tries": 2,
+      "tries": 3,
       "streak": 0,
-      "last": "2026-12-30T14:44:16Z",
+      "last": "2026-12-31T03:24:09Z",
       "contexts": {
         "docs/README.md": {
-          "wins": 2,
+          "wins": 3,
           "losses": 0,
-          "tries": 2,
+          "tries": 3,
           "streak": 0,
-          "last": "2026-12-30T14:44:16Z",
-          "win_streak": 1
+          "last": "2026-12-31T03:24:09Z",
+          "win_streak": 2
         }
       },
-      "win_streak": 1
+      "win_streak": 2
     },
     "repair_memory": {
       "wins": 2,
@@ -215,6 +215,25 @@
       "score": 0.12048630921413632,
       "ok": true,
       "detail": ".gitignore already covers the generated paths",
+      "explore": true
+    },
+    {
+      "ts": "2026-12-31T03:23:23Z",
+      "kind": "refresh_manifests",
+      "context": "data",
+      "title": "Verify data manifests",
+      "score": 0.3277165408295145,
+      "ok": true,
+      "detail": "133 data manifests and 11 dataset entries match"
+    },
+    {
+      "ts": "2026-12-31T03:24:09Z",
+      "kind": "fix_docs_index",
+      "context": "docs/README.md",
+      "title": "Verify docs index",
+      "score": 0.20121909284344755,
+      "ok": true,
+      "detail": "docs index already current",
       "explore": true
     }
   ]
