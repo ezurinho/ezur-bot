@@ -171,6 +171,7 @@ def _observation(*failing: str) -> dict:
         "api_docs",
         "frontend_lock",
         "action_pins",
+        "ruff",
     ]
     checks = [
         {"name": name, "ok": name not in failing, "detail": "failed" if name in failing else "ok"}
@@ -383,6 +384,7 @@ def test_real_cycle_on_the_repo_checks_writes_memory(repo: Path) -> None:
         "api_docs",
         "frontend_lock",
         "action_pins",
+        "ruff",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert report["chosen"]["kind"] == "refresh_manifests"
@@ -418,12 +420,13 @@ def test_nothing_to_do_keeps_the_observation_in_memory(repo: Path) -> None:
         {"kind": "verify_installer_files", "context": "installer/ezur.spec", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "verify_frontend_lock", "context": "frontend/package-lock.json", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "verify_action_pins", "context": ".github/workflows", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
+        {"kind": "verify_ruff", "context": "lint", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
     ]
     ra.save_memory(memory, repo)
     report = ra.run_cycle({"root": repo, "ci": False})
     assert report["chosen"] is None
     assert report["result"] is None
-    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 7 blocked"
+    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 8 blocked"
     saved = ra.load_memory(repo)
     assert saved["idle_cycles"] == 1
     assert saved["last_observation"]["checks"]
@@ -459,10 +462,11 @@ def test_observe_runs_the_real_repo_checks() -> None:
         "api_docs",
         "frontend_lock",
         "action_pins",
+        "ruff",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert observation["summary"]["checks_ok"] == len(observation["checks"])
-    assert observation["summary"]["checks_total"] == 16
+    assert observation["summary"]["checks_total"] == 17
     assert observation["summary"]["failed"] == []
     assert observation["summary"]["slowest_check"] in checks
     assert observation["summary"]["slowest_ms"] >= 0
@@ -707,7 +711,7 @@ def test_cli_plain_output_shows_the_report_line(repo: Path) -> None:
     done = _cli("run", "--root", str(repo))
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[0] == "agent: Verify data manifests · hit rate 100% (1/1) · 0 blocked"
-    assert "checks: 16/16 ok" in done.stdout
+    assert "checks: 17/17 ok" in done.stdout
     assert "slowest:" in done.stdout
     plain = _cli("status", "--root", str(repo))
     assert plain.returncode == 0
@@ -1105,6 +1109,7 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "verify_installer_files",
         "verify_frontend_lock",
         "verify_action_pins",
+        "verify_ruff",
     ]
     assert [item["title"] for item in candidates] == [
         "Verify data manifests",
@@ -1114,6 +1119,7 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "Verify installer bundle files",
         "Verify frontend lock",
         "Verify action pins",
+        "Verify ruff lint",
     ]
     for candidate in candidates:
         result = ra.act(candidate, {"root": repo})
@@ -1315,8 +1321,8 @@ def test_observe_runs_ci_and_deps_inside_the_pool(repo: Path, monkeypatch) -> No
     monkeypatch.setattr(ra, "_deps_signal", fake_deps)
     observation = ra.observe(repo, {"ci": False})
     assert sorted(calls) == ["ci", "deps"]
-    assert observation["summary"]["checks_total"] == 16
-    assert observation["summary"]["checks_ok"] == 16
+    assert observation["summary"]["checks_total"] == 17
+    assert observation["summary"]["checks_ok"] == 17
     assert observation["summary"]["failed"] == []
     assert observation["ci"]["state"] == "unknown"
     assert observation["deps"]["manifest"].startswith("requirements.txt")
@@ -2060,3 +2066,188 @@ def test_cli_status_prints_the_recent_window(repo: Path) -> None:
     done = _cli("status", "--root", str(repo))
     assert done.returncode == 0, done.stderr
     assert "recent: 1/2 wins (50%) in the last 10" in done.stdout
+
+
+# --------------------------------------------------------------------------- #
+# round 0.35.0: ruff lint check and fix, probe recovery and pick stats
+# --------------------------------------------------------------------------- #
+
+
+def _add_unused_import(repo: Path) -> Path:
+    env = repo / "server" / "env.py"
+    text = env.read_text(encoding="utf-8")
+    marker = "from __future__ import annotations\n"
+    assert marker in text
+    env.write_text(text.replace(marker, marker + "\nimport json\n", 1), encoding="utf-8")
+    return env
+
+
+def test_ruff_check_catches_and_fix_ruff_fixes_lint(repo: Path) -> None:
+    clean = ra._check_ruff(repo)
+    assert clean["ok"] is True
+    assert clean["detail"] == "ruff clean on 5 targets: server, tests, installer, run.py, scripts"
+    env = _add_unused_import(repo)
+    check = ra._check_ruff(repo)
+    assert check["ok"] is False
+    assert "ruff lint problem(s)" in check["detail"]
+    assert "server/env.py" in check["detail"]
+    assert "F401" in check["detail"]
+
+    chosen = ra.decide(_observation("ruff"), memory=ra._fresh_memory())[0]
+    assert chosen["kind"] == "fix_ruff"
+    assert chosen["title"] == "Fix ruff lint"
+    assert chosen["context"] == "lint"
+    assert chosen["base"] == pytest.approx(0.82)
+    assert chosen["expected"] == "ruff check passes on server, tests, research_engine, installer, run.py and scripts."
+
+    preview = ra.act(chosen, {"root": repo, "dryRun": True})
+    assert preview["ok"] is True
+    assert preview["changed"] == ["server/env.py"]
+    assert "import json" in env.read_text(encoding="utf-8")
+
+    result = ra.act(chosen, {"root": repo})
+    assert result["ok"] is True
+    assert result["changed"] == ["server/env.py"]
+    assert "fixed ruff lint in 1 file(s): server/env.py" in result["detail"]
+    assert "import json" not in env.read_text(encoding="utf-8")
+    assert ra._check_ruff(repo)["ok"] is True
+    again = ra.act(chosen, {"root": repo})
+    assert again["ok"] is True
+    assert again["changed"] == []
+    assert again["detail"].startswith("ruff clean on 5 targets")
+
+    env.write_text(env.read_text(encoding="utf-8") + "\n\ndef _broken():\n    return missing_name\n", encoding="utf-8")
+    unfixable = ra._check_ruff(repo)
+    assert unfixable["ok"] is False
+    assert "F821" in unfixable["detail"]
+    dry_refused = ra.act(chosen, {"root": repo, "dryRun": True})
+    assert dry_refused["ok"] is False
+    assert dry_refused["changed"] == []
+    assert "no safe fix" in dry_refused["detail"]
+    refused = ra.act(chosen, {"root": repo})
+    assert refused["ok"] is False
+    assert refused["changed"] == []
+    assert "ruff lint still failing after fix" in refused["detail"]
+    assert "missing_name" in env.read_text(encoding="utf-8")
+
+
+def test_verify_ruff_action_reports_the_check(repo: Path) -> None:
+    candidate = {"kind": "verify_ruff", "context": "lint"}
+    result = ra.act(candidate, {"root": repo})
+    assert result["ok"] is True
+    assert result["changed"] == []
+    assert result["detail"] == "ruff clean on 5 targets: server, tests, installer, run.py, scripts"
+    _add_unused_import(repo)
+    bad = ra.act(candidate, {"root": repo})
+    assert bad["ok"] is False
+    assert "ruff lint check failed" in bad["detail"]
+    assert "server/env.py" in bad["detail"]
+    empty = repo / "empty"
+    empty.mkdir()
+    assert ra._check_ruff(empty) == {"name": "ruff", "ok": True, "detail": "no python targets to lint"}
+    assert ra.act(candidate, {"root": empty})["detail"] == "no python targets to lint"
+
+
+def test_ruff_missing_is_reported_honestly(repo: Path, monkeypatch) -> None:
+    assert ra._ruff_missing("", "No module named ruff") is True
+    assert ra._ruff_missing("No module named 'ruff'", "") is True
+    assert ra._ruff_missing("All checks passed!", "") is False
+
+    def fake_run(command, root, timeout=30):
+        assert "ruff" in command
+        return 1, "", f"{sys.executable}: No module named ruff"
+
+    monkeypatch.setattr(ra, "_run", fake_run)
+    assert ra._check_ruff(repo) == {
+        "name": "ruff",
+        "ok": True,
+        "detail": "ruff is not installed; lint check skipped",
+    }
+    assert ra.act({"kind": "verify_ruff", "context": "lint"}, {"root": repo}) == {
+        "ok": True,
+        "changed": [],
+        "detail": "ruff is not installed; lint check skipped",
+    }
+
+
+def test_probe_recovery_and_pick_stats_in_status(tmp_path: Path) -> None:
+    fresh = ra.status(tmp_path)
+    assert fresh["explore"] == {"tries": 0, "wins": 0, "rate": 0.0}
+    assert fresh["probe"] == {"tries": 0, "wins": 0, "rate": 0.0}
+    plain = _candidate("refresh_manifests", "data")
+    ra.learn(plain, {"ok": True, "changed": [], "detail": "plain"}, root=tmp_path)
+    explore = _candidate("fix_docs_index", "docs/README.md")
+    explore["explore"] = True
+    ra.learn(explore, {"ok": True, "changed": [], "detail": "explore"}, root=tmp_path)
+    probe = _candidate("fix_gitignore", ".gitignore")
+    probe["probe"] = True
+    ra.learn(probe, {"ok": False, "changed": [], "detail": "still broken"}, root=tmp_path)
+    summary = ra.learn(probe, {"ok": True, "changed": [], "detail": "recovered"}, root=tmp_path)
+    assert summary["explore"] == {"tries": 1, "wins": 1, "rate": 1.0}
+    assert summary["probe"] == {"tries": 2, "wins": 1, "rate": pytest.approx(0.5)}
+    history = ra.load_memory(tmp_path)["history"]
+    assert history[1]["explore"] is True
+    assert "recovered" not in history[1]
+    assert history[2]["probe"] is True
+    assert "recovered" not in history[2]
+    assert history[3]["probe"] is True
+    assert history[3]["recovered"] is True
+    cycle = ra._cycle_memory(summary)
+    assert cycle["recent"] == summary["recent"]
+    assert cycle["explore"] == summary["explore"]
+    assert cycle["probe"] == summary["probe"]
+    done = _cli("status", "--root", str(tmp_path))
+    assert done.returncode == 0, done.stderr
+    assert "explore: 1/1 wins (100%) · probe: 1/2 recovered (50%)" in done.stdout
+    quiet = ra._fresh_memory()
+    quiet_summary = ra._summary(quiet)
+    assert quiet_summary["explore"]["tries"] == 0
+    assert quiet_summary["probe"]["tries"] == 0
+
+
+def _streak_memory(kind: str, context: str, streak: int) -> dict:
+    memory = ra._fresh_memory()
+    row = {"wins": streak, "losses": 0, "tries": streak, "streak": 0, "win_streak": streak}
+    row["contexts"] = {context: dict(row)}
+    memory["stats"][kind] = row
+    memory["history"] = [_history_row(kind, context, True, index) for index in range(streak)]
+    return memory
+
+
+def test_rotation_widens_after_a_verify_win_streak() -> None:
+    memory = _streak_memory("refresh_manifests", "data", ra.ROTATE_STREAK)
+    top = ra._candidate("refresh_manifests", "data", "Verify data manifests", "r", 0.35, "e", memory)
+    low = ra._candidate("verify_ruff", "lint", "Verify ruff lint", "r", 0.06, "e", memory)
+    top["score"] = 1.0
+    low["score"] = 0.1
+    top["verify"] = True
+    selected = ra._select_candidate([top, low], memory)
+    assert selected[0]["kind"] == "verify_ruff"
+    assert selected[0]["explore"] is True
+    assert selected[0]["reason"].startswith("explore: ")
+    assert selected[1]["kind"] == "refresh_manifests"
+
+    memory = _streak_memory("refresh_manifests", "data", ra.ROTATE_STREAK - 1)
+    top = ra._candidate("refresh_manifests", "data", "Verify data manifests", "r", 0.35, "e", memory)
+    low = ra._candidate("verify_ruff", "lint", "Verify ruff lint", "r", 0.06, "e", memory)
+    top["score"] = 1.0
+    low["score"] = 0.1
+    top["verify"] = True
+    selected = ra._select_candidate([top, low], memory)
+    assert selected[0]["kind"] == "refresh_manifests"
+    assert "explore" not in selected[0]
+
+    memory = _streak_memory("fix_docs_index", "docs/README.md", ra.ROTATE_STREAK)
+    top = ra._candidate("fix_docs_index", "docs/README.md", "Fix docs index", "r", 0.85, "e", memory)
+    low = ra._candidate("verify_ruff", "lint", "Verify ruff lint", "r", 0.06, "e", memory)
+    top["score"] = 1.0
+    low["score"] = 0.1
+    selected = ra._select_candidate([top, low], memory)
+    assert selected[0]["kind"] == "fix_docs_index"
+    assert "explore" not in selected[0]
+
+    verify_candidates = ra.decide(_observation(), memory=ra._fresh_memory())
+    assert all(item.get("verify") is True for item in verify_candidates)
+    failing = ra.decide(_observation("docs_index"), memory=ra._fresh_memory())
+    fix = next(item for item in failing if item["kind"] == "fix_docs_index")
+    assert "verify" not in fix

@@ -10,12 +10,14 @@ Deterministic and local. No LLM, not a chatbot.
   gitignore hygiene, data manifests, agent memory health, requirements sync,
   installer bundle files, the API reference (every route method and path
   registered in server/api.py and server/main.py is on one line of
-  docs/API.md) and the frontend lock (package.json dependencies match
-  package-lock.json), plus the last saved test result, CI, deps and a git
-  branch signal (branch, short HEAD, ahead/behind counts and dirty files).
-  The checks, CI, deps and git probe run together in a small thread pool,
-  each check is timed, each data file is hashed once and the observation
-  carries a check summary with the slowest check.
+  docs/API.md), the frontend lock (package.json dependencies match
+  package-lock.json) and the ruff lint check (the CI lint targets server,
+  tests, research_engine, installer, run.py and scripts pass ``ruff check``),
+  plus the last saved test result, CI, deps and a git branch signal (branch,
+  short HEAD, ahead/behind counts and dirty files). The checks, CI, deps and
+  git probe run together in a small thread pool, each check is timed, each
+  data file is hashed once and the observation carries a check summary with
+  the slowest check.
 - DECIDE: every failing check becomes a ranked candidate. The score is the
   rule weight times the learned success rate: a context-aware rate (the kind
   recency rate is the prior for each scope) blended with a kind recency rate
@@ -23,24 +25,29 @@ Deterministic and local. No LLM, not a chatbot.
   small win-streak momentum bonus. The recency rates and the momentum bonus
   decay with time: an outcome loses half its weight per 24 hours of age next
   to the newest one, so stale evidence and stale streaks fade. When nothing
-  fails, the agent still has seven low-rank verify actions so it never sits
+  fails, the agent still has eight low-rank verify actions so it never sits
   idle. Selection adds a UCB exploration bonus to each available arm
   (kind+scope), so a kind or scope that was tried less gets a small boost;
   when that rank puts another arm on top than the plain score, the pick is
   marked ``explore``. When the top action is blocked in its cooldown, the
   next best pick is marked ``explore`` too. After a successful verify it
   rotates to the action that has waited longest instead of repeating the
-  same one.
+  same one, and after two wins in a row of the same verify action the
+  rotation ignores the score floor so low-rank verify actions still get a
+  turn.
 - ACT: safe and idempotent fixes only. It rewrites a moved bundle path in
-  the installer spec when one file with that name exists and keeps the
-  docs/API.md heading in step with the version. It never deletes user data,
-  never pushes, never tags and never publishes a release.
+  the installer spec when one file with that name exists, applies the safe
+  ``ruff check --fix`` fixes on the CI lint targets and keeps the docs/API.md
+  heading in step with the version. It never deletes user data, never pushes,
+  never tags and never publishes a release.
 - LEARN: every action and its outcome is saved in ``.agent/memory.json``.
   Each kind and scope keeps a failure streak that resets on success and a
   win streak that resets on failure. Two failures block the action for a
   cooldown; after the cooldown the agent may probe it again with a lower
-  score, and the probe factor drops with each extra failure. A success clears
-  the block.
+  score, and the probe factor drops with each extra failure. A probe that
+  succeeds is saved with ``recovered`` and clears the block. The summary
+  reports how exploration picks and probe retries did next to the recent
+  window.
 
 CLI:
     python -m server.repo_agent run [--dry-run] [--json]
@@ -95,6 +102,7 @@ SCOPE_RECENCY_WEIGHT = 0.3
 MOMENTUM_STEP = 0.02
 MOMENTUM_CAP = 4
 EXPLORE_FLOOR = 0.25
+ROTATE_STREAK = 2
 EXPLORE_BONUS_WEIGHT = 0.15
 FRONTEND_ENGLISH_TEST = "tests/test_frontend_english.py"
 MARKDOWN_LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)\)")
@@ -125,6 +133,9 @@ ACTION_BLOCK = re.compile(r":\s*[|>][+-]?\s*$")
 ACTION_PIN = re.compile(r"^(?P<repo>[\w.-]+/[\w.-]+)(?P<sub>/[^@\s]*)?@(?P<sha>[0-9a-fA-F]{40})$")
 ACTION_LABEL = re.compile(r"^v\d+(?:\.\d+)*$")
 ACTION_PLACEHOLDER = "0" * 40
+RUFF_TARGETS = ("server", "tests", "research_engine", "installer", "run.py", "scripts")
+RUFF_TIMEOUT = 90
+RUFF_ERROR = re.compile(r"^(?P<path>.+?):\d+:\d+: ")
 REQUIRED_IGNORE_PATTERNS = (
     ".agent/*.tmp",
     ".agent/memory.archive-*.json",
@@ -179,6 +190,13 @@ CHECK_RULES: dict[str, dict[str, Any]] = {
         "title": "Fix docs index",
         "base": 0.85,
         "reason": "scripts/check_docs_index.py failed: docs/README.md misses a doc, links a deleted one or lists it twice.",
+    },
+    "ruff": {
+        "kind": "fix_ruff",
+        "context": "lint",
+        "title": "Fix ruff lint",
+        "base": 0.82,
+        "reason": "ruff check failed: a CI lint target has an error that breaks the lint gate.",
     },
     "manifests": {
         "kind": "refresh_manifests",
@@ -293,6 +311,15 @@ FALLBACK_CANDIDATES: list[dict[str, Any]] = [
         "base": 0.08,
         "reason": "No failing check left: verify that every workflow action is pinned to a commit with a version label.",
         "expected": "Every workflow uses: line is pinned to a commit with a release label or points to a local action that exists.",
+    },
+    {
+        "kind": "verify_ruff",
+        "context": "lint",
+        "check": "ruff",
+        "title": "Verify ruff lint",
+        "base": 0.06,
+        "reason": "No failing check left: verify that ruff reports no lint errors on the CI targets.",
+        "expected": "ruff check passes on server, tests, research_engine, installer, run.py and scripts.",
     },
 ]
 
@@ -723,6 +750,17 @@ def _contexts_view(row: dict[str, Any], kind: str, memory: dict[str, Any]) -> di
     return view
 
 
+def _flag_stats(history: list[Any], flag: str) -> dict[str, Any]:
+    """Win rate of the history entries marked with ``flag`` (explore or probe)."""
+    rows = [item for item in history if isinstance(item, dict) and item.get(flag)]
+    wins = sum(1 for item in rows if item.get("ok"))
+    return {
+        "tries": len(rows),
+        "wins": wins,
+        "rate": wins / len(rows) if rows else 0.0,
+    }
+
+
 def _summary(memory: dict[str, Any]) -> dict[str, Any]:
     stats = memory.get("stats") or {}
     per_kind: dict[str, dict[str, Any]] = {}
@@ -764,6 +802,8 @@ def _summary(memory: dict[str, Any]) -> dict[str, Any]:
         "wins": wins,
         "tries": tries,
         "recent": recent,
+        "explore": _flag_stats(history, "explore"),
+        "probe": _flag_stats(history, "probe"),
         "per_kind": per_kind,
         "blocked": blocked,
         "last": last,
@@ -1579,6 +1619,146 @@ def _act_verify_action_pins(root: Path, dry_run: bool) -> dict[str, Any]:
     return {"ok": False, "changed": [], "detail": f"action pins check failed: {check['detail']}"[:400]}
 
 
+def _ruff_targets(root: Path) -> list[str]:
+    """The CI lint targets that exist in this checkout."""
+    return [name for name in RUFF_TARGETS if (root / name).exists()]
+
+
+def _ruff_missing(out: str, err: str) -> bool:
+    """True when ruff is not installed in this Python."""
+    text = f"{out}\n{err}"
+    return "No module named ruff" in text or "No module named 'ruff'" in text
+
+
+def _ruff_issues(out: str) -> list[str]:
+    """Concise ruff diagnostic lines, without the summary lines."""
+    issues: list[str] = []
+    for raw in out.splitlines():
+        line = raw.strip().replace("\\", "/")
+        if not line:
+            continue
+        if line.startswith(("Found ", "Would fix ", "[*]", "All checks passed", "No fixes available")):
+            continue
+        issues.append(line)
+    return issues
+
+
+def _ruff_error_paths(out: str) -> list[str]:
+    """Relative files named by the concise ruff diagnostics, in order."""
+    paths: list[str] = []
+    for line in _ruff_issues(out):
+        match = RUFF_ERROR.match(line)
+        if match:
+            path = match.group("path")
+            if path not in paths:
+                paths.append(path)
+    return paths
+
+
+def _check_ruff(root: Path) -> dict[str, Any]:
+    """ruff check passes on the same targets as the CI lint gate."""
+    targets = _ruff_targets(root)
+    if not targets:
+        return {"name": "ruff", "ok": True, "detail": "no python targets to lint"}
+    rc, out, err = _run(
+        [sys.executable, "-m", "ruff", "check", "--no-cache", "--output-format", "concise", *targets],
+        root,
+        timeout=RUFF_TIMEOUT,
+    )
+    if _ruff_missing(out, err):
+        return {"name": "ruff", "ok": True, "detail": "ruff is not installed; lint check skipped"}
+    if rc == 0:
+        return {
+            "name": "ruff",
+            "ok": True,
+            "detail": f"ruff clean on {len(targets)} targets: {', '.join(targets)}",
+        }
+    issues = _ruff_issues(out)
+    if not issues:
+        return {"name": "ruff", "ok": False, "detail": f"ruff failed: {_output_line(rc, out, err)}"[:400]}
+    summary = re.search(r"^Found (\d+) error", out, re.MULTILINE)
+    count = int(summary.group(1)) if summary else len(issues)
+    detail = f"{count} ruff lint problem(s): " + "; ".join(issues[:5])
+    return {"name": "ruff", "ok": False, "detail": detail[:600]}
+
+
+def _act_fix_ruff(root: Path, dry_run: bool) -> dict[str, Any]:
+    """Apply the safe ruff --fix fixes on the CI lint targets, then re-check."""
+    targets = _ruff_targets(root)
+    if not targets:
+        return {"ok": True, "changed": [], "detail": "no python targets to lint"}
+    check = _check_ruff(root)
+    if check["ok"]:
+        return {"ok": True, "changed": [], "detail": str(check["detail"])}
+    if dry_run:
+        _rc, out, _err = _run(
+            [sys.executable, "-m", "ruff", "check", "--no-cache", "--fix", "--diff", *targets],
+            root,
+            timeout=RUFF_TIMEOUT,
+        )
+        changed = sorted(
+            {
+                line[4:].strip().replace("\\", "/")
+                for line in out.splitlines()
+                if line.startswith("+++ ") and line[4:].strip()
+            }
+        )
+        if not changed:
+            return {
+                "ok": False,
+                "changed": [],
+                "detail": f"ruff --fix has no safe fix for this lint problem: {check['detail']}"[:400],
+            }
+        return {
+            "ok": True,
+            "changed": changed,
+            "detail": f"dry run: ruff --fix would rewrite {len(changed)} file(s): {', '.join(changed[:5])}"[:400],
+        }
+    _rc, out, _err = _run(
+        [sys.executable, "-m", "ruff", "check", "--no-cache", "--output-format", "concise", *targets],
+        root,
+        timeout=RUFF_TIMEOUT,
+    )
+    stamps: dict[str, tuple[int, int]] = {}
+    for relative in _ruff_error_paths(out):
+        path = root / relative
+        if path.is_file():
+            stat = path.stat()
+            stamps[relative] = (stat.st_mtime_ns, stat.st_size)
+    _run(
+        [sys.executable, "-m", "ruff", "check", "--no-cache", "--fix", "--output-format", "concise", *targets],
+        root,
+        timeout=RUFF_TIMEOUT,
+    )
+    changed: list[str] = []
+    for relative, stamp in sorted(stamps.items()):
+        path = root / relative
+        if not path.is_file():
+            continue
+        stat = path.stat()
+        if (stat.st_mtime_ns, stat.st_size) != stamp:
+            changed.append(relative)
+    after = _check_ruff(root)
+    if after["ok"]:
+        if changed:
+            detail = f"fixed ruff lint in {len(changed)} file(s): {', '.join(changed[:5])}"
+        else:
+            detail = f"ruff --fix ran: {after['detail']}"
+        return {"ok": True, "changed": changed, "detail": detail[:400]}
+    return {
+        "ok": False,
+        "changed": changed,
+        "detail": f"ruff lint still failing after fix: {after['detail']}"[:400],
+    }
+
+
+def _act_verify_ruff(root: Path, dry_run: bool) -> dict[str, Any]:
+    check = _check_ruff(root)
+    if check["ok"]:
+        return {"ok": True, "changed": [], "detail": str(check["detail"])}
+    return {"ok": False, "changed": [], "detail": f"ruff lint check failed: {check['detail']}"[:400]}
+
+
 def _int_value(value: Any, default: int = 0) -> int:
     if isinstance(value, bool):
         return default
@@ -1988,15 +2168,15 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
 
     The checks, the CI, deps and git probes and the local manifest, memory,
     gitignore, link, frontend copy, requirements, installer, API reference,
-    frontend lock and action pin scans run together in a small thread pool, so
-    one slow script does not wait for the others. Each check carries its
-    ``ms`` and the observation carries a ``summary`` with the check counts,
-    the failed check names and the slowest check.
+    frontend lock, action pin and ruff lint scans run together in a small
+    thread pool, so one slow script does not wait for the others. Each check
+    carries its ``ms`` and the observation carries a ``summary`` with the
+    check counts, the failed check names and the slowest check.
     """
     root_path = _root(root)
     options = dict(options or {})
     started = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=19) as pool:
+    with ThreadPoolExecutor(max_workers=20) as pool:
         spots_future = pool.submit(_timed_spots, root_path)
         manifests_future = pool.submit(_timed, _check_manifests, root_path)
         memory_future = pool.submit(_timed, _memory_health, root_path)
@@ -2008,6 +2188,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         api_docs_future = pool.submit(_timed, _check_api_docs, root_path)
         frontend_lock_future = pool.submit(_timed, _check_frontend_lock, root_path)
         action_pins_future = pool.submit(_timed, _check_action_pins, root_path)
+        ruff_future = pool.submit(_timed, _check_ruff, root_path)
         ci_future = pool.submit(_ci_signal, root_path, options)
         deps_future = pool.submit(_deps_signal, root_path)
         git_future = pool.submit(_git_signal, root_path)
@@ -2036,6 +2217,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         checks.append(api_docs_future.result())
         checks.append(frontend_lock_future.result())
         checks.append(action_pins_future.result())
+        checks.append(ruff_future.result())
         ci = ci_future.result()
         deps = deps_future.result()
         git = git_future.result()
@@ -2098,6 +2280,8 @@ def _expected_for(kind: str, observation: dict[str, Any]) -> str:
         return "package.json and package-lock.json list the same dependencies with the same specs."
     if kind == "verify_action_pins":
         return "Every workflow uses: line is pinned to a commit with a release label or points to a local action that exists."
+    if kind in {"fix_ruff", "verify_ruff"}:
+        return "ruff check passes on server, tests, research_engine, installer, run.py and scripts."
     return "The check passes."
 
 
@@ -2164,17 +2348,17 @@ def decide(
         check_name = fallback["check"]
         if check_name in failed_names or check_name not in passed_names:
             continue
-        candidates.append(
-            _candidate(
-                fallback["kind"],
-                fallback["context"],
-                fallback["title"],
-                fallback["reason"],
-                float(fallback["base"]),
-                fallback["expected"],
-                memory,
-            )
+        candidate = _candidate(
+            fallback["kind"],
+            fallback["context"],
+            fallback["title"],
+            fallback["reason"],
+            float(fallback["base"]),
+            fallback["expected"],
+            memory,
         )
+        candidate["verify"] = True
+        candidates.append(candidate)
 
     candidates.sort(
         key=lambda item: (-item["score"], -item["base"], item["kind"], item["context"])
@@ -3061,6 +3245,10 @@ def act(candidate: dict[str, Any], options: dict[str, Any] | None = None) -> dic
             return _act_verify_frontend_lock(root, dry_run)
         if kind == "verify_action_pins":
             return _act_verify_action_pins(root, dry_run)
+        if kind == "fix_ruff":
+            return _act_fix_ruff(root, dry_run)
+        if kind == "verify_ruff":
+            return _act_verify_ruff(root, dry_run)
         if kind == "repair_memory":
             return _act_repair_memory(root, dry_run)
     except Exception as error:  # noqa: BLE001 - an action failure is learned, never hidden
@@ -3198,6 +3386,8 @@ def learn(
     }
     if candidate.get("probe"):
         entry["probe"] = True
+        if ok:
+            entry["recovered"] = True
     if candidate.get("explore"):
         entry["explore"] = True
     history.append(entry)
@@ -3284,13 +3474,19 @@ def _explore_alternative(
     When the top action is the same kind that just succeeded, the agent tries
     the highest-priority alternative that is above ``EXPLORE_FLOOR`` of the
     top score and has waited the longest since its last try. A kind that was
-    never tried waits longer than any tried kind.
+    never tried waits longer than any tried kind. A verify action (a
+    fallback candidate) that has won ``ROTATE_STREAK`` times in a row
+    ignores the floor, so the agent still tries the other verify actions
+    instead of repeating the same one when its learned rate lifts it far
+    above them.
     """
     last_kind = _last_success_kind(memory)
     if not last_kind or not available or available[0]["kind"] != last_kind:
         return available
-    top_score = float(available[0]["score"])
-    floor = top_score * EXPLORE_FLOOR
+    top = available[0]
+    streak = _win_streak(str(top["kind"]), str(top["context"]), memory)
+    widen = bool(top.get("verify")) and streak >= ROTATE_STREAK
+    floor = 0.0 if widen else float(top["score"]) * EXPLORE_FLOOR
     others = [
         item
         for item in available
@@ -3403,6 +3599,9 @@ def _cycle_memory(summary: dict[str, Any]) -> dict[str, Any]:
         "hit_rate": summary["hit_rate"],
         "wins": summary["wins"],
         "tries": summary["tries"],
+        "recent": summary["recent"],
+        "explore": summary["explore"],
+        "probe": summary["probe"],
         "per_kind": summary["per_kind"],
         "blocked": summary["blocked"],
         "last": summary.get("last"),
@@ -3486,17 +3685,20 @@ def agent_payload(root: str | Path | None = None) -> dict[str, Any]:
     summary["note"] = (
         "Deterministic repo agent, no LLM. It observes and times the repo checks in "
         "parallel, including frontend copy, requirements pins, installer bundle "
-        "files, the API reference (method and path), the frontend lock, action pins "
-        "and git branch state with ahead and behind counts, fixes the safe ones "
-        "(including a moved bundle path in the installer spec and the docs/API.md "
-        "heading) and learns from each outcome with scope-aware rates whose prior "
-        "follows the kind recency and decays with time, win streak momentum that "
-        "fades with age, failure streaks and cooldowns whose probe factor drops "
-        "with each extra failure. Selection adds a UCB exploration bonus for "
-        "under-tried arms (kind and scope, marked explore when it changes the pick "
-        "or when the top action is blocked), and after a successful action it "
-        "rotates to the alternative that has waited longest. status also shows the "
-        "recent window win rate."
+        "files, the API reference (method and path), the frontend lock, action pins, "
+        "ruff lint on the CI targets and git branch state with ahead and behind "
+        "counts, fixes the safe ones (including a moved bundle path in the installer "
+        "spec, the safe ruff --fix lint fixes and the docs/API.md heading) and "
+        "learns from each outcome with scope-aware rates whose prior follows the "
+        "kind recency and decays with time, win streak momentum that fades with "
+        "age, failure streaks and cooldowns whose probe factor drops with each "
+        "extra failure. A probe that succeeds is saved as recovered. Selection adds "
+        "a UCB exploration bonus for under-tried arms (kind and scope, marked "
+        "explore when it changes the pick or when the top action is blocked), and "
+        "after a successful action it rotates to the alternative that has waited "
+        "longest (a verify action with a two-win streak ignores the floor so the "
+        "other verify actions still get a turn). status also shows the recent "
+        "window win rate and how exploration picks and probe retries did."
     )
     return summary
 
@@ -3619,6 +3821,21 @@ def main(argv: list[str] | None = None) -> int:
                 f"  recent: {recent['wins']}/{recent['tries']} wins "
                 f"({round(recent['rate'] * 100)}%) in the last {recent['window']}"
             )
+        explore = summary.get("explore") or {}
+        probe = summary.get("probe") or {}
+        picks: list[str] = []
+        if explore.get("tries"):
+            picks.append(
+                f"explore: {explore['wins']}/{explore['tries']} wins "
+                f"({round(explore['rate'] * 100)}%)"
+            )
+        if probe.get("tries"):
+            picks.append(
+                f"probe: {probe['wins']}/{probe['tries']} recovered "
+                f"({round(probe['rate'] * 100)}%)"
+            )
+        if picks:
+            print("  " + " · ".join(picks))
         return 0
     if args.command == "reset-memory":
         result = reset_memory(args.root)

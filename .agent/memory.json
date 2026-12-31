@@ -2,22 +2,22 @@
   "version": 1,
   "stats": {
     "refresh_manifests": {
-      "wins": 10,
+      "wins": 11,
       "losses": 0,
-      "tries": 10,
-      "last": "2026-12-31T20:50:20Z",
+      "tries": 11,
+      "last": "2026-12-31T22:25:56Z",
       "streak": 0,
       "contexts": {
         "data": {
-          "wins": 9,
+          "wins": 10,
           "losses": 0,
-          "tries": 9,
+          "tries": 10,
           "streak": 0,
-          "last": "2026-12-31T20:50:20Z",
-          "win_streak": 7
+          "last": "2026-12-31T22:25:56Z",
+          "win_streak": 8
         }
       },
-      "win_streak": 7
+      "win_streak": 8
     },
     "fix_gitignore": {
       "wins": 3,
@@ -70,6 +70,24 @@
           "streak": 0,
           "win_streak": 3,
           "last": "2026-12-31T21:08:08Z"
+        }
+      }
+    },
+    "verify_installer_files": {
+      "wins": 1,
+      "losses": 0,
+      "tries": 1,
+      "streak": 0,
+      "win_streak": 1,
+      "last": "2026-12-31T22:26:01Z",
+      "contexts": {
+        "installer/ezur.spec": {
+          "wins": 1,
+          "losses": 0,
+          "tries": 1,
+          "streak": 0,
+          "win_streak": 1,
+          "last": "2026-12-31T22:26:01Z"
         }
       }
     }
@@ -253,6 +271,25 @@
       "score": 0.15743383893473598,
       "ok": true,
       "detail": "agent memory already valid",
+      "explore": true
+    },
+    {
+      "ts": "2026-12-31T22:25:56Z",
+      "kind": "refresh_manifests",
+      "context": "data",
+      "title": "Verify data manifests",
+      "score": 0.32498233865792936,
+      "ok": true,
+      "detail": "133 data manifests and 11 dataset entries match"
+    },
+    {
+      "ts": "2026-12-31T22:26:01Z",
+      "kind": "verify_installer_files",
+      "context": "installer/ezur.spec",
+      "title": "Verify installer bundle files",
+      "score": 0.075,
+      "ok": true,
+      "detail": "111 bundled paths exist; 1 generated path skipped",
       "explore": true
     }
   ]
