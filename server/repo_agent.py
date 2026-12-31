@@ -5,21 +5,22 @@ Deterministic and local. No LLM, not a chatbot.
 - OBSERVE: version consistency, docs index, docs placeholders, docs links
   (README.md, CHANGELOG.md and docs), README truth, English copy, frontend
   English copy, workflow hygiene, gitignore hygiene, data manifests, agent
-  memory health, requirements sync and installer bundle files, plus the last
-  saved test result, CI, deps and a git branch signal (branch, short HEAD,
+  memory health, requirements sync, installer bundle files and the API
+  reference (every registered route is in docs/API.md), plus the last saved
+  test result, CI, deps and a git branch signal (branch, short HEAD,
   ahead/behind counts and dirty files). The checks, CI, deps and git probe
   run together in a small thread pool, each check is timed, each data file is
   hashed once and the observation carries a check summary with the slowest
   check.
 - DECIDE: every failing check becomes a ranked candidate. The score is the
   rule weight times the learned success rate: a context-aware rate (the kind
-  rate is the prior for each scope) blended with a kind recency rate and a
-  scope recency rate that react faster to the newest outcomes, plus a small
-  win-streak momentum bonus. The recency rates also decay with time: an
+  recency rate is the prior for each scope) blended with a kind recency rate
+  and a scope recency rate that react faster to the newest outcomes, plus a
+  small win-streak momentum bonus. The recency rates also decay with time: an
   outcome loses half its weight per 24 hours of age next to the newest one,
   so stale evidence fades toward the prior. When nothing fails, the agent
-  still has low-rank verify actions so it never sits idle. Selection adds a
-  UCB exploration bonus to each available arm (kind+scope), so a kind or
+  still has five low-rank verify actions so it never sits idle. Selection adds
+  a UCB exploration bonus to each available arm (kind+scope), so a kind or
   scope that was tried less gets a small boost; when that rank puts another
   arm on top than the plain score, the pick is marked ``explore``. After a
   successful verify it rotates to the action that has waited longest instead
@@ -91,6 +92,9 @@ FRONTEND_ENGLISH_TEST = "tests/test_frontend_english.py"
 MARKDOWN_LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)\)")
 INSTALLER_SPEC = "installer/ezur.spec"
 SPEC_PATH = re.compile(r'ROOT((?: / "[^"]+")+)')
+API_ROUTE = re.compile(r'@(?:app|router)\.(?:get|post|put|delete|patch)\(\s*"([^"]+)"')
+API_SOURCES = ("api.py", "main.py")
+API_REFERENCE = "docs/API.md"
 DEP_SPEC = re.compile(
     r"^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]+\])?\s*(?:>=\s*([0-9][0-9A-Za-z._-]*))?"
 )
@@ -242,6 +246,15 @@ FALLBACK_CANDIDATES: list[dict[str, Any]] = [
         "base": 0.15,
         "reason": "No failing check left: verify that .gitignore covers temp files, memory archives and local downloads.",
         "expected": "The .gitignore rules pass.",
+    },
+    {
+        "kind": "verify_installer_files",
+        "context": "installer/ezur.spec",
+        "check": "installer_files",
+        "title": "Verify installer bundle files",
+        "base": 0.12,
+        "reason": "No failing check left: verify that every file the installer spec bundles exists in the checkout.",
+        "expected": "Every literal file the installer spec bundles exists in the checkout.",
     },
 ]
 
@@ -425,15 +438,17 @@ def kind_rate(kind: str, memory: dict[str, Any] | None = None) -> float:
 def context_rate(
     kind: str, context: str, memory: dict[str, Any] | None = None
 ) -> float:
-    """Success rate for one kind in one scope, with the kind rate as its prior.
+    """Success rate for one kind in one scope, with the kind recency rate as its prior.
 
-    With no outcomes for this scope yet it equals ``kind_rate(kind)``. Once
-    the same action works in one scope and fails in another, the scope with
-    wins moves up and the scope with losses moves down.
+    The prior is ``recency_rate(kind)`` (which falls back to ``kind_rate``
+    with no history), so fresh wins of the kind lift a new scope faster and
+    fresh losses pull it down. With no outcomes for this scope yet it equals
+    the prior. Once the same action works in one scope and fails in another,
+    the scope with wins moves up and the scope with losses moves down.
     """
     if memory is None:
         memory = load_memory()
-    prior = kind_rate(kind, memory)
+    prior = recency_rate(kind, memory)
     row = (memory.get("stats") or {}).get(kind) or {}
     contexts = row.get("contexts") if isinstance(row, dict) else None
     entry = contexts.get(context) if isinstance(contexts, dict) else None
@@ -1307,6 +1322,43 @@ def _act_fix_installer_files(root: Path, dry_run: bool) -> dict[str, Any]:
     }
 
 
+def _api_routes(root: Path) -> list[str]:
+    routes: set[str] = set()
+    for name in API_SOURCES:
+        try:
+            text = (root / "server" / name).read_text(encoding="utf-8")
+        except OSError:
+            continue
+        routes.update(API_ROUTE.findall(text))
+    return sorted(routes)
+
+
+def _check_api_docs(root: Path) -> dict[str, Any]:
+    """Every route registered in server/api.py and server/main.py is in docs/API.md."""
+    routes = _api_routes(root)
+    if not routes:
+        return {"name": "api_docs", "ok": True, "detail": "no API routes to check"}
+    try:
+        reference = (root / API_REFERENCE).read_text(encoding="utf-8")
+    except OSError:
+        return {"name": "api_docs", "ok": False, "detail": f"{API_REFERENCE} not found"}
+    missing = [route for route in routes if route not in reference]
+    if missing:
+        return {
+            "name": "api_docs",
+            "ok": False,
+            "detail": f"{len(missing)} route(s) missing from {API_REFERENCE}: " + ", ".join(missing[:8])[:600],
+        }
+    return {"name": "api_docs", "ok": True, "detail": f"{len(routes)} routes documented in {API_REFERENCE}"}
+
+
+def _act_verify_installer_files(root: Path, dry_run: bool) -> dict[str, Any]:
+    check = _check_installer_files(root)
+    if check["ok"]:
+        return {"ok": True, "changed": [], "detail": str(check["detail"])}
+    return {"ok": False, "changed": [], "detail": f"installer bundle check failed: {check['detail']}"[:400]}
+
+
 def _int_value(value: Any, default: int = 0) -> int:
     if isinstance(value, bool):
         return default
@@ -1715,16 +1767,16 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
     """Read the real repo signals: version, tests, checks, CI, errors, deps and git.
 
     The checks, the CI, deps and git probes and the local manifest, memory,
-    gitignore, link, frontend copy, requirements and installer scans run
-    together in a small thread pool, so one slow script does not wait for the
-    others. Each check carries its ``ms`` and the observation carries a
-    ``summary`` with the check counts, the failed check names and the slowest
-    check.
+    gitignore, link, frontend copy, requirements, installer and API reference
+    scans run together in a small thread pool, so one slow script does not
+    wait for the others. Each check carries its ``ms`` and the observation
+    carries a ``summary`` with the check counts, the failed check names and
+    the slowest check.
     """
     root_path = _root(root)
     options = dict(options or {})
     started = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=14) as pool:
+    with ThreadPoolExecutor(max_workers=17) as pool:
         spots_future = pool.submit(_timed_spots, root_path)
         manifests_future = pool.submit(_timed, _check_manifests, root_path)
         memory_future = pool.submit(_timed, _memory_health, root_path)
@@ -1733,6 +1785,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         frontend_future = pool.submit(_timed, _check_frontend_english, root_path)
         requirements_future = pool.submit(_timed, _check_requirements_sync, root_path)
         installer_future = pool.submit(_timed, _check_installer_files, root_path)
+        api_docs_future = pool.submit(_timed, _check_api_docs, root_path)
         ci_future = pool.submit(_ci_signal, root_path, options)
         deps_future = pool.submit(_deps_signal, root_path)
         git_future = pool.submit(_git_signal, root_path)
@@ -1758,6 +1811,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         checks.append(frontend_future.result())
         checks.append(requirements_future.result())
         checks.append(installer_future.result())
+        checks.append(api_docs_future.result())
         ci = ci_future.result()
         deps = deps_future.result()
         git = git_future.result()
@@ -1814,7 +1868,7 @@ def _expected_for(kind: str, observation: dict[str, Any]) -> str:
         return "Every relative Markdown link points to a real file."
     if kind == "fix_workflow_hygiene":
         return "tools/check_workflow_hygiene.py passes."
-    if kind == "fix_installer_files":
+    if kind in {"fix_installer_files", "verify_installer_files"}:
         return "Every literal file the installer spec bundles exists in the checkout."
     return "The check passes."
 
@@ -2760,6 +2814,8 @@ def act(candidate: dict[str, Any], options: dict[str, Any] | None = None) -> dic
             return _act_fix_workflow_hygiene(root, dry_run)
         if kind == "fix_installer_files":
             return _act_fix_installer_files(root, dry_run)
+        if kind == "verify_installer_files":
+            return _act_verify_installer_files(root, dry_run)
         if kind == "repair_memory":
             return _act_repair_memory(root, dry_run)
     except Exception as error:  # noqa: BLE001 - an action failure is learned, never hidden
@@ -3170,14 +3226,14 @@ def agent_payload(root: str | Path | None = None) -> dict[str, Any]:
     summary["note"] = (
         "Deterministic repo agent, no LLM. It observes and times the repo checks in "
         "parallel, including frontend copy, requirements pins, installer bundle "
-        "files and git branch state with ahead and behind counts, fixes the safe "
-        "ones (including a moved bundle path in the installer spec) and learns from "
-        "each outcome with scope-aware and recency-weighted rates that also decay "
-        "with time, win streak momentum, failure streaks and cooldowns whose probe "
-        "factor drops with each extra failure. Selection adds a UCB exploration "
-        "bonus for under-tried arms (kind and scope, marked explore when it changes "
-        "the pick), and after a successful action it rotates to the alternative "
-        "that has waited longest."
+        "files, the API reference and git branch state with ahead and behind "
+        "counts, fixes the safe ones (including a moved bundle path in the "
+        "installer spec) and learns from each outcome with scope-aware rates whose "
+        "prior follows the kind recency and decays with time, win streak momentum, "
+        "failure streaks and cooldowns whose probe factor drops with each extra "
+        "failure. Selection adds a UCB exploration bonus for under-tried arms (kind "
+        "and scope, marked explore when it changes the pick), and after a "
+        "successful action it rotates to the alternative that has waited longest."
     )
     return summary
 

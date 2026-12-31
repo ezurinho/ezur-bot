@@ -13,6 +13,7 @@ import json
 import math
 import subprocess
 import sys
+import time
 from datetime import timedelta
 from pathlib import Path
 
@@ -52,13 +53,18 @@ def _sha256(path: Path) -> str:
 
 
 def _git(root: Path, *args: str) -> None:
-    subprocess.run(
-        ["git", *args],
-        cwd=root,
-        check=True,
-        capture_output=True,
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-    )
+    for attempt in range(3):
+        done = subprocess.run(
+            ["git", *args],
+            cwd=root,
+            capture_output=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        if done.returncode == 0:
+            return
+        if attempt == 2:
+            raise subprocess.CalledProcessError(done.returncode, ["git", *args], done.stdout, done.stderr)
+        time.sleep(0.5)
 
 
 def _write_manifest(root: Path, csv_path: Path) -> None:
@@ -162,6 +168,7 @@ def _observation(*failing: str) -> dict:
         "memory_health",
         "requirements_sync",
         "installer_files",
+        "api_docs",
     ]
     checks = [
         {"name": name, "ok": name not in failing, "detail": "failed" if name in failing else "ok"}
@@ -371,6 +378,7 @@ def test_real_cycle_on_the_repo_checks_writes_memory(repo: Path) -> None:
         "memory_health",
         "requirements_sync",
         "installer_files",
+        "api_docs",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert report["chosen"]["kind"] == "refresh_manifests"
@@ -403,12 +411,13 @@ def test_nothing_to_do_keeps_the_observation_in_memory(repo: Path) -> None:
         {"kind": "fix_docs_index", "context": "docs/README.md", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "repair_memory", "context": ".agent/memory.json", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "fix_gitignore", "context": ".gitignore", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
+        {"kind": "verify_installer_files", "context": "installer/ezur.spec", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
     ]
     ra.save_memory(memory, repo)
     report = ra.run_cycle({"root": repo, "ci": False})
     assert report["chosen"] is None
     assert report["result"] is None
-    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 4 blocked"
+    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 5 blocked"
     saved = ra.load_memory(repo)
     assert saved["idle_cycles"] == 1
     assert saved["last_observation"]["checks"]
@@ -441,10 +450,11 @@ def test_observe_runs_the_real_repo_checks() -> None:
         "memory_health",
         "requirements_sync",
         "installer_files",
+        "api_docs",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert observation["summary"]["checks_ok"] == len(observation["checks"])
-    assert observation["summary"]["checks_total"] == 13
+    assert observation["summary"]["checks_total"] == 14
     assert observation["summary"]["failed"] == []
     assert observation["summary"]["slowest_check"] in checks
     assert observation["summary"]["slowest_ms"] >= 0
@@ -689,7 +699,7 @@ def test_cli_plain_output_shows_the_report_line(repo: Path) -> None:
     done = _cli("run", "--root", str(repo))
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[0] == "agent: Verify data manifests · hit rate 100% (1/1) · 0 blocked"
-    assert "checks: 13/13 ok" in done.stdout
+    assert "checks: 14/14 ok" in done.stdout
     assert "slowest:" in done.stdout
     plain = _cli("status", "--root", str(repo))
     assert plain.returncode == 0
@@ -1082,12 +1092,14 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "fix_docs_index",
         "repair_memory",
         "fix_gitignore",
+        "verify_installer_files",
     ]
     assert [item["title"] for item in candidates] == [
         "Verify data manifests",
         "Verify docs index",
         "Verify agent memory",
         "Verify gitignore rules",
+        "Verify installer bundle files",
     ]
     for candidate in candidates:
         result = ra.act(candidate, {"root": repo})
@@ -1150,7 +1162,8 @@ def test_status_shows_context_confidence_and_scope_recency(tmp_path: Path) -> No
     ctx = summary["per_kind"]["fix_docs_index"]["contexts"]["docs/README.md"]
     assert ctx["confidence"] == pytest.approx(2 / 4)
     assert ctx["recency_rate"] == pytest.approx(2.75 / 3.75)
-    assert ctx["rate"] == pytest.approx(7 / 8)
+    prior = 2.75 / 3.75
+    assert ctx["rate"] == pytest.approx((2 + 2 * prior) / 4)
 
 
 def test_explore_rotates_to_the_longest_waiting_alternative() -> None:
@@ -1288,8 +1301,8 @@ def test_observe_runs_ci_and_deps_inside_the_pool(repo: Path, monkeypatch) -> No
     monkeypatch.setattr(ra, "_deps_signal", fake_deps)
     observation = ra.observe(repo, {"ci": False})
     assert sorted(calls) == ["ci", "deps"]
-    assert observation["summary"]["checks_total"] == 13
-    assert observation["summary"]["checks_ok"] == 13
+    assert observation["summary"]["checks_total"] == 14
+    assert observation["summary"]["checks_ok"] == 14
     assert observation["summary"]["failed"] == []
     assert observation["ci"]["state"] == "unknown"
     assert observation["deps"]["manifest"].startswith("requirements.txt")
@@ -1739,3 +1752,78 @@ def test_branch_state_reads_ahead_behind() -> None:
     assert ra._branch_state("master...origin/master") == ("master", 0, 0)
     assert ra._branch_state("HEAD (no branch)") == ("detached", 0, 0)
     assert ra._branch_state("No commits yet on master") == ("master", 0, 0)
+
+
+# --------------------------------------------------------------------------- #
+# round 0.32.0: API reference check, installer verify fallback, recency prior
+# --------------------------------------------------------------------------- #
+
+
+def test_api_docs_check_catches_missing_route(repo: Path) -> None:
+    assert ra._check_api_docs(repo)["ok"] is True
+    (repo / "server" / "api.py").write_text(
+        '@app.get("/api/health")\n'
+        "def health():\n"
+        "    pass\n\n"
+        '@app.post("/api/new-route")\n'
+        "def new_route():\n"
+        "    pass\n",
+        encoding="utf-8",
+    )
+    (repo / "server" / "main.py").write_text(
+        '@router.delete("/api/from-main")\ndef gone():\n    pass\n',
+        encoding="utf-8",
+    )
+    (repo / "docs" / "API.md").write_text("# API\n\n| GET | `/api/health` | ok |\n", encoding="utf-8")
+    check = ra._check_api_docs(repo)
+    assert check["ok"] is False
+    assert "/api/new-route" in check["detail"]
+    assert "/api/from-main" in check["detail"]
+    assert "/api/health" not in check["detail"]
+    (repo / "docs" / "API.md").write_text(
+        "# API\n\n"
+        "| GET | `/api/health` | ok |\n"
+        "| POST | `/api/new-route` | ok |\n"
+        "| DELETE | `/api/from-main` | ok |\n",
+        encoding="utf-8",
+    )
+    check = ra._check_api_docs(repo)
+    assert check["ok"] is True
+    assert check["detail"] == "3 routes documented in docs/API.md"
+
+
+def test_verify_installer_files_action_reports_the_check(repo: Path) -> None:
+    result = ra.act({"kind": "verify_installer_files", "context": "installer/ezur.spec"}, {"root": repo})
+    assert result["ok"] is True
+    assert result["changed"] == []
+    assert result["detail"] == "no installer spec"
+    spec = repo / "installer" / "ezur.spec"
+    spec.write_text(
+        'DATAS = [\n'
+        '    (str(ROOT / "frontend" / "dist"), "frontend/dist"),\n'
+        '    (str(ROOT / "CHANGELOG.md"), "."),\n'
+        "]\n",
+        encoding="utf-8",
+    )
+    good = ra.act({"kind": "verify_installer_files", "context": "installer/ezur.spec"}, {"root": repo})
+    assert good["ok"] is True
+    assert good["detail"] == "1 bundled paths exist; 1 generated path skipped"
+    spec.write_text('DATAS = [\n    (str(ROOT / "data" / "gone.csv"), "data"),\n]\n', encoding="utf-8")
+    bad = ra.act({"kind": "verify_installer_files", "context": "installer/ezur.spec"}, {"root": repo})
+    assert bad["ok"] is False
+    assert "installer bundle check failed" in bad["detail"]
+    assert "data/gone.csv" in bad["detail"]
+
+
+def test_context_prior_follows_kind_recency(tmp_path: Path) -> None:
+    memory = ra._fresh_memory()
+    old = _candidate("fix_docs_index", "docs/old.md")
+    for _ in range(4):
+        ra.learn(old, {"ok": False, "changed": [], "detail": "bad"}, root=tmp_path, memory=memory)
+    fresh = _candidate("fix_docs_index", "docs/new.md")
+    ra.learn(fresh, {"ok": True, "changed": [], "detail": "ok"}, root=tmp_path, memory=memory)
+    kind = ra.kind_rate("fix_docs_index", memory)
+    recent = ra.recency_rate("fix_docs_index", memory)
+    assert recent > kind
+    assert ra.context_rate("fix_docs_index", "docs/fresh.md", memory) == pytest.approx(recent)
+    assert ra.context_rate("fix_docs_index", "docs/fresh.md", memory) > kind

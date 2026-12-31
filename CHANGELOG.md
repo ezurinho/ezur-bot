@@ -1,3 +1,11 @@
+## 0.32.0 - 2026-12-30
+
+- **Repo agent, new API reference check (`server/repo_agent.py`)**: new `api_docs` check reads the route decorators in `server/api.py` and `server/main.py` and fails when a registered route path is missing from `docs/API.md` (95 routes on this repo). Observation now runs 14 checks in a 17-worker pool.
+- **Repo agent, new verify action (`server/repo_agent.py`)**: new `verify_installer_files` fallback action (base 0.12, title "Verify installer bundle files") re-runs the installer bundle check and reports its real detail, so idle cycles have a fifth useful action.
+- **Repo agent, sharper scope rate (`server/repo_agent.py`)**: `context_rate` now uses `recency_rate(kind)` as its prior instead of the flat Laplace `kind_rate` (it still falls back to `kind_rate` with no history), so fresh wins of a kind lift a new scope faster and fresh losses pull it down.
+- **Docs**: README release line, badge and install line, updated "Repo agent" section; `docs/API.md` repo agent section (0.32.0); CHANGELOG 0.32.0; version 0.32.0 in `server/__init__.py`, `pyproject.toml`, `frontend/package.json`, `frontend/package-lock.json`, `installer/ezur.iss`.
+- **Tests**: `tests/test_repo_agent.py` adds tests for the API reference check (missing routes in api.py and main.py, then documented), the installer verify action (no spec, good spec, missing file) and the recency prior of the scope rate; the observe tests expect 14 checks and the fallback list has five actions.
+
 ## 0.31.0 - 2026-12-30
 
 - **Repo agent, new installer bundle fix (`server/repo_agent.py`)**: the `installer_files` check now has a real action, `fix_installer_files` (CHECK_RULES entry, title "Fix installer bundle files", base 0.55). When `installer/ezur.spec` bundles a path that is missing, the action finds every file in the checkout by name (skipping `.git`, caches, `node_modules`, `dist`, `.build` and `downloaded_files`) and rewrites the spec path when exactly one file has that name; unknown or duplicate names are refused without touching the spec. It is idempotent and supports dry run.

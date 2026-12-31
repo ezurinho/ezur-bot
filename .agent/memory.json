@@ -2,40 +2,40 @@
   "version": 1,
   "stats": {
     "refresh_manifests": {
-      "wins": 7,
+      "wins": 8,
       "losses": 0,
-      "tries": 7,
-      "last": "2026-12-30T18:34:18Z",
+      "tries": 8,
+      "last": "2026-12-31T01:58:20Z",
       "streak": 0,
       "contexts": {
         "data": {
-          "wins": 6,
+          "wins": 7,
           "losses": 0,
-          "tries": 6,
+          "tries": 7,
           "streak": 0,
-          "last": "2026-12-30T18:34:18Z",
-          "win_streak": 4
+          "last": "2026-12-31T01:58:20Z",
+          "win_streak": 5
         }
       },
-      "win_streak": 4
+      "win_streak": 5
     },
     "fix_gitignore": {
-      "wins": 2,
+      "wins": 3,
       "losses": 0,
-      "tries": 2,
+      "tries": 3,
       "streak": 0,
-      "last": "2026-12-30T12:25:44Z",
+      "last": "2026-12-31T01:58:29Z",
       "contexts": {
         ".gitignore": {
-          "wins": 2,
+          "wins": 3,
           "losses": 0,
-          "tries": 2,
+          "tries": 3,
           "streak": 0,
-          "last": "2026-12-30T12:25:44Z",
-          "win_streak": 1
+          "last": "2026-12-31T01:58:29Z",
+          "win_streak": 2
         }
       },
-      "win_streak": 1
+      "win_streak": 2
     },
     "fix_docs_index": {
       "wins": 2,
@@ -196,6 +196,25 @@
       "score": 0.15382460657268449,
       "ok": true,
       "detail": "agent memory already valid",
+      "explore": true
+    },
+    {
+      "ts": "2026-12-31T01:58:20Z",
+      "kind": "refresh_manifests",
+      "context": "data",
+      "title": "Verify data manifests",
+      "score": 0.32822739462612566,
+      "ok": true,
+      "detail": "133 data manifests and 11 dataset entries match"
+    },
+    {
+      "ts": "2026-12-31T01:58:29Z",
+      "kind": "fix_gitignore",
+      "context": ".gitignore",
+      "title": "Verify gitignore rules",
+      "score": 0.12048630921413632,
+      "ok": true,
+      "detail": ".gitignore already covers the generated paths",
       "explore": true
     }
   ]

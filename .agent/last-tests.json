@@ -1,8 +1,8 @@
 {
-  "total": 150,
-  "passed": 150,
+  "total": 153,
+  "passed": 153,
   "failed": 0,
   "skipped": 0,
   "command": "python -m pytest tests/test_repo_agent.py tests/test_release_version.py tests/test_api_docs.py tests/test_api_contract.py tests/test_english_copy.py tests/test_frontend_english.py tests/test_readme_flags.py tests/test_cli_english.py tests/test_installer.py tests/test_round2400.py tests/test_hidden_windows.py tests/test_packaged_paths.py -q",
-  "recorded_utc": "2026-12-30T18:34:33Z"
+  "recorded_utc": "2026-12-31T01:58:43Z"
 }
