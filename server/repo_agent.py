@@ -5,10 +5,12 @@ Deterministic and local. No LLM, not a chatbot.
 - OBSERVE: version consistency (including the Repo agent heading in
   docs/API.md), docs index, docs placeholders, docs links (README.md,
   CHANGELOG.md and docs), README truth, English copy, frontend English copy,
-  workflow hygiene, gitignore hygiene, data manifests, agent memory health,
-  requirements sync, installer bundle files, the API reference (every route
-  method and path registered in server/api.py and server/main.py is on one
-  line of docs/API.md) and the frontend lock (package.json dependencies match
+  workflow hygiene, action pins (every workflow ``uses:`` line is pinned to
+  a commit with a release label or points to a local action that exists),
+  gitignore hygiene, data manifests, agent memory health, requirements sync,
+  installer bundle files, the API reference (every route method and path
+  registered in server/api.py and server/main.py is on one line of
+  docs/API.md) and the frontend lock (package.json dependencies match
   package-lock.json), plus the last saved test result, CI, deps and a git
   branch signal (branch, short HEAD, ahead/behind counts and dirty files).
   The checks, CI, deps and git probe run together in a small thread pool,
@@ -21,12 +23,14 @@ Deterministic and local. No LLM, not a chatbot.
   small win-streak momentum bonus. The recency rates and the momentum bonus
   decay with time: an outcome loses half its weight per 24 hours of age next
   to the newest one, so stale evidence and stale streaks fade. When nothing
-  fails, the agent still has six low-rank verify actions so it never sits
+  fails, the agent still has seven low-rank verify actions so it never sits
   idle. Selection adds a UCB exploration bonus to each available arm
   (kind+scope), so a kind or scope that was tried less gets a small boost;
   when that rank puts another arm on top than the plain score, the pick is
-  marked ``explore``. After a successful verify it rotates to the action that
-  has waited longest instead of repeating the same one.
+  marked ``explore``. When the top action is blocked in its cooldown, the
+  next best pick is marked ``explore`` too. After a successful verify it
+  rotates to the action that has waited longest instead of repeating the
+  same one.
 - ACT: safe and idempotent fixes only. It rewrites a moved bundle path in
   the installer spec when one file with that name exists and keeps the
   docs/API.md heading in step with the version. It never deletes user data,
@@ -82,6 +86,7 @@ PROBE_FLOOR = 0.2
 RECENCY_WINDOW = 12
 RECENCY_DECAY = 0.75
 RECENCY_HALF_LIFE_HOURS = 24.0
+RECENT_WINDOW = 10
 CONTEXT_PRIOR_WEIGHT = 2.0
 CONFIDENCE_PRIOR = 2.0
 CONTEXT_RATE_WEIGHT = 0.4
@@ -112,6 +117,14 @@ WORKFLOW_CHECKOUT = re.compile(r"^(\s*)(?:- )?uses: actions/checkout@")
 WORKFLOW_REUSABLE = re.compile(r"^    uses:\s*\./\.github/workflows/")
 WORKFLOW_ACTIONLINT = re.compile(r"raven-actions/actionlint@[0-9a-f]{40}")
 WORKFLOW_PIN_GATE = "check_action_pins.py"
+WORKFLOW_DIR = ".github"
+ACTION_USE = re.compile(
+    r"^(?P<indent>\s*)(?:-\s+)?uses:\s*(?P<ref>[^\s#]+)\s*(?:#\s*(?P<label>\S+))?\s*$"
+)
+ACTION_BLOCK = re.compile(r":\s*[|>][+-]?\s*$")
+ACTION_PIN = re.compile(r"^(?P<repo>[\w.-]+/[\w.-]+)(?P<sub>/[^@\s]*)?@(?P<sha>[0-9a-fA-F]{40})$")
+ACTION_LABEL = re.compile(r"^v\d+(?:\.\d+)*$")
+ACTION_PLACEHOLDER = "0" * 40
 REQUIRED_IGNORE_PATTERNS = (
     ".agent/*.tmp",
     ".agent/memory.archive-*.json",
@@ -271,6 +284,15 @@ FALLBACK_CANDIDATES: list[dict[str, Any]] = [
         "base": 0.10,
         "reason": "No failing check left: verify that frontend/package.json dependencies match package-lock.json.",
         "expected": "package.json and package-lock.json list the same dependencies with the same specs.",
+    },
+    {
+        "kind": "verify_action_pins",
+        "context": ".github/workflows",
+        "check": "action_pins",
+        "title": "Verify action pins",
+        "base": 0.08,
+        "reason": "No failing check left: verify that every workflow action is pinned to a commit with a version label.",
+        "expected": "Every workflow uses: line is pinned to a commit with a release label or points to a local action that exists.",
     },
 ]
 
@@ -729,10 +751,19 @@ def _summary(memory: dict[str, Any]) -> dict[str, Any]:
     history = memory.get("history") or []
     last = history[-1] if history else None
     blocked = _blocked_view(list(memory.get("blocked") or []))
+    recent_rows = [item for item in history if isinstance(item, dict)][-RECENT_WINDOW:]
+    recent_wins = sum(1 for item in recent_rows if item.get("ok"))
+    recent = {
+        "window": RECENT_WINDOW,
+        "wins": recent_wins,
+        "tries": len(recent_rows),
+        "rate": recent_wins / len(recent_rows) if recent_rows else 0.0,
+    }
     summary: dict[str, Any] = {
         "hit_rate": wins / tries if tries else 0.0,
         "wins": wins,
         "tries": tries,
+        "recent": recent,
         "per_kind": per_kind,
         "blocked": blocked,
         "last": last,
@@ -1475,6 +1506,79 @@ def _act_verify_frontend_lock(root: Path, dry_run: bool) -> dict[str, Any]:
     return {"ok": False, "changed": [], "detail": f"frontend lock check failed: {check['detail']}"[:400]}
 
 
+def _workflow_uses(root: Path) -> list[tuple[str, int, str, str]]:
+    base = root / WORKFLOW_DIR
+    if not base.is_dir():
+        return []
+    found: list[tuple[str, int, str, str]] = []
+    for path in sorted(base.rglob("*.yml")) + sorted(base.rglob("*.yaml")):
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        block: int | None = None
+        for number, line in enumerate(lines, 1):
+            stripped = line.strip()
+            if block is not None:
+                if stripped and len(line) - len(line.lstrip()) <= block:
+                    block = None
+                else:
+                    continue
+            if not stripped or stripped.startswith("#"):
+                continue
+            if ACTION_BLOCK.search(line):
+                block = len(line) - len(line.lstrip())
+                continue
+            match = ACTION_USE.match(line)
+            if match:
+                relative = path.relative_to(root).as_posix()
+                found.append((relative, number, match.group("ref"), match.group("label") or ""))
+    return found
+
+
+def _check_action_pins(root: Path) -> dict[str, Any]:
+    """Every workflow uses: line is pinned to a commit with a release label or a local action that exists."""
+    uses = _workflow_uses(root)
+    if not uses:
+        return {"name": "action_pins", "ok": True, "detail": "no workflow files to check"}
+    problems: list[str] = []
+    pinned = 0
+    local = 0
+    for relative, number, ref, label in uses:
+        if ref.startswith(("./", "../")):
+            local += 1
+            if not (root / ref).exists():
+                problems.append(f"{ref} does not exist ({relative}:{number})")
+            continue
+        match = ACTION_PIN.match(ref)
+        if not match:
+            problems.append(f"{ref} is not a full commit ({relative}:{number})")
+            continue
+        pinned += 1
+        repo, sha = match.group("repo"), match.group("sha").lower()
+        if not label or not ACTION_LABEL.match(label):
+            problems.append(f"{repo}@{sha[:12]} has no release label ({relative}:{number})")
+        elif sha == ACTION_PLACEHOLDER:
+            problems.append(f"{repo}@{sha[:12]} is a placeholder commit ({relative}:{number})")
+    if problems:
+        return {
+            "name": "action_pins",
+            "ok": False,
+            "detail": f"{len(problems)} action pin problem(s): " + "; ".join(problems[:6])[:600],
+        }
+    detail = f"{pinned} action pins pinned to a commit with a version label"
+    if local:
+        detail += f"; {local} local action{'s' if local != 1 else ''} exist{'s' if local == 1 else ''}"
+    return {"name": "action_pins", "ok": True, "detail": detail}
+
+
+def _act_verify_action_pins(root: Path, dry_run: bool) -> dict[str, Any]:
+    check = _check_action_pins(root)
+    if check["ok"]:
+        return {"ok": True, "changed": [], "detail": str(check["detail"])}
+    return {"ok": False, "changed": [], "detail": f"action pins check failed: {check['detail']}"[:400]}
+
+
 def _int_value(value: Any, default: int = 0) -> int:
     if isinstance(value, bool):
         return default
@@ -1883,16 +1987,16 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
     """Read the real repo signals: version, tests, checks, CI, errors, deps and git.
 
     The checks, the CI, deps and git probes and the local manifest, memory,
-    gitignore, link, frontend copy, requirements, installer, API reference and
-    frontend lock scans run together in a small thread pool, so one slow
-    script does not wait for the others. Each check carries its ``ms`` and
-    the observation carries a ``summary`` with the check counts, the failed
-    check names and the slowest check.
+    gitignore, link, frontend copy, requirements, installer, API reference,
+    frontend lock and action pin scans run together in a small thread pool, so
+    one slow script does not wait for the others. Each check carries its
+    ``ms`` and the observation carries a ``summary`` with the check counts,
+    the failed check names and the slowest check.
     """
     root_path = _root(root)
     options = dict(options or {})
     started = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=18) as pool:
+    with ThreadPoolExecutor(max_workers=19) as pool:
         spots_future = pool.submit(_timed_spots, root_path)
         manifests_future = pool.submit(_timed, _check_manifests, root_path)
         memory_future = pool.submit(_timed, _memory_health, root_path)
@@ -1903,6 +2007,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         installer_future = pool.submit(_timed, _check_installer_files, root_path)
         api_docs_future = pool.submit(_timed, _check_api_docs, root_path)
         frontend_lock_future = pool.submit(_timed, _check_frontend_lock, root_path)
+        action_pins_future = pool.submit(_timed, _check_action_pins, root_path)
         ci_future = pool.submit(_ci_signal, root_path, options)
         deps_future = pool.submit(_deps_signal, root_path)
         git_future = pool.submit(_git_signal, root_path)
@@ -1930,6 +2035,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         checks.append(installer_future.result())
         checks.append(api_docs_future.result())
         checks.append(frontend_lock_future.result())
+        checks.append(action_pins_future.result())
         ci = ci_future.result()
         deps = deps_future.result()
         git = git_future.result()
@@ -1990,6 +2096,8 @@ def _expected_for(kind: str, observation: dict[str, Any]) -> str:
         return "Every literal file the installer spec bundles exists in the checkout."
     if kind == "verify_frontend_lock":
         return "package.json and package-lock.json list the same dependencies with the same specs."
+    if kind == "verify_action_pins":
+        return "Every workflow uses: line is pinned to a commit with a release label or points to a local action that exists."
     return "The check passes."
 
 
@@ -2951,6 +3059,8 @@ def act(candidate: dict[str, Any], options: dict[str, Any] | None = None) -> dic
             return _act_verify_installer_files(root, dry_run)
         if kind == "verify_frontend_lock":
             return _act_verify_frontend_lock(root, dry_run)
+        if kind == "verify_action_pins":
+            return _act_verify_action_pins(root, dry_run)
         if kind == "repair_memory":
             return _act_repair_memory(root, dry_run)
     except Exception as error:  # noqa: BLE001 - an action failure is learned, never hidden
@@ -3218,9 +3328,11 @@ def _select_candidate(
     ``rank``: its score plus ``exploration_bonus`` (bigger for arms, kind and
     scope, with fewer tries), so a close lower-ranked action that was rarely
     tried can move up; when that rank puts a different arm (kind and scope)
-    on top than the plain score, the pick is marked ``explore``. After a
-    successful action, if the same kind is on top again, the agent explores
-    the best alternative that has waited longest.
+    on top than the plain score, the pick is marked ``explore``. When the
+    top action is blocked in its cooldown and a lower-ranked action is picked
+    instead, that pick is marked ``explore`` too. After a successful action,
+    if the same kind is on top again, the agent explores the best alternative
+    that has waited longest.
     """
     moment = now or _now_utc()
     blocked: dict[tuple[str, str], dict[str, Any]] = {}
@@ -3228,6 +3340,7 @@ def _select_candidate(
         if isinstance(item, dict):
             blocked[(str(item.get("kind")), str(item.get("context")))] = item
     available: list[dict[str, Any]] = []
+    blocked_top = 0.0
     for candidate in candidates:
         key = (candidate["kind"], candidate["context"])
         item = blocked.get(key)
@@ -3235,6 +3348,7 @@ def _select_candidate(
             available.append(dict(candidate))
             continue
         if _cooldown_active(item, moment):
+            blocked_top = max(blocked_top, float(candidate["score"]))
             continue
         probe = dict(candidate)
         probe["probe"] = True
@@ -3270,7 +3384,18 @@ def _select_candidate(
         pick["explore"] = True
         pick["reason"] = f"explore: {pick['reason']}"
         available = [pick] + available[1:]
-    return _explore_alternative(available, memory)
+    available = _explore_alternative(available, memory)
+    if (
+        available
+        and blocked_top > 0.0
+        and float(available[0]["score"]) < blocked_top
+        and not available[0].get("explore")
+    ):
+        pick = dict(available[0])
+        pick["explore"] = True
+        pick["reason"] = f"explore: top action blocked; {pick['reason']}"
+        available = [pick] + available[1:]
+    return available
 
 
 def _cycle_memory(summary: dict[str, Any]) -> dict[str, Any]:
@@ -3361,15 +3486,17 @@ def agent_payload(root: str | Path | None = None) -> dict[str, Any]:
     summary["note"] = (
         "Deterministic repo agent, no LLM. It observes and times the repo checks in "
         "parallel, including frontend copy, requirements pins, installer bundle "
-        "files, the API reference (method and path), the frontend lock and git "
-        "branch state with ahead and behind counts, fixes the safe ones (including "
-        "a moved bundle path in the installer spec and the docs/API.md heading) and "
-        "learns from each outcome with scope-aware rates whose prior follows the "
-        "kind recency and decays with time, win streak momentum that fades with "
-        "age, failure streaks and cooldowns whose probe factor drops with each "
-        "extra failure. Selection adds a UCB exploration bonus for under-tried arms "
-        "(kind and scope, marked explore when it changes the pick), and after a "
-        "successful action it rotates to the alternative that has waited longest."
+        "files, the API reference (method and path), the frontend lock, action pins "
+        "and git branch state with ahead and behind counts, fixes the safe ones "
+        "(including a moved bundle path in the installer spec and the docs/API.md "
+        "heading) and learns from each outcome with scope-aware rates whose prior "
+        "follows the kind recency and decays with time, win streak momentum that "
+        "fades with age, failure streaks and cooldowns whose probe factor drops "
+        "with each extra failure. Selection adds a UCB exploration bonus for "
+        "under-tried arms (kind and scope, marked explore when it changes the pick "
+        "or when the top action is blocked), and after a successful action it "
+        "rotates to the alternative that has waited longest. status also shows the "
+        "recent window win rate."
     )
     return summary
 
@@ -3486,6 +3613,12 @@ def main(argv: list[str] | None = None) -> int:
         last = summary.get("last")
         if isinstance(last, dict):
             print(f"  last: {last.get('title') or last.get('kind')} at {last.get('ts')} · ok={last.get('ok')}")
+        recent = summary.get("recent") or {}
+        if recent.get("tries"):
+            print(
+                f"  recent: {recent['wins']}/{recent['tries']} wins "
+                f"({round(recent['rate'] * 100)}%) in the last {recent['window']}"
+            )
         return 0
     if args.command == "reset-memory":
         result = reset_memory(args.root)

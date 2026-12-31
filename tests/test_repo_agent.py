@@ -170,6 +170,7 @@ def _observation(*failing: str) -> dict:
         "installer_files",
         "api_docs",
         "frontend_lock",
+        "action_pins",
     ]
     checks = [
         {"name": name, "ok": name not in failing, "detail": "failed" if name in failing else "ok"}
@@ -381,6 +382,7 @@ def test_real_cycle_on_the_repo_checks_writes_memory(repo: Path) -> None:
         "installer_files",
         "api_docs",
         "frontend_lock",
+        "action_pins",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert report["chosen"]["kind"] == "refresh_manifests"
@@ -415,12 +417,13 @@ def test_nothing_to_do_keeps_the_observation_in_memory(repo: Path) -> None:
         {"kind": "fix_gitignore", "context": ".gitignore", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "verify_installer_files", "context": "installer/ezur.spec", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "verify_frontend_lock", "context": "frontend/package-lock.json", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
+        {"kind": "verify_action_pins", "context": ".github/workflows", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
     ]
     ra.save_memory(memory, repo)
     report = ra.run_cycle({"root": repo, "ci": False})
     assert report["chosen"] is None
     assert report["result"] is None
-    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 6 blocked"
+    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 7 blocked"
     saved = ra.load_memory(repo)
     assert saved["idle_cycles"] == 1
     assert saved["last_observation"]["checks"]
@@ -455,10 +458,11 @@ def test_observe_runs_the_real_repo_checks() -> None:
         "installer_files",
         "api_docs",
         "frontend_lock",
+        "action_pins",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert observation["summary"]["checks_ok"] == len(observation["checks"])
-    assert observation["summary"]["checks_total"] == 15
+    assert observation["summary"]["checks_total"] == 16
     assert observation["summary"]["failed"] == []
     assert observation["summary"]["slowest_check"] in checks
     assert observation["summary"]["slowest_ms"] >= 0
@@ -703,7 +707,7 @@ def test_cli_plain_output_shows_the_report_line(repo: Path) -> None:
     done = _cli("run", "--root", str(repo))
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[0] == "agent: Verify data manifests · hit rate 100% (1/1) · 0 blocked"
-    assert "checks: 15/15 ok" in done.stdout
+    assert "checks: 16/16 ok" in done.stdout
     assert "slowest:" in done.stdout
     plain = _cli("status", "--root", str(repo))
     assert plain.returncode == 0
@@ -943,6 +947,8 @@ def test_blocked_top_explores_the_next_best_action(repo: Path, monkeypatch) -> N
     assert report["candidates"][0]["kind"] == "fix_docs_index"
     assert report["chosen"]["kind"] == "refresh_manifests"
     assert report["chosen"]["title"] == "Verify data manifests"
+    assert report["chosen"]["explore"] is True
+    assert report["chosen"]["reason"].startswith("explore: top action blocked; ")
     assert ra.load_memory(repo)["blocked"][0]["kind"] == "fix_docs_index"
 
 
@@ -1098,6 +1104,7 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "fix_gitignore",
         "verify_installer_files",
         "verify_frontend_lock",
+        "verify_action_pins",
     ]
     assert [item["title"] for item in candidates] == [
         "Verify data manifests",
@@ -1106,6 +1113,7 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "Verify gitignore rules",
         "Verify installer bundle files",
         "Verify frontend lock",
+        "Verify action pins",
     ]
     for candidate in candidates:
         result = ra.act(candidate, {"root": repo})
@@ -1307,8 +1315,8 @@ def test_observe_runs_ci_and_deps_inside_the_pool(repo: Path, monkeypatch) -> No
     monkeypatch.setattr(ra, "_deps_signal", fake_deps)
     observation = ra.observe(repo, {"ci": False})
     assert sorted(calls) == ["ci", "deps"]
-    assert observation["summary"]["checks_total"] == 15
-    assert observation["summary"]["checks_ok"] == 15
+    assert observation["summary"]["checks_total"] == 16
+    assert observation["summary"]["checks_ok"] == 16
     assert observation["summary"]["failed"] == []
     assert observation["ci"]["state"] == "unknown"
     assert observation["deps"]["manifest"].startswith("requirements.txt")
@@ -1932,3 +1940,123 @@ def test_momentum_bonus_fades_with_age() -> None:
     faded = ra.momentum_bonus("fix_docs_index", "docs/README.md", memory)
     assert faded == pytest.approx(0.02 * (0.5 ** 2))
     assert 0.0 < faded < 0.02
+
+# --------------------------------------------------------------------------- #
+# round 0.34.0: action pin check, verify fallback, blocked-top explore, recent window
+# --------------------------------------------------------------------------- #
+
+
+def test_action_pins_check_catches_unpinned_and_bad_label(repo: Path) -> None:
+    assert ra._check_action_pins(repo)["detail"] == "no workflow files to check"
+    workflows = repo / ".github" / "workflows"
+    workflows.mkdir(parents=True, exist_ok=True)
+    workflow = workflows / "ci.yml"
+    workflow.write_text(
+        "name: ci\n"
+        "jobs:\n"
+        "  build:\n"
+        "    steps:\n"
+        f"      - uses: actions/checkout@{'a' * 40} # v4.2.2\n"
+        "      - uses: actions/setup-python@v5\n"
+        f"      - uses: actions/cache@{'0' * 40} # v4.0.0\n"
+        f"      - uses: actions/upload-artifact@{'b' * 40}\n"
+        "      - uses: ./.github/workflows/missing.yml\n"
+        "      - run: |\n"
+        "          uses: actions/fake@v1\n"
+        "      # uses: actions/commented@v1\n",
+        encoding="utf-8",
+    )
+    check = ra._check_action_pins(repo)
+    assert check["ok"] is False
+    assert "actions/setup-python@v5 is not a full commit" in check["detail"]
+    assert "actions/cache@000000000000 is a placeholder commit" in check["detail"]
+    assert "actions/upload-artifact@bbbbbbbbbbbb has no release label" in check["detail"]
+    assert "./.github/workflows/missing.yml does not exist" in check["detail"]
+    assert "actions/fake" not in check["detail"]
+    assert "actions/commented" not in check["detail"]
+    (workflows / "missing.yml").write_text("name: reuse\n", encoding="utf-8")
+    workflow.write_text(
+        "name: ci\n"
+        "jobs:\n"
+        "  build:\n"
+        "    steps:\n"
+        f"      - uses: actions/checkout@{'a' * 40} # v4.2.2\n"
+        "      - uses: ./.github/workflows/missing.yml\n",
+        encoding="utf-8",
+    )
+    good = ra._check_action_pins(repo)
+    assert good["ok"] is True
+    assert good["detail"] == "1 action pins pinned to a commit with a version label; 1 local action exists"
+
+
+def test_verify_action_pins_action_reports_the_check(repo: Path) -> None:
+    candidate = {"kind": "verify_action_pins", "context": ".github/workflows"}
+    result = ra.act(candidate, {"root": repo})
+    assert result["ok"] is True
+    assert result["changed"] == []
+    assert result["detail"] == "no workflow files to check"
+    workflows = repo / ".github" / "workflows"
+    workflows.mkdir(parents=True, exist_ok=True)
+    workflow = workflows / "ci.yml"
+    workflow.write_text(
+        "jobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n",
+        encoding="utf-8",
+    )
+    bad = ra.act(candidate, {"root": repo})
+    assert bad["ok"] is False
+    assert "action pins check failed" in bad["detail"]
+    assert "actions/checkout@v4 is not a full commit" in bad["detail"]
+    workflow.write_text(
+        f"jobs:\n  build:\n    steps:\n      - uses: actions/checkout@{'a' * 40} # v4.2.2\n",
+        encoding="utf-8",
+    )
+    good = ra.act(candidate, {"root": repo})
+    assert good["ok"] is True
+    assert good["detail"] == "1 action pins pinned to a commit with a version label"
+
+
+def test_blocked_lower_action_does_not_mark_explore() -> None:
+    memory = ra._fresh_memory()
+    now = ra._now_utc()
+    memory["blocked"] = [
+        {
+            "kind": "fix_gitignore",
+            "context": ".gitignore",
+            "failures": 2,
+            "since": ra._iso(now),
+            "until": ra._iso(now + timedelta(minutes=ra.COOLDOWN_MINUTES)),
+        }
+    ]
+    candidates = ra.decide(_observation(), memory=memory)
+    selected = ra._select_candidate(candidates, memory, now=now)
+    assert selected[0]["kind"] == "refresh_manifests"
+    assert "explore" not in selected[0]
+
+
+def test_status_recent_window_shows_last_outcomes(tmp_path: Path) -> None:
+    cand = _candidate("fix_docs_index", "docs/README.md")
+    ra.learn(cand, {"ok": True, "changed": [], "detail": "ok"}, root=tmp_path)
+    ra.learn(cand, {"ok": True, "changed": [], "detail": "ok"}, root=tmp_path)
+    ra.learn(cand, {"ok": False, "changed": [], "detail": "bad"}, root=tmp_path)
+    summary = ra.status(tmp_path)
+    recent = summary["recent"]
+    assert recent["window"] == ra.RECENT_WINDOW == 10
+    assert recent["wins"] == 2
+    assert recent["tries"] == 3
+    assert recent["rate"] == pytest.approx(2 / 3)
+    fresh = ra._fresh_memory()
+    for index in range(12):
+        ra.learn(cand, {"ok": index != 0, "changed": [], "detail": "x"}, root=tmp_path, memory=fresh)
+    capped = ra._summary(fresh)["recent"]
+    assert capped["window"] == 10
+    assert capped["tries"] == 10
+    assert capped["wins"] == 10
+
+
+def test_cli_status_prints_the_recent_window(repo: Path) -> None:
+    cand = _candidate("fix_docs_index", "docs/README.md")
+    ra.learn(cand, {"ok": True, "changed": [], "detail": "ok"}, root=repo)
+    ra.learn(cand, {"ok": False, "changed": [], "detail": "bad"}, root=repo)
+    done = _cli("status", "--root", str(repo))
+    assert done.returncode == 0, done.stderr
+    assert "recent: 1/2 wins (50%) in the last 10" in done.stdout

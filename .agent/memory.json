@@ -2,22 +2,22 @@
   "version": 1,
   "stats": {
     "refresh_manifests": {
-      "wins": 9,
+      "wins": 10,
       "losses": 0,
-      "tries": 9,
-      "last": "2026-12-31T03:23:23Z",
+      "tries": 10,
+      "last": "2026-12-31T20:50:20Z",
       "streak": 0,
       "contexts": {
         "data": {
-          "wins": 8,
+          "wins": 9,
           "losses": 0,
-          "tries": 8,
+          "tries": 9,
           "streak": 0,
-          "last": "2026-12-31T03:23:23Z",
-          "win_streak": 6
+          "last": "2026-12-31T20:50:20Z",
+          "win_streak": 7
         }
       },
-      "win_streak": 6
+      "win_streak": 7
     },
     "fix_gitignore": {
       "wins": 3,
@@ -56,20 +56,20 @@
       "win_streak": 2
     },
     "repair_memory": {
-      "wins": 2,
+      "wins": 3,
       "losses": 0,
-      "tries": 2,
+      "tries": 3,
       "streak": 0,
-      "win_streak": 2,
-      "last": "2026-12-30T18:34:27Z",
+      "win_streak": 3,
+      "last": "2026-12-31T21:08:08Z",
       "contexts": {
         ".agent/memory.json": {
-          "wins": 2,
+          "wins": 3,
           "losses": 0,
-          "tries": 2,
+          "tries": 3,
           "streak": 0,
-          "win_streak": 2,
-          "last": "2026-12-30T18:34:27Z"
+          "win_streak": 3,
+          "last": "2026-12-31T21:08:08Z"
         }
       }
     }
@@ -234,6 +234,25 @@
       "score": 0.20121909284344755,
       "ok": true,
       "detail": "docs index already current",
+      "explore": true
+    },
+    {
+      "ts": "2026-12-31T20:50:20Z",
+      "kind": "refresh_manifests",
+      "context": "data",
+      "title": "Verify data manifests",
+      "score": 0.3299218209595924,
+      "ok": true,
+      "detail": "133 data manifests and 11 dataset entries match"
+    },
+    {
+      "ts": "2026-12-31T21:08:08Z",
+      "kind": "repair_memory",
+      "context": ".agent/memory.json",
+      "title": "Verify agent memory",
+      "score": 0.15743383893473598,
+      "ok": true,
+      "detail": "agent memory already valid",
       "explore": true
     }
   ]

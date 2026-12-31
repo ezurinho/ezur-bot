@@ -1,3 +1,12 @@
+## 0.34.0 - 2026-12-31
+
+- **Repo agent, new action pins check (`server/repo_agent.py`)**: new `action_pins` check reads every `uses:` line in `.github/**/*.yml` (skipping comments and `run:` blocks) and fails when an action is not pinned to a full commit, has no release label like `# v4.2.2`, uses the placeholder commit, or points to a local action that does not exist (24 pins and 1 local action on this repo). Observation now runs 16 checks in a 19-worker pool.
+- **Repo agent, new verify action (`server/repo_agent.py`)**: new `verify_action_pins` fallback action (base 0.08, title "Verify action pins") re-runs the action pins check and reports its real detail, so idle cycles have a seventh useful action.
+- **Repo agent, clearer blocked-top exploration (`server/repo_agent.py`)**: when the top candidate is blocked in its cooldown and a lower-ranked action is picked instead, the pick is now marked `explore` with the reason prefix `explore: top action blocked; `, so history and status show why the top action was skipped.
+- **Repo agent, recent window in status (`server/repo_agent.py`)**: the memory summary and `status` now include `recent` (`window` 10, `wins`, `tries`, `rate` for the last 10 outcomes), and the CLI status prints a `recent:` line next to the overall hit rate.
+- **Docs**: README release line, badge and install line, updated "Repo agent" section; `docs/API.md` repo agent section (0.34.0), GET row `recent` field and POST row 16 checks; CHANGELOG 0.34.0; version 0.34.0 in `server/__init__.py`, `pyproject.toml`, `frontend/package.json`, `frontend/package-lock.json`, `installer/ezur.iss`.
+- **Tests**: `tests/test_repo_agent.py` adds tests for the action pins check and verify action, the blocked-top explore flag (and that a lower-scored blocked action does not mark it), the recent window summary and CLI line; the observe tests expect 16 checks and the fallback list has seven actions.
+
 ## 0.33.0 - 2026-12-30
 
 - **Repo agent, new frontend lock check (`server/repo_agent.py`)**: new `frontend_lock` check compares the `frontend/package.json` dependencies and devDependencies with the root entry of `frontend/package-lock.json` and fails when a package is missing, extra or pinned to a different spec (14 dependencies on this repo). Observation now runs 15 checks in an 18-worker pool.
