@@ -97,6 +97,7 @@ RECENCY_WINDOW = 12
 RECENCY_DECAY = 0.75
 RECENCY_HALF_LIFE_HOURS = 24.0
 RECENT_WINDOW = 10
+TREND_STEP = 0.05
 CONTEXT_PRIOR_WEIGHT = 2.0
 CONFIDENCE_PRIOR = 2.0
 CONTEXT_RATE_WEIGHT = 0.4
@@ -136,6 +137,8 @@ ACTION_BLOCK = re.compile(r":\s*[|>][+-]?\s*$")
 ACTION_PIN = re.compile(r"^(?P<repo>[\w.-]+/[\w.-]+)(?P<sub>/[^@\s]*)?@(?P<sha>[0-9a-fA-F]{40})$")
 ACTION_LABEL = re.compile(r"^v\d+(?:\.\d+)*$")
 ACTION_PLACEHOLDER = "0" * 40
+ATTRIBUTION_SCRIPT = "scripts/check_attribution.py"
+ATTRIBUTION_TIMEOUT = 30
 RUFF_TARGETS = ("server", "tests", "research_engine", "installer", "run.py", "scripts")
 RUFF_TIMEOUT = 90
 RUFF_ERROR = re.compile(r"^(?P<path>.+?):\d+:\d+: ")
@@ -179,6 +182,13 @@ PLACEHOLDER_SKIP_PREFIXES = (
 PLACEHOLDER_SELF = "scripts/check_docs_placeholders.py"
 
 CHECK_RULES: dict[str, dict[str, Any]] = {
+    "attribution": {
+        "kind": "flag_attribution",
+        "context": "HEAD",
+        "title": "Flag commit attribution",
+        "base": 0.98,
+        "reason": "The newest commit fails the attribution check: a foreign author, a foreign committer or an AI attribution line.",
+    },
     "version_consistency": {
         "kind": "fix_version_consistency",
         "context": "version-files",
@@ -345,6 +355,15 @@ FALLBACK_CANDIDATES: list[dict[str, Any]] = [
         "base": 0.04,
         "reason": "No failing check left: verify that every repo script and module a workflow calls exists.",
         "expected": "Every repo file and module a workflow calls exists in the checkout.",
+    },
+    {
+        "kind": "verify_attribution",
+        "context": "HEAD",
+        "check": "attribution",
+        "title": "Verify commit attribution",
+        "base": 0.02,
+        "reason": "No failing check left: verify that the newest commit passes the attribution check.",
+        "expected": "The newest commit author and committer are ezurinho with no AI attribution line.",
     },
 ]
 
@@ -733,8 +752,20 @@ def _report_line(title: str, summary: dict[str, Any]) -> str:
     return f"agent: {title or 'nothing to do'} · hit rate {pct}% ({wins}/{tries}) · {blocked} blocked"
 
 
-def _blocked_view(blocked: list[Any], now: datetime | None = None) -> list[dict[str, Any]]:
+def _blocked_view(
+    blocked: list[Any],
+    now: datetime | None = None,
+    history: list[Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Blocked actions with their cooldown and the newest failure detail."""
     moment = now or _now_utc()
+    failures: dict[tuple[str, str], dict[str, Any]] = {}
+    for item in reversed(history or []):
+        if not isinstance(item, dict) or item.get("ok"):
+            continue
+        key = (str(item.get("kind") or ""), str(item.get("context") or ""))
+        if key not in failures:
+            failures[key] = item
     view: list[dict[str, Any]] = []
     for item in blocked:
         if not isinstance(item, dict):
@@ -746,8 +777,33 @@ def _blocked_view(blocked: list[Any], now: datetime | None = None) -> list[dict[
         row["until"] = _iso(until)
         row["retry_in_s"] = retry_in
         row["cooling"] = retry_in > 0
+        last = failures.get((str(item.get("kind") or ""), str(item.get("context") or "")))
+        if last is not None:
+            row["last_detail"] = str(last.get("detail") or "")[:200]
+            row["last_ts"] = last.get("ts")
         view.append(row)
     return view
+
+
+def _trend(recent: dict[str, Any], overall: float) -> dict[str, Any]:
+    """Compare the recent window win rate with the overall hit rate."""
+    rate = float(recent.get("rate", 0.0) or 0.0)
+    base = float(overall or 0.0)
+    delta = rate - base
+    if not recent.get("tries"):
+        direction = "steady"
+    elif delta >= TREND_STEP:
+        direction = "warming"
+    elif delta <= -TREND_STEP:
+        direction = "cooling"
+    else:
+        direction = "steady"
+    return {
+        "direction": direction,
+        "recent_rate": rate,
+        "overall_rate": base,
+        "delta": delta,
+    }
 
 
 def _contexts_view(row: dict[str, Any], kind: str, memory: dict[str, Any]) -> dict[str, Any]:
@@ -823,7 +879,7 @@ def _summary(memory: dict[str, Any]) -> dict[str, Any]:
         }
     history = memory.get("history") or []
     last = history[-1] if history else None
-    blocked = _blocked_view(list(memory.get("blocked") or []))
+    blocked = _blocked_view(list(memory.get("blocked") or []), history=history)
     recent_rows = [item for item in history if isinstance(item, dict)][-RECENT_WINDOW:]
     recent_wins = sum(1 for item in recent_rows if item.get("ok"))
     recent = {
@@ -832,12 +888,14 @@ def _summary(memory: dict[str, Any]) -> dict[str, Any]:
         "tries": len(recent_rows),
         "rate": recent_wins / len(recent_rows) if recent_rows else 0.0,
     }
+    overall = wins / tries if tries else 0.0
     fix, verify = _fix_verify_stats(history)
     summary: dict[str, Any] = {
-        "hit_rate": wins / tries if tries else 0.0,
+        "hit_rate": overall,
         "wins": wins,
         "tries": tries,
         "recent": recent,
+        "trend": _trend(recent, overall),
         "explore": _flag_stats(history, "explore"),
         "probe": _flag_stats(history, "probe"),
         "fix": fix,
@@ -1975,6 +2033,57 @@ def _act_verify_workflow_refs(root: Path, dry_run: bool) -> dict[str, Any]:
     return {"ok": False, "changed": [], "detail": f"workflow references check failed: {check['detail']}"[:400]}
 
 
+def _check_attribution(root: Path) -> dict[str, Any]:
+    """Run the repo attribution gate on the newest commit."""
+    if not (root / ATTRIBUTION_SCRIPT).is_file():
+        return {"name": "attribution", "ok": True, "detail": "no attribution check script"}
+    rc, _out, _err = _run(["git", "rev-parse", "--verify", "HEAD"], root, timeout=15)
+    if rc != 0:
+        return {"name": "attribution", "ok": True, "detail": "no commit to check yet"}
+    rc, count, _err = _run(["git", "rev-list", "--count", "HEAD"], root, timeout=15)
+    revision_range = "HEAD" if rc == 0 and count.strip() == "1" else "HEAD^..HEAD"
+    rc, out, err = _run(
+        [sys.executable, ATTRIBUTION_SCRIPT, "--range", revision_range],
+        root,
+        timeout=ATTRIBUTION_TIMEOUT,
+    )
+    if rc == 0:
+        rc_sha, sha, _err = _run(["git", "rev-parse", "--short", "HEAD"], root, timeout=15)
+        short = sha.strip() if rc_sha == 0 and sha.strip() else "HEAD"
+        return {
+            "name": "attribution",
+            "ok": True,
+            "detail": f"commit {short} passes the attribution check (ezurinho, no AI attribution)",
+        }
+    return {
+        "name": "attribution",
+        "ok": False,
+        "detail": f"attribution check failed: {_output_line(rc, out, err)}"[:600],
+    }
+
+
+def _act_flag_attribution(root: Path, dry_run: bool) -> dict[str, Any]:
+    """Report a commit that fails the attribution check. History is never rewritten."""
+    check = _check_attribution(root)
+    if check["ok"]:
+        return {"ok": True, "changed": [], "detail": str(check["detail"])}
+    return {
+        "ok": False,
+        "changed": [],
+        "detail": (
+            f"cannot fix commit history: {check['detail']} "
+            "Fix the commit author, committer or trailer by hand before pushing."
+        )[:400],
+    }
+
+
+def _act_verify_attribution(root: Path, dry_run: bool) -> dict[str, Any]:
+    check = _check_attribution(root)
+    if check["ok"]:
+        return {"ok": True, "changed": [], "detail": str(check["detail"])}
+    return {"ok": False, "changed": [], "detail": str(check["detail"])[:400]}
+
+
 def _int_value(value: Any, default: int = 0) -> int:
     if isinstance(value, bool):
         return default
@@ -2384,16 +2493,16 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
 
     The checks, the CI, deps and git probes and the local manifest, memory,
     gitignore, link, frontend copy, requirements, installer, API reference,
-    frontend lock, action pin, ruff lint and workflow reference scans run
-    together in a small thread pool, so one slow script does not wait for the
-    others. Each check carries its ``ms`` and the observation carries a
-    ``summary`` with the check counts, the failed check names and the slowest
-    check.
+    frontend lock, action pin, ruff lint, workflow reference and commit
+    attribution scans run together in a small thread pool, so one slow script
+    does not wait for the others. Each check carries its ``ms`` and the
+    observation carries a ``summary`` with the check counts, the failed check
+    names and the slowest check.
     """
     root_path = _root(root)
     options = dict(options or {})
     started = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=21) as pool:
+    with ThreadPoolExecutor(max_workers=22) as pool:
         spots_future = pool.submit(_timed_spots, root_path)
         manifests_future = pool.submit(_timed, _check_manifests, root_path)
         memory_future = pool.submit(_timed, _memory_health, root_path)
@@ -2407,6 +2516,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         action_pins_future = pool.submit(_timed, _check_action_pins, root_path)
         ruff_future = pool.submit(_timed, _check_ruff, root_path)
         workflow_refs_future = pool.submit(_timed, _check_workflow_refs, root_path)
+        attribution_future = pool.submit(_timed, _check_attribution, root_path)
         ci_future = pool.submit(_ci_signal, root_path, options)
         deps_future = pool.submit(_deps_signal, root_path)
         git_future = pool.submit(_git_signal, root_path)
@@ -2437,6 +2547,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         checks.append(action_pins_future.result())
         checks.append(ruff_future.result())
         checks.append(workflow_refs_future.result())
+        checks.append(attribution_future.result())
         ci = ci_future.result()
         deps = deps_future.result()
         git = git_future.result()
@@ -2503,6 +2614,8 @@ def _expected_for(kind: str, observation: dict[str, Any]) -> str:
         return "ruff check passes on server, tests, research_engine, installer, run.py and scripts."
     if kind in {"fix_workflow_refs", "verify_workflow_refs"}:
         return "Every repo file and module a workflow calls exists in the checkout."
+    if kind in {"flag_attribution", "verify_attribution"}:
+        return "The newest commit author and committer are ezurinho with no AI attribution line."
     return "The check passes."
 
 
@@ -3474,6 +3587,10 @@ def act(candidate: dict[str, Any], options: dict[str, Any] | None = None) -> dic
             return _act_fix_workflow_refs(root, dry_run)
         if kind == "verify_workflow_refs":
             return _act_verify_workflow_refs(root, dry_run)
+        if kind == "flag_attribution":
+            return _act_flag_attribution(root, dry_run)
+        if kind == "verify_attribution":
+            return _act_verify_attribution(root, dry_run)
         if kind == "repair_memory":
             return _act_repair_memory(root, dry_run)
     except Exception as error:  # noqa: BLE001 - an action failure is learned, never hidden
@@ -3826,6 +3943,7 @@ def _cycle_memory(summary: dict[str, Any]) -> dict[str, Any]:
         "wins": summary["wins"],
         "tries": summary["tries"],
         "recent": summary["recent"],
+        "trend": summary["trend"],
         "explore": summary["explore"],
         "probe": summary["probe"],
         "fix": summary["fix"],
@@ -3915,10 +4033,12 @@ def agent_payload(root: str | Path | None = None) -> dict[str, Any]:
         "parallel, including frontend copy, requirements pins, installer bundle "
         "files, the API reference (method and path), the frontend lock, action pins, "
         "ruff lint on the CI targets, workflow references (every repo file and "
-        "module a workflow calls) and git branch state with ahead and behind "
+        "module a workflow calls), commit attribution (the newest commit author, "
+        "committer and trailer) and git branch state with ahead and behind "
         "counts, fixes the safe ones (including a moved bundle path in the installer "
         "spec, a moved workflow script or module, the safe ruff --fix lint fixes "
-        "and the docs/API.md heading) and learns from each outcome with scope-aware "
+        "and the docs/API.md heading), flags a bad commit attribution without "
+        "rewriting history and learns from each outcome with scope-aware "
         "rates whose prior follows the kind recency and decays with time, win "
         "streak momentum that fades with age, failure streaks and cooldowns whose "
         "probe factor drops with each extra failure. A probe that succeeds is "
@@ -3928,8 +4048,9 @@ def agent_payload(root: str | Path | None = None) -> dict[str, Any]:
         "is blocked), and after a successful action it rotates to the alternative "
         "that has waited longest (a verify action with a two-win streak ignores the "
         "floor so the other verify actions still get a turn). status also shows the "
-        "recent window win rate, how exploration picks and probe retries did and "
-        "the fix and verify win rates."
+        "recent window win rate with a trend against the lifetime hit rate, how "
+        "exploration picks and probe retries did, the fix and verify win rates and "
+        "the newest failure detail of every blocked action."
     )
     return summary
 
@@ -4039,18 +4160,20 @@ def main(argv: list[str] | None = None) -> int:
             )
         for item in summary["blocked"]:
             retry = "retry now" if not item.get("cooling") else f"retry in {item.get('retry_in_s', 0)}s"
+            last_detail = f" · last: {str(item['last_detail'])[:120]}" if item.get("last_detail") else ""
             print(
                 f"  blocked: {item.get('kind')}/{item.get('context')} "
-                f"after {item.get('failures')} failures (since {item.get('since')}; {retry})"
+                f"after {item.get('failures')} failures (since {item.get('since')}; {retry}){last_detail}"
             )
         last = summary.get("last")
         if isinstance(last, dict):
             print(f"  last: {last.get('title') or last.get('kind')} at {last.get('ts')} · ok={last.get('ok')}")
         recent = summary.get("recent") or {}
         if recent.get("tries"):
+            trend = (summary.get("trend") or {}).get("direction") or "steady"
             print(
                 f"  recent: {recent['wins']}/{recent['tries']} wins "
-                f"({round(recent['rate'] * 100)}%) in the last {recent['window']}"
+                f"({round(recent['rate'] * 100)}%) in the last {recent['window']} · trend: {trend}"
             )
         explore = summary.get("explore") or {}
         probe = summary.get("probe") or {}

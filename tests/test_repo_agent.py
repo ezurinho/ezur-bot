@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import subprocess
 import sys
 import time
@@ -173,6 +174,7 @@ def _observation(*failing: str) -> dict:
         "action_pins",
         "ruff",
         "workflow_refs",
+        "attribution",
     ]
     checks = [
         {"name": name, "ok": name not in failing, "detail": "failed" if name in failing else "ok"}
@@ -387,8 +389,10 @@ def test_real_cycle_on_the_repo_checks_writes_memory(repo: Path) -> None:
         "action_pins",
         "ruff",
         "workflow_refs",
+        "attribution",
     }
     assert all(check["ok"] for check in checks.values()), checks
+    assert checks["attribution"]["detail"] == "no attribution check script"
     assert report["chosen"]["kind"] == "refresh_manifests"
     assert report["result"]["ok"] is True
     assert report["result"]["changed"] == []
@@ -424,12 +428,13 @@ def test_nothing_to_do_keeps_the_observation_in_memory(repo: Path) -> None:
         {"kind": "verify_action_pins", "context": ".github/workflows", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "verify_ruff", "context": "lint", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "verify_workflow_refs", "context": ".github/workflows", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
+        {"kind": "verify_attribution", "context": "HEAD", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
     ]
     ra.save_memory(memory, repo)
     report = ra.run_cycle({"root": repo, "ci": False})
     assert report["chosen"] is None
     assert report["result"] is None
-    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 9 blocked"
+    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 10 blocked"
     saved = ra.load_memory(repo)
     assert saved["idle_cycles"] == 1
     assert saved["last_observation"]["checks"]
@@ -467,10 +472,13 @@ def test_observe_runs_the_real_repo_checks() -> None:
         "action_pins",
         "ruff",
         "workflow_refs",
+        "attribution",
     }
     assert all(check["ok"] for check in checks.values()), checks
+    assert checks["attribution"]["detail"].startswith("commit ")
+    assert "passes the attribution check" in checks["attribution"]["detail"]
     assert observation["summary"]["checks_ok"] == len(observation["checks"])
-    assert observation["summary"]["checks_total"] == 18
+    assert observation["summary"]["checks_total"] == 19
     assert observation["summary"]["failed"] == []
     assert observation["summary"]["slowest_check"] in checks
     assert observation["summary"]["slowest_ms"] >= 0
@@ -715,7 +723,7 @@ def test_cli_plain_output_shows_the_report_line(repo: Path) -> None:
     done = _cli("run", "--root", str(repo))
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[0] == "agent: Verify data manifests · hit rate 100% (1/1) · 0 blocked"
-    assert "checks: 18/18 ok" in done.stdout
+    assert "checks: 19/19 ok" in done.stdout
     assert "slowest:" in done.stdout
     plain = _cli("status", "--root", str(repo))
     assert plain.returncode == 0
@@ -1115,6 +1123,7 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "verify_action_pins",
         "verify_ruff",
         "verify_workflow_refs",
+        "verify_attribution",
     ]
     assert [item["title"] for item in candidates] == [
         "Verify data manifests",
@@ -1126,6 +1135,7 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "Verify action pins",
         "Verify ruff lint",
         "Verify workflow references",
+        "Verify commit attribution",
     ]
     for candidate in candidates:
         result = ra.act(candidate, {"root": repo})
@@ -1327,8 +1337,8 @@ def test_observe_runs_ci_and_deps_inside_the_pool(repo: Path, monkeypatch) -> No
     monkeypatch.setattr(ra, "_deps_signal", fake_deps)
     observation = ra.observe(repo, {"ci": False})
     assert sorted(calls) == ["ci", "deps"]
-    assert observation["summary"]["checks_total"] == 18
-    assert observation["summary"]["checks_ok"] == 18
+    assert observation["summary"]["checks_total"] == 19
+    assert observation["summary"]["checks_ok"] == 19
     assert observation["summary"]["failed"] == []
     assert observation["ci"]["state"] == "unknown"
     assert observation["deps"]["manifest"].startswith("requirements.txt")
@@ -2394,3 +2404,166 @@ def test_history_records_verify_and_status_splits_fix_and_verify(tmp_path: Path)
     old_summary = ra._summary(old)
     assert old_summary["fix"]["tries"] == 0
     assert old_summary["verify"]["tries"] == 0
+
+
+# --------------------------------------------------------------------------- #
+# round 0.37.0: commit attribution check, flag action and blocked/trend status
+# --------------------------------------------------------------------------- #
+
+EZUR = ("ezurinho", "300234059+ezurinho@users.noreply.github.com")
+
+
+def _commit(repo: Path, message: str, author: tuple[str, str], committer: tuple[str, str]) -> str:
+    config = repo.parent / f"{repo.name}-empty.gitconfig"
+    if not config.exists():
+        config.write_text("", encoding="utf-8")
+    env = dict(os.environ)
+    env["GIT_CONFIG_GLOBAL"] = str(config)
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    env["GIT_AUTHOR_NAME"], env["GIT_AUTHOR_EMAIL"] = author
+    env["GIT_COMMITTER_NAME"], env["GIT_COMMITTER_EMAIL"] = committer
+    _git(repo, "add", "-A")
+    done = subprocess.run(
+        ["git", "commit", "-q", "-m", message],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        env=env,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    assert done.returncode == 0, done.stderr
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    return head.stdout.strip()
+
+
+def test_attribution_check_catches_bad_commit_and_flags_without_rewriting(repo: Path) -> None:
+    assert ra._check_attribution(repo) == {"name": "attribution", "ok": True, "detail": "no attribution check script"}
+    (repo / "scripts" / "check_attribution.py").write_bytes((ROOT / "scripts" / "check_attribution.py").read_bytes())
+    assert ra._check_attribution(repo) == {"name": "attribution", "ok": True, "detail": "no commit to check yet"}
+
+    first = _commit(repo, "first good commit", EZUR, EZUR)
+    good = ra._check_attribution(repo)
+    assert good["ok"] is True
+    assert good["detail"] == f"commit {first[:7]} passes the attribution check (ezurinho, no AI attribution)"
+
+    (repo / "notes.txt").write_text("one\n", encoding="utf-8")
+    bad = _commit(repo, "foreign author commit", ("someone", "someone@example.com"), EZUR)
+    check = ra._check_attribution(repo)
+    assert check["ok"] is False
+    assert "attribution check failed" in check["detail"]
+    assert "it's not ezurinho" in check["detail"]
+
+    chosen = ra.decide(_observation("attribution"), memory=ra._fresh_memory())[0]
+    assert chosen["kind"] == "flag_attribution"
+    assert chosen["title"] == "Flag commit attribution"
+    assert chosen["context"] == "HEAD"
+    assert chosen["base"] == pytest.approx(0.98)
+    assert chosen["expected"] == "The newest commit author and committer are ezurinho with no AI attribution line."
+    flagged = ra.act(chosen, {"root": repo})
+    assert flagged["ok"] is False
+    assert flagged["changed"] == []
+    assert "cannot fix commit history" in flagged["detail"]
+    assert "by hand before pushing" in flagged["detail"]
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    assert head.stdout.strip() == bad
+    preview = ra.act(chosen, {"root": repo, "dryRun": True})
+    assert preview["ok"] is False and preview["changed"] == []
+
+    verify = {"kind": "verify_attribution", "context": "HEAD"}
+    failed = ra.act(verify, {"root": repo})
+    assert failed["ok"] is False
+    assert failed["detail"].startswith("attribution check failed: ")
+    assert "it's not ezurinho" in failed["detail"]
+
+    (repo / "notes.txt").write_text("two\n", encoding="utf-8")
+    trailer = _commit(
+        repo,
+        "good author with trailer\n\nCo-authored-by: capy-ai[bot] <noreply@example.com>",
+        EZUR,
+        EZUR,
+    )
+    trailer_check = ra._check_attribution(repo)
+    assert trailer_check["ok"] is False
+    assert "line" in trailer_check["detail"] and "Co-authored-by" in trailer_check["detail"]
+
+    (repo / "notes.txt").write_text("three\n", encoding="utf-8")
+    fixed = _commit(repo, "second good commit", EZUR, EZUR)
+    assert fixed != trailer
+    done = ra.act(verify, {"root": repo})
+    assert done == {
+        "ok": True,
+        "changed": [],
+        "detail": f"commit {fixed[:7]} passes the attribution check (ezurinho, no AI attribution)",
+    }
+    assert ra.act(chosen, {"root": repo})["ok"] is True
+    candidates = ra.decide(_observation(), memory=ra._fresh_memory())
+    assert candidates[-1]["kind"] == "verify_attribution"
+    assert candidates[-1]["verify"] is True
+
+
+def test_blocked_view_shows_the_newest_failure_detail(tmp_path: Path) -> None:
+    cand = _candidate("fix_docs_index", "docs/README.md")
+    ra.learn(cand, {"ok": False, "changed": [], "detail": "first failure"}, root=tmp_path)
+    summary = ra.learn(cand, {"ok": False, "changed": [], "detail": "second failure"}, root=tmp_path)
+    assert "last_detail" not in ra.load_memory(tmp_path)["blocked"][0]
+    blocked = summary["blocked"][0]
+    assert blocked["kind"] == "fix_docs_index"
+    assert blocked["last_detail"] == "second failure"
+    assert blocked["last_ts"] == ra.load_memory(tmp_path)["history"][-1]["ts"]
+    cycle = ra._cycle_memory(summary)
+    assert cycle["blocked"] == summary["blocked"]
+    done = _cli("status", "--root", str(tmp_path))
+    assert done.returncode == 0, done.stderr
+    assert "blocked: fix_docs_index/docs/README.md after 2 failures" in done.stdout
+    assert "· last: second failure" in done.stdout
+
+
+def test_status_trend_compares_the_recent_window_with_the_hit_rate(tmp_path: Path) -> None:
+    fresh = ra.status(tmp_path)
+    assert fresh["trend"] == {
+        "direction": "steady",
+        "recent_rate": 0.0,
+        "overall_rate": 0.0,
+        "delta": 0.0,
+    }
+    cand = _candidate("fix_docs_index", "docs/README.md")
+    for _index in range(10):
+        ra.learn(cand, {"ok": True, "changed": [], "detail": "ok"}, root=tmp_path)
+    for _index in range(3):
+        summary = ra.learn(cand, {"ok": False, "changed": [], "detail": "bad"}, root=tmp_path)
+    trend = summary["trend"]
+    assert trend["direction"] == "cooling"
+    assert trend["recent_rate"] == pytest.approx(0.7)
+    assert trend["overall_rate"] == pytest.approx(10 / 13)
+    assert trend["delta"] == pytest.approx(0.7 - 10 / 13)
+    cycle = ra._cycle_memory(summary)
+    assert cycle["trend"] == trend
+    done = _cli("status", "--root", str(tmp_path))
+    assert done.returncode == 0, done.stderr
+    assert "in the last 10 · trend: cooling" in done.stdout
+
+    warm = ra._fresh_memory()
+    for _index in range(10):
+        ra.learn(cand, {"ok": False, "changed": [], "detail": "bad"}, root=tmp_path, memory=warm)
+    for _index in range(3):
+        summary = ra.learn(cand, {"ok": True, "changed": [], "detail": "ok"}, root=tmp_path, memory=warm)
+    assert summary["trend"]["direction"] == "warming"
+    assert summary["trend"]["delta"] == pytest.approx(0.3 - 3 / 13)
+
+    steady = ra._fresh_memory()
+    for _index in range(10):
+        ra.learn(cand, {"ok": True, "changed": [], "detail": "ok"}, root=tmp_path, memory=steady)
+    summary = ra.learn(cand, {"ok": False, "changed": [], "detail": "bad"}, root=tmp_path, memory=steady)
+    assert summary["trend"]["direction"] == "steady"
