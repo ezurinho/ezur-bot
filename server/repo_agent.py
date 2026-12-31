@@ -11,13 +11,14 @@ Deterministic and local. No LLM, not a chatbot.
   installer bundle files, the API reference (every route method and path
   registered in server/api.py and server/main.py is on one line of
   docs/API.md), the frontend lock (package.json dependencies match
-  package-lock.json) and the ruff lint check (the CI lint targets server,
-  tests, research_engine, installer, run.py and scripts pass ``ruff check``),
-  plus the last saved test result, CI, deps and a git branch signal (branch,
-  short HEAD, ahead/behind counts and dirty files). The checks, CI, deps and
-  git probe run together in a small thread pool, each check is timed, each
-  data file is hashed once and the observation carries a check summary with
-  the slowest check.
+  package-lock.json), the ruff lint check (the CI lint targets server,
+  tests, research_engine, installer, run.py and scripts pass ``ruff check``)
+  and the workflow references check (every repo file and module a workflow
+  calls exists in the checkout), plus the last saved test result, CI, deps
+  and a git branch signal (branch, short HEAD, ahead/behind counts and dirty
+  files). The checks, CI, deps and git probe run together in a small thread
+  pool, each check is timed, each data file is hashed once and the
+  observation carries a check summary with the slowest check.
 - DECIDE: every failing check becomes a ranked candidate. The score is the
   rule weight times the learned success rate: a context-aware rate (the kind
   recency rate is the prior for each scope) blended with a kind recency rate
@@ -25,7 +26,7 @@ Deterministic and local. No LLM, not a chatbot.
   small win-streak momentum bonus. The recency rates and the momentum bonus
   decay with time: an outcome loses half its weight per 24 hours of age next
   to the newest one, so stale evidence and stale streaks fade. When nothing
-  fails, the agent still has eight low-rank verify actions so it never sits
+  fails, the agent still has nine low-rank verify actions so it never sits
   idle. Selection adds a UCB exploration bonus to each available arm
   (kind+scope), so a kind or scope that was tried less gets a small boost;
   when that rank puts another arm on top than the plain score, the pick is
@@ -36,7 +37,8 @@ Deterministic and local. No LLM, not a chatbot.
   rotation ignores the score floor so low-rank verify actions still get a
   turn.
 - ACT: safe and idempotent fixes only. It rewrites a moved bundle path in
-  the installer spec when one file with that name exists, applies the safe
+  the installer spec when one file with that name exists, rewrites a moved
+  workflow script or module when one file has that name, applies the safe
   ``ruff check --fix`` fixes on the CI lint targets and keeps the docs/API.md
   heading in step with the version. It never deletes user data, never pushes,
   never tags and never publishes a release.
@@ -45,9 +47,10 @@ Deterministic and local. No LLM, not a chatbot.
   win streak that resets on failure. Two failures block the action for a
   cooldown; after the cooldown the agent may probe it again with a lower
   score, and the probe factor drops with each extra failure. A probe that
-  succeeds is saved with ``recovered`` and clears the block. The summary
-  reports how exploration picks and probe retries did next to the recent
-  window.
+  succeeds is saved with ``recovered`` and clears the block. Every outcome
+  records whether it came from a verify action, so the summary reports the
+  fix and verify rates apart, next to the explore and probe picks and the
+  recent window.
 
 CLI:
     python -m server.repo_agent run [--dry-run] [--json]
@@ -136,6 +139,12 @@ ACTION_PLACEHOLDER = "0" * 40
 RUFF_TARGETS = ("server", "tests", "research_engine", "installer", "run.py", "scripts")
 RUFF_TIMEOUT = 90
 RUFF_ERROR = re.compile(r"^(?P<path>.+?):\d+:\d+: ")
+WORKFLOW_REF_FILE = re.compile(
+    r"(?<![\w/.-])(?:\./)?(?P<path>(?:scripts|tools|server|research_engine|installer)/[A-Za-z0-9_./-]+\.(?:py|ps1|spec|iss))"
+)
+WORKFLOW_REF_MODULE = re.compile(
+    r"\bpython3?\s+-m\s+(?P<module>(?:scripts|tools|server|research_engine)(?:\.[A-Za-z_][A-Za-z0-9_]*)+)"
+)
 REQUIRED_IGNORE_PATTERNS = (
     ".agent/*.tmp",
     ".agent/memory.archive-*.json",
@@ -233,6 +242,13 @@ CHECK_RULES: dict[str, dict[str, Any]] = {
         "base": 0.65,
         "reason": "The agent memory file has a broken or inconsistent field that the agent can normalize safely.",
     },
+    "workflow_refs": {
+        "kind": "fix_workflow_refs",
+        "context": ".github/workflows",
+        "title": "Fix workflow references",
+        "base": 0.62,
+        "reason": "A workflow calls a repo script or module that does not exist in the checkout.",
+    },
     "workflow_hygiene": {
         "kind": "fix_workflow_hygiene",
         "context": ".github/workflows",
@@ -320,6 +336,15 @@ FALLBACK_CANDIDATES: list[dict[str, Any]] = [
         "base": 0.06,
         "reason": "No failing check left: verify that ruff reports no lint errors on the CI targets.",
         "expected": "ruff check passes on server, tests, research_engine, installer, run.py and scripts.",
+    },
+    {
+        "kind": "verify_workflow_refs",
+        "context": ".github/workflows",
+        "check": "workflow_refs",
+        "title": "Verify workflow references",
+        "base": 0.04,
+        "reason": "No failing check left: verify that every repo script and module a workflow calls exists.",
+        "expected": "Every repo file and module a workflow calls exists in the checkout.",
     },
 ]
 
@@ -750,15 +775,25 @@ def _contexts_view(row: dict[str, Any], kind: str, memory: dict[str, Any]) -> di
     return view
 
 
-def _flag_stats(history: list[Any], flag: str) -> dict[str, Any]:
-    """Win rate of the history entries marked with ``flag`` (explore or probe)."""
-    rows = [item for item in history if isinstance(item, dict) and item.get(flag)]
+def _rows_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
     wins = sum(1 for item in rows if item.get("ok"))
     return {
         "tries": len(rows),
         "wins": wins,
         "rate": wins / len(rows) if rows else 0.0,
     }
+
+
+def _flag_stats(history: list[Any], flag: str) -> dict[str, Any]:
+    """Win rate of the history entries marked with ``flag`` (explore or probe)."""
+    return _rows_stats([item for item in history if isinstance(item, dict) and item.get(flag)])
+
+
+def _fix_verify_stats(history: list[Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Win rates of the fix attempts (from failing checks) and the verify actions."""
+    fix_rows = [item for item in history if isinstance(item, dict) and item.get("verify") is False]
+    verify_rows = [item for item in history if isinstance(item, dict) and item.get("verify") is True]
+    return _rows_stats(fix_rows), _rows_stats(verify_rows)
 
 
 def _summary(memory: dict[str, Any]) -> dict[str, Any]:
@@ -797,6 +832,7 @@ def _summary(memory: dict[str, Any]) -> dict[str, Any]:
         "tries": len(recent_rows),
         "rate": recent_wins / len(recent_rows) if recent_rows else 0.0,
     }
+    fix, verify = _fix_verify_stats(history)
     summary: dict[str, Any] = {
         "hit_rate": wins / tries if tries else 0.0,
         "wins": wins,
@@ -804,6 +840,8 @@ def _summary(memory: dict[str, Any]) -> dict[str, Any]:
         "recent": recent,
         "explore": _flag_stats(history, "explore"),
         "probe": _flag_stats(history, "probe"),
+        "fix": fix,
+        "verify": verify,
         "per_kind": per_kind,
         "blocked": blocked,
         "last": last,
@@ -1759,6 +1797,184 @@ def _act_verify_ruff(root: Path, dry_run: bool) -> dict[str, Any]:
     return {"ok": False, "changed": [], "detail": f"ruff lint check failed: {check['detail']}"[:400]}
 
 
+def _module_exists(root: Path, module: str) -> bool:
+    """True when a dotted module resolves to a .py file or a package in the checkout."""
+    base = root.joinpath(*module.split("."))
+    return base.with_suffix(".py").is_file() or (base / "__init__.py").is_file()
+
+
+def _workflow_refs(root: Path) -> list[tuple[str, int, str, str]]:
+    """(workflow, line, kind, ref) for every repo file or module a workflow calls."""
+    base = root / WORKFLOW_DIR
+    if not base.is_dir():
+        return []
+    found: list[tuple[str, int, str, str]] = []
+    for path in sorted(base.rglob("*.yml")) + sorted(base.rglob("*.yaml")):
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        relative = path.relative_to(root).as_posix()
+        for number, raw in enumerate(lines, 1):
+            if raw.lstrip().startswith("#"):
+                continue
+            line = raw.replace("\\", "/")
+            for match in WORKFLOW_REF_FILE.finditer(line):
+                found.append((relative, number, "file", match.group("path")))
+            for match in WORKFLOW_REF_MODULE.finditer(line):
+                found.append((relative, number, "module", match.group("module")))
+    return found
+
+
+def _workflow_ref_state(root: Path) -> dict[str, Any]:
+    """The workflow file and module references that exist and the ones that do not."""
+    files: set[str] = set()
+    modules: set[str] = set()
+    missing: dict[str, tuple[str, int, str]] = {}
+    for relative, number, kind, ref in _workflow_refs(root):
+        if kind == "file":
+            files.add(ref)
+            ok = (root / ref).is_file()
+        else:
+            modules.add(ref)
+            ok = _module_exists(root, ref)
+        if not ok and ref not in missing:
+            missing[ref] = (relative, number, kind)
+    return {"files": files, "modules": modules, "missing": missing}
+
+
+def _check_workflow_refs(root: Path) -> dict[str, Any]:
+    """Every repo file and module a workflow calls exists in the checkout."""
+    state = _workflow_ref_state(root)
+    if not state["files"] and not state["modules"]:
+        return {"name": "workflow_refs", "ok": True, "detail": "no workflow files to check"}
+    missing = state["missing"]
+    if missing:
+        problems = [
+            f"{ref} does not exist ({relative}:{number})"
+            for ref, (relative, number, _kind) in list(missing.items())[:6]
+        ]
+        return {
+            "name": "workflow_refs",
+            "ok": False,
+            "detail": f"{len(missing)} workflow reference problem(s): " + "; ".join(problems)[:600],
+        }
+    return {
+        "name": "workflow_refs",
+        "ok": True,
+        "detail": f"{len(state['files'])} workflow files and {len(state['modules'])} module calls exist",
+    }
+
+
+def _workflow_ref_moves(root: Path) -> tuple[dict[str, str], dict[str, str], list[str]]:
+    """Moved targets for missing references, and the ones that cannot be resolved."""
+    state = _workflow_ref_state(root)
+    index = _bundle_candidates(root)
+    file_moves: dict[str, str] = {}
+    module_moves: dict[str, str] = {}
+    unresolved: list[str] = []
+    for ref, (_relative, _number, kind) in state["missing"].items():
+        if kind == "file":
+            matches = index.get(Path(ref).name, [])
+            if len(matches) == 1:
+                file_moves[ref] = matches[0]
+            elif matches:
+                unresolved.append(f"{ref} ({len(matches)} matches)")
+            else:
+                unresolved.append(ref)
+        else:
+            matches = index.get(ref.rsplit(".", 1)[-1] + ".py", [])
+            if len(matches) == 1:
+                module_moves[ref] = matches[0][:-3].replace("/", ".")
+            elif matches:
+                unresolved.append(f"{ref} ({len(matches)} matches)")
+            else:
+                unresolved.append(ref)
+    return file_moves, module_moves, unresolved
+
+
+def _rewrite_workflow_refs(
+    root: Path, file_moves: dict[str, str], module_moves: dict[str, str]
+) -> dict[Path, str]:
+    """The new text of every workflow that names a moved reference."""
+    base = root / WORKFLOW_DIR
+    updates: dict[Path, str] = {}
+    for path in sorted(base.rglob("*.yml")) + sorted(base.rglob("*.yaml")):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        updated = text
+        for old, new in file_moves.items():
+            for variant_old, variant_new in ((old, new), (old.replace("/", "\\"), new.replace("/", "\\"))):
+                pattern = rf"(?<![\w/.-])(?P<prefix>\./)?{re.escape(variant_old)}(?![\w./-])"
+                updated = re.sub(
+                    pattern,
+                    lambda match, value=variant_new: (match.group("prefix") or "") + value,
+                    updated,
+                )
+        for old, new in module_moves.items():
+            updated = re.sub(
+                rf"(-m\s+){re.escape(old)}(?![\w.])",
+                lambda match, value=new: match.group(1) + value,
+                updated,
+            )
+        if updated != text:
+            updates[path] = updated
+    return updates
+
+
+def _act_fix_workflow_refs(root: Path, dry_run: bool) -> dict[str, Any]:
+    """Rewrite a moved workflow script or module path when one file has that name."""
+    state = _workflow_ref_state(root)
+    if not state["missing"]:
+        check = _check_workflow_refs(root)
+        return {"ok": True, "changed": [], "detail": str(check["detail"])}
+    file_moves, module_moves, unresolved = _workflow_ref_moves(root)
+    if unresolved:
+        return {
+            "ok": False,
+            "changed": [],
+            "detail": f"cannot fix {len(unresolved)} missing workflow reference(s): " + ", ".join(unresolved[:5])[:400],
+        }
+    updates = _rewrite_workflow_refs(root, file_moves, module_moves)
+    changed = sorted(path.relative_to(root).as_posix() for path in updates)
+    if not updates:
+        return {
+            "ok": False,
+            "changed": [],
+            "detail": f"could not rewrite any workflow for {len(state['missing'])} missing reference(s)",
+        }
+    moved = len(file_moves) + len(module_moves)
+    if dry_run:
+        return {
+            "ok": True,
+            "changed": changed,
+            "detail": f"dry run: would rewrite {moved} workflow reference(s) in {', '.join(changed[:5])}"[:400],
+        }
+    for path, updated in updates.items():
+        _write_text(path, updated)
+    remaining = _check_workflow_refs(root)
+    if not remaining["ok"]:
+        return {
+            "ok": False,
+            "changed": changed,
+            "detail": f"workflow references still missing: {remaining['detail']}"[:400],
+        }
+    return {
+        "ok": True,
+        "changed": changed,
+        "detail": f"rewrote {moved} moved workflow reference(s) in {', '.join(changed[:5])}"[:400],
+    }
+
+
+def _act_verify_workflow_refs(root: Path, dry_run: bool) -> dict[str, Any]:
+    check = _check_workflow_refs(root)
+    if check["ok"]:
+        return {"ok": True, "changed": [], "detail": str(check["detail"])}
+    return {"ok": False, "changed": [], "detail": f"workflow references check failed: {check['detail']}"[:400]}
+
+
 def _int_value(value: Any, default: int = 0) -> int:
     if isinstance(value, bool):
         return default
@@ -2168,15 +2384,16 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
 
     The checks, the CI, deps and git probes and the local manifest, memory,
     gitignore, link, frontend copy, requirements, installer, API reference,
-    frontend lock, action pin and ruff lint scans run together in a small
-    thread pool, so one slow script does not wait for the others. Each check
-    carries its ``ms`` and the observation carries a ``summary`` with the
-    check counts, the failed check names and the slowest check.
+    frontend lock, action pin, ruff lint and workflow reference scans run
+    together in a small thread pool, so one slow script does not wait for the
+    others. Each check carries its ``ms`` and the observation carries a
+    ``summary`` with the check counts, the failed check names and the slowest
+    check.
     """
     root_path = _root(root)
     options = dict(options or {})
     started = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=20) as pool:
+    with ThreadPoolExecutor(max_workers=21) as pool:
         spots_future = pool.submit(_timed_spots, root_path)
         manifests_future = pool.submit(_timed, _check_manifests, root_path)
         memory_future = pool.submit(_timed, _memory_health, root_path)
@@ -2189,6 +2406,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         frontend_lock_future = pool.submit(_timed, _check_frontend_lock, root_path)
         action_pins_future = pool.submit(_timed, _check_action_pins, root_path)
         ruff_future = pool.submit(_timed, _check_ruff, root_path)
+        workflow_refs_future = pool.submit(_timed, _check_workflow_refs, root_path)
         ci_future = pool.submit(_ci_signal, root_path, options)
         deps_future = pool.submit(_deps_signal, root_path)
         git_future = pool.submit(_git_signal, root_path)
@@ -2218,6 +2436,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         checks.append(frontend_lock_future.result())
         checks.append(action_pins_future.result())
         checks.append(ruff_future.result())
+        checks.append(workflow_refs_future.result())
         ci = ci_future.result()
         deps = deps_future.result()
         git = git_future.result()
@@ -2282,6 +2501,8 @@ def _expected_for(kind: str, observation: dict[str, Any]) -> str:
         return "Every workflow uses: line is pinned to a commit with a release label or points to a local action that exists."
     if kind in {"fix_ruff", "verify_ruff"}:
         return "ruff check passes on server, tests, research_engine, installer, run.py and scripts."
+    if kind in {"fix_workflow_refs", "verify_workflow_refs"}:
+        return "Every repo file and module a workflow calls exists in the checkout."
     return "The check passes."
 
 
@@ -3249,6 +3470,10 @@ def act(candidate: dict[str, Any], options: dict[str, Any] | None = None) -> dic
             return _act_fix_ruff(root, dry_run)
         if kind == "verify_ruff":
             return _act_verify_ruff(root, dry_run)
+        if kind == "fix_workflow_refs":
+            return _act_fix_workflow_refs(root, dry_run)
+        if kind == "verify_workflow_refs":
+            return _act_verify_workflow_refs(root, dry_run)
         if kind == "repair_memory":
             return _act_repair_memory(root, dry_run)
     except Exception as error:  # noqa: BLE001 - an action failure is learned, never hidden
@@ -3383,6 +3608,7 @@ def learn(
         "score": score,
         "ok": ok,
         "detail": detail,
+        "verify": bool(candidate.get("verify")),
     }
     if candidate.get("probe"):
         entry["probe"] = True
@@ -3602,6 +3828,8 @@ def _cycle_memory(summary: dict[str, Any]) -> dict[str, Any]:
         "recent": summary["recent"],
         "explore": summary["explore"],
         "probe": summary["probe"],
+        "fix": summary["fix"],
+        "verify": summary["verify"],
         "per_kind": summary["per_kind"],
         "blocked": summary["blocked"],
         "last": summary.get("last"),
@@ -3686,19 +3914,22 @@ def agent_payload(root: str | Path | None = None) -> dict[str, Any]:
         "Deterministic repo agent, no LLM. It observes and times the repo checks in "
         "parallel, including frontend copy, requirements pins, installer bundle "
         "files, the API reference (method and path), the frontend lock, action pins, "
-        "ruff lint on the CI targets and git branch state with ahead and behind "
+        "ruff lint on the CI targets, workflow references (every repo file and "
+        "module a workflow calls) and git branch state with ahead and behind "
         "counts, fixes the safe ones (including a moved bundle path in the installer "
-        "spec, the safe ruff --fix lint fixes and the docs/API.md heading) and "
-        "learns from each outcome with scope-aware rates whose prior follows the "
-        "kind recency and decays with time, win streak momentum that fades with "
-        "age, failure streaks and cooldowns whose probe factor drops with each "
-        "extra failure. A probe that succeeds is saved as recovered. Selection adds "
-        "a UCB exploration bonus for under-tried arms (kind and scope, marked "
-        "explore when it changes the pick or when the top action is blocked), and "
-        "after a successful action it rotates to the alternative that has waited "
-        "longest (a verify action with a two-win streak ignores the floor so the "
-        "other verify actions still get a turn). status also shows the recent "
-        "window win rate and how exploration picks and probe retries did."
+        "spec, a moved workflow script or module, the safe ruff --fix lint fixes "
+        "and the docs/API.md heading) and learns from each outcome with scope-aware "
+        "rates whose prior follows the kind recency and decays with time, win "
+        "streak momentum that fades with age, failure streaks and cooldowns whose "
+        "probe factor drops with each extra failure. A probe that succeeds is "
+        "saved as recovered and every outcome records whether it was a verify "
+        "action. Selection adds a UCB exploration bonus for under-tried arms (kind "
+        "and scope, marked explore when it changes the pick or when the top action "
+        "is blocked), and after a successful action it rotates to the alternative "
+        "that has waited longest (a verify action with a two-win streak ignores the "
+        "floor so the other verify actions still get a turn). status also shows the "
+        "recent window win rate, how exploration picks and probe retries did and "
+        "the fix and verify win rates."
     )
     return summary
 
@@ -3836,6 +4067,15 @@ def main(argv: list[str] | None = None) -> int:
             )
         if picks:
             print("  " + " · ".join(picks))
+        fix = summary.get("fix") or {}
+        verify = summary.get("verify") or {}
+        kinds: list[str] = []
+        if fix.get("tries"):
+            kinds.append(f"fix: {fix['wins']}/{fix['tries']} wins ({round(fix['rate'] * 100)}%)")
+        if verify.get("tries"):
+            kinds.append(f"verify: {verify['wins']}/{verify['tries']} wins ({round(verify['rate'] * 100)}%)")
+        if kinds:
+            print("  " + " · ".join(kinds))
         return 0
     if args.command == "reset-memory":
         result = reset_memory(args.root)

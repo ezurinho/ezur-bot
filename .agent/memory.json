@@ -2,22 +2,22 @@
   "version": 1,
   "stats": {
     "refresh_manifests": {
-      "wins": 11,
+      "wins": 12,
       "losses": 0,
-      "tries": 11,
-      "last": "2026-12-31T22:25:56Z",
+      "tries": 12,
+      "last": "2026-12-31T22:47:58Z",
       "streak": 0,
       "contexts": {
         "data": {
-          "wins": 10,
+          "wins": 11,
           "losses": 0,
-          "tries": 10,
+          "tries": 11,
           "streak": 0,
-          "last": "2026-12-31T22:25:56Z",
-          "win_streak": 8
+          "last": "2026-12-31T22:47:58Z",
+          "win_streak": 9
         }
       },
-      "win_streak": 8
+      "win_streak": 9
     },
     "fix_gitignore": {
       "wins": 3,
@@ -88,6 +88,24 @@
           "streak": 0,
           "win_streak": 1,
           "last": "2026-12-31T22:26:01Z"
+        }
+      }
+    },
+    "verify_frontend_lock": {
+      "wins": 1,
+      "losses": 0,
+      "tries": 1,
+      "streak": 0,
+      "win_streak": 1,
+      "last": "2026-12-31T22:48:04Z",
+      "contexts": {
+        "frontend/package-lock.json": {
+          "wins": 1,
+          "losses": 0,
+          "tries": 1,
+          "streak": 0,
+          "win_streak": 1,
+          "last": "2026-12-31T22:48:04Z"
         }
       }
     }
@@ -290,6 +308,27 @@
       "score": 0.075,
       "ok": true,
       "detail": "111 bundled paths exist; 1 generated path skipped",
+      "explore": true
+    },
+    {
+      "ts": "2026-12-31T22:47:58Z",
+      "kind": "refresh_manifests",
+      "context": "data",
+      "title": "Verify data manifests",
+      "score": 0.3283915316216119,
+      "ok": true,
+      "detail": "133 data manifests and 11 dataset entries match",
+      "verify": true
+    },
+    {
+      "ts": "2026-12-31T22:48:04Z",
+      "kind": "verify_frontend_lock",
+      "context": "frontend/package-lock.json",
+      "title": "Verify frontend lock",
+      "score": 0.0625,
+      "ok": true,
+      "detail": "14 frontend dependencies match package-lock.json",
+      "verify": true,
       "explore": true
     }
   ]

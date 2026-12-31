@@ -172,6 +172,7 @@ def _observation(*failing: str) -> dict:
         "frontend_lock",
         "action_pins",
         "ruff",
+        "workflow_refs",
     ]
     checks = [
         {"name": name, "ok": name not in failing, "detail": "failed" if name in failing else "ok"}
@@ -385,6 +386,7 @@ def test_real_cycle_on_the_repo_checks_writes_memory(repo: Path) -> None:
         "frontend_lock",
         "action_pins",
         "ruff",
+        "workflow_refs",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert report["chosen"]["kind"] == "refresh_manifests"
@@ -421,12 +423,13 @@ def test_nothing_to_do_keeps_the_observation_in_memory(repo: Path) -> None:
         {"kind": "verify_frontend_lock", "context": "frontend/package-lock.json", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "verify_action_pins", "context": ".github/workflows", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "verify_ruff", "context": "lint", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
+        {"kind": "verify_workflow_refs", "context": ".github/workflows", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
     ]
     ra.save_memory(memory, repo)
     report = ra.run_cycle({"root": repo, "ci": False})
     assert report["chosen"] is None
     assert report["result"] is None
-    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 8 blocked"
+    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 9 blocked"
     saved = ra.load_memory(repo)
     assert saved["idle_cycles"] == 1
     assert saved["last_observation"]["checks"]
@@ -463,10 +466,11 @@ def test_observe_runs_the_real_repo_checks() -> None:
         "frontend_lock",
         "action_pins",
         "ruff",
+        "workflow_refs",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert observation["summary"]["checks_ok"] == len(observation["checks"])
-    assert observation["summary"]["checks_total"] == 17
+    assert observation["summary"]["checks_total"] == 18
     assert observation["summary"]["failed"] == []
     assert observation["summary"]["slowest_check"] in checks
     assert observation["summary"]["slowest_ms"] >= 0
@@ -711,7 +715,7 @@ def test_cli_plain_output_shows_the_report_line(repo: Path) -> None:
     done = _cli("run", "--root", str(repo))
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[0] == "agent: Verify data manifests · hit rate 100% (1/1) · 0 blocked"
-    assert "checks: 17/17 ok" in done.stdout
+    assert "checks: 18/18 ok" in done.stdout
     assert "slowest:" in done.stdout
     plain = _cli("status", "--root", str(repo))
     assert plain.returncode == 0
@@ -1110,6 +1114,7 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "verify_frontend_lock",
         "verify_action_pins",
         "verify_ruff",
+        "verify_workflow_refs",
     ]
     assert [item["title"] for item in candidates] == [
         "Verify data manifests",
@@ -1120,6 +1125,7 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "Verify frontend lock",
         "Verify action pins",
         "Verify ruff lint",
+        "Verify workflow references",
     ]
     for candidate in candidates:
         result = ra.act(candidate, {"root": repo})
@@ -1321,8 +1327,8 @@ def test_observe_runs_ci_and_deps_inside_the_pool(repo: Path, monkeypatch) -> No
     monkeypatch.setattr(ra, "_deps_signal", fake_deps)
     observation = ra.observe(repo, {"ci": False})
     assert sorted(calls) == ["ci", "deps"]
-    assert observation["summary"]["checks_total"] == 17
-    assert observation["summary"]["checks_ok"] == 17
+    assert observation["summary"]["checks_total"] == 18
+    assert observation["summary"]["checks_ok"] == 18
     assert observation["summary"]["failed"] == []
     assert observation["ci"]["state"] == "unknown"
     assert observation["deps"]["manifest"].startswith("requirements.txt")
@@ -2251,3 +2257,140 @@ def test_rotation_widens_after_a_verify_win_streak() -> None:
     failing = ra.decide(_observation("docs_index"), memory=ra._fresh_memory())
     fix = next(item for item in failing if item["kind"] == "fix_docs_index")
     assert "verify" not in fix
+
+
+# --------------------------------------------------------------------------- #
+# round 0.36.0: workflow reference check and fix, fix and verify rates
+# --------------------------------------------------------------------------- #
+
+
+def _workflow_with_missing_refs(repo: Path) -> Path:
+    workflow = repo / ".github" / "workflows" / "ci.yml"
+    workflow.parent.mkdir(parents=True, exist_ok=True)
+    workflow.write_text(
+        "jobs:\n"
+        "  build:\n"
+        "    steps:\n"
+        "      - run: python tools/check_english.py\n"
+        "      - run: python scripts/check_docs_index.py\n"
+        "      - run: python -m server.repo_agent status\n"
+        "      - run: ./tools/check_workflow_hygiene.py\n"
+        "      - run: python tools/missing_tool.py\n"
+        "      - run: python -m server.missing_mod\n"
+        "      - run: |\n"
+        "          python scripts/check_docs_placeholders.py\n"
+        "          python tools/check_readme_truth.py\n"
+        "      - run: & $iscc \"installer\\ezur.iss\"\n"
+        "      # python tools/commented_out.py\n",
+        encoding="utf-8",
+    )
+    return workflow
+
+
+def test_workflow_refs_check_catches_missing_script_and_module(repo: Path) -> None:
+    assert ra._check_workflow_refs(repo) == {"name": "workflow_refs", "ok": True, "detail": "no workflow files to check"}
+    workflow = _workflow_with_missing_refs(repo)
+    check = ra._check_workflow_refs(repo)
+    assert check["ok"] is False
+    assert "2 workflow reference problem(s)" in check["detail"]
+    assert "tools/missing_tool.py does not exist (.github/workflows/ci.yml:8)" in check["detail"]
+    assert "server.missing_mod does not exist (.github/workflows/ci.yml:9)" in check["detail"]
+    assert "commented_out" not in check["detail"]
+    assert "ezur.iss" not in check["detail"]
+
+    chosen = ra.decide(_observation("workflow_refs"), memory=ra._fresh_memory())[0]
+    assert chosen["kind"] == "fix_workflow_refs"
+    assert chosen["title"] == "Fix workflow references"
+    assert chosen["context"] == ".github/workflows"
+    assert chosen["base"] == pytest.approx(0.62)
+    assert chosen["expected"] == "Every repo file and module a workflow calls exists in the checkout."
+    original = workflow.read_text(encoding="utf-8")
+    refused = ra.act(chosen, {"root": repo})
+    assert refused["ok"] is False
+    assert refused["changed"] == []
+    assert "cannot fix 2 missing workflow reference(s): tools/missing_tool.py, server.missing_mod" in refused["detail"]
+    assert workflow.read_text(encoding="utf-8") == original
+
+    (repo / "scripts" / "missing_tool.py").write_text("print('moved')\n", encoding="utf-8")
+    (repo / "scripts" / "missing_mod.py").write_text("value = 1\n", encoding="utf-8")
+    preview = ra.act(chosen, {"root": repo, "dryRun": True})
+    assert preview["ok"] is True
+    assert preview["changed"] == [".github/workflows/ci.yml"]
+    assert "would rewrite 2 workflow reference(s)" in preview["detail"]
+    assert workflow.read_text(encoding="utf-8") == original
+
+    result = ra.act(chosen, {"root": repo})
+    assert result["ok"] is True
+    assert result["changed"] == [".github/workflows/ci.yml"]
+    assert "rewrote 2 moved workflow reference(s) in .github/workflows/ci.yml" in result["detail"]
+    fixed = workflow.read_text(encoding="utf-8")
+    assert "python scripts/missing_tool.py" in fixed
+    assert "python -m scripts.missing_mod" in fixed
+    assert "tools/missing_tool.py" not in fixed
+    assert "server.missing_mod" not in fixed
+    assert "installer\\ezur.iss" in fixed
+    assert ra._check_workflow_refs(repo)["ok"] is True
+    assert ra._check_workflow_refs(repo)["detail"] == "7 workflow files and 2 module calls exist"
+    again = ra.act(chosen, {"root": repo})
+    assert again["ok"] is True
+    assert again["changed"] == []
+    assert again["detail"] == "7 workflow files and 2 module calls exist"
+
+    (repo / "a").mkdir()
+    (repo / "b").mkdir()
+    (repo / "a" / "dup_tool.py").write_text("x = 1\n", encoding="utf-8")
+    (repo / "b" / "dup_tool.py").write_text("x = 1\n", encoding="utf-8")
+    workflow.write_text(fixed + "      - run: python tools/dup_tool.py\n", encoding="utf-8")
+    duplicate = ra.act(chosen, {"root": repo})
+    assert duplicate["ok"] is False
+    assert "tools/dup_tool.py (2 matches)" in duplicate["detail"]
+    assert "tools/dup_tool.py" in workflow.read_text(encoding="utf-8")
+
+
+def test_verify_workflow_refs_action_reports_the_check(repo: Path) -> None:
+    candidate = {"kind": "verify_workflow_refs", "context": ".github/workflows"}
+    result = ra.act(candidate, {"root": repo})
+    assert result["ok"] is True
+    assert result["changed"] == []
+    assert result["detail"] == "no workflow files to check"
+    workflow = repo / ".github" / "workflows" / "ci.yml"
+    workflow.parent.mkdir(parents=True, exist_ok=True)
+    workflow.write_text("jobs:\n  build:\n    steps:\n      - run: python tools/missing_tool.py\n", encoding="utf-8")
+    bad = ra.act(candidate, {"root": repo})
+    assert bad["ok"] is False
+    assert "workflow references check failed" in bad["detail"]
+    assert "tools/missing_tool.py" in bad["detail"]
+    (repo / "scripts" / "missing_tool.py").write_text("print('moved')\n", encoding="utf-8")
+    workflow.write_text("jobs:\n  build:\n    steps:\n      - run: python scripts/missing_tool.py\n", encoding="utf-8")
+    good = ra.act(candidate, {"root": repo})
+    assert good["ok"] is True
+    assert good["detail"] == "1 workflow files and 0 module calls exist"
+
+
+def test_history_records_verify_and_status_splits_fix_and_verify(tmp_path: Path) -> None:
+    fresh = ra.status(tmp_path)
+    assert fresh["fix"] == {"tries": 0, "wins": 0, "rate": 0.0}
+    assert fresh["verify"] == {"tries": 0, "wins": 0, "rate": 0.0}
+    fix = _candidate("fix_docs_index", "docs/README.md")
+    ra.learn(fix, {"ok": True, "changed": [], "detail": "fixed"}, root=tmp_path)
+    verify = _candidate("refresh_manifests", "data")
+    verify["verify"] = True
+    ra.learn(verify, {"ok": True, "changed": [], "detail": "checked"}, root=tmp_path)
+    summary = ra.learn(verify, {"ok": False, "changed": [], "detail": "stale"}, root=tmp_path)
+    assert summary["fix"] == {"tries": 1, "wins": 1, "rate": 1.0}
+    assert summary["verify"] == {"tries": 2, "wins": 1, "rate": pytest.approx(0.5)}
+    history = ra.load_memory(tmp_path)["history"]
+    assert history[0]["verify"] is False
+    assert history[1]["verify"] is True
+    assert history[2]["verify"] is True
+    cycle = ra._cycle_memory(summary)
+    assert cycle["fix"] == summary["fix"]
+    assert cycle["verify"] == summary["verify"]
+    done = _cli("status", "--root", str(tmp_path))
+    assert done.returncode == 0, done.stderr
+    assert "fix: 1/1 wins (100%) · verify: 1/2 wins (50%)" in done.stdout
+    old = ra._fresh_memory()
+    old["history"] = [_history_row("fix_docs_index", "docs/README.md", True)]
+    old_summary = ra._summary(old)
+    assert old_summary["fix"]["tries"] == 0
+    assert old_summary["verify"]["tries"] == 0
