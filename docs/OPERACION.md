@@ -308,6 +308,71 @@ watchdog. The first failure and recovery are left in `data/watchdog.log`; the
 full URL is never logged. Healthchecks.io is a free and direct option, but any
 dead-man endpoint that accepts a `GET` and alerts on silence will work.
 
+## One engine only and the keepalive
+
+`run.py` and `server.main.serve` never start a second engine on the same
+machine:
+
+- `run.py` first looks for the live instance of the account (`find_running`),
+  then checks whether the dashboard port already has a listener
+  (`server.runtime.port_in_use`), and `serve()` checks the account lock and the
+  port before it starts the restart supervisor. When any of them answers, the
+  second start prints a line, opens the running dashboard when `--open` was
+  passed, and exits with code 0. Nothing is killed and no second supervisor
+  starts.
+- The restart supervisor also stops when the account lock is busy or the port
+  is taken, so a duplicate `pythonw run.py --shared --port 8765` cannot stay
+  alive in a retry loop.
+- Stale files never block: the account lock belongs to the operating system (a
+  dead process releases it) and the instance file only counts when its pid is
+  alive or `/api/health` answers.
+- `server.env.ensure_console_streams()` runs at the start of `run.py`,
+  `server.main.serve()`, `server.main._build_server()` and `desktop.py`. Under
+  `pythonw.exe` (and any windowed build with no console) `sys.stdout` and
+  `sys.stderr` are `None`, and uvicorn's log formatter calls
+  `sys.stdout.isatty()` before the server binds. That raised `AttributeError`
+  inside the restart supervisor, which retried forever: the process stayed
+  alive with no listener, no instance file and an old `health.json`. The helper
+  gives both streams a null stream (`os.devnull`) when they are missing.
+
+`scripts\keepalive.ps1` is the hidden keepalive for the shared paper engine.
+`scripts\tarea_programada.ps1` copies it to `%LOCALAPPDATA%\ezur\keepalive.ps1`
+(no repo path is baked in) and registers the task `ezur-paper-keepalive` every
+5 minutes (hidden through `wscript.exe` and the hidden PowerShell launcher when
+it exists, else with a hidden PowerShell window). It always starts the installed
+`%LOCALAPPDATA%\Programs\ezur\ezur.exe --no-window` hidden, never a worktree
+`pythonw run.py`. The engine counts as alive only when all three agree:
+
+1. the lock pid in `terminal.lock.instance.json` (or `terminal.lock.owner` when
+   the instance file is missing) is a live process;
+2. `GET <url>/api/health` answers 200 with `status: ok`;
+3. `health.json` `updated_at` is fresh: not older than
+   `EZUR_KEEPALIVE_MAX_AGE_S` seconds (default 300). `health.json` is written by
+   the engine loop on every poll, so an old stamp means the loop is not running
+   even when the HTTP server still answers.
+
+Anything else is a down engine:
+
+- A dead pid or a missing instance file is a stale lock and is ignored; the new
+  exe takes the OS lock.
+- A live pid whose process name is not `ezur`, `python` or `pythonw` is a
+  reused pid, not an engine to stop.
+- A live engine process that is not healthy (no `/api/health` answer or an old
+  `health.json`) is stopped with `Stop-Process`, the keepalive waits for it to
+  exit, and then starts `ezur.exe --no-window`. Waiting matters: a dying process
+  still answers `/api/health` and the new exe would hand over to it and exit.
+- A process younger than `EZUR_KEEPALIVE_START_GRACE_S` (default 90 s) is still
+  starting and is left alone until the next run.
+- When `ezur.exe` is missing the keepalive prints the path and exits 1; it
+  never falls back to `pythonw run.py` and never looks for an `engine-new.txt`
+  marker.
+
+A named mutex (`Global\ezur-paper-keepalive`) stops two keepalive runs from
+starting two engines at once. To see the decision without changing anything, run
+`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\keepalive.ps1 -DryRun`.
+`EZUR_KEEPALIVE_PROFILE` and `EZUR_KEEPALIVE_EXE` override the profile folder
+and the exe path for tests.
+
 ## Losing streak: pause or stop
 
 `no_trade_after_consecutive_losses` (N) blocks new entries when N consecutive

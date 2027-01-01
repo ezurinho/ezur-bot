@@ -111,6 +111,9 @@ EXPLORE_BONUS_WEIGHT = 0.15
 FRONTEND_ENGLISH_TEST = "tests/test_frontend_english.py"
 MARKDOWN_LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)\)")
 INSTALLER_SPEC = "installer/ezur.spec"
+INSTALLER_SCRIPT = "installer/ezur.iss"
+ISS_KEY_PATH = re.compile(r"^\s*(?P<key>SetupIconFile|LicenseFile|InfoBeforeFile|InfoAfterFile)\s*=\s*(?P<path>.+?)\s*$")
+ISS_SOURCE = re.compile(r'Source:\s*"(?P<path>[^"]+)"')
 SPEC_PATH = re.compile(r'ROOT((?: / "[^"]+")+)')
 API_ROUTE = re.compile(r'@(?:app|router)\.(get|post|put|delete|patch)\(\s*"([^"]+)"')
 API_SOURCES = ("api.py", "main.py")
@@ -266,6 +269,13 @@ CHECK_RULES: dict[str, dict[str, Any]] = {
         "base": 0.6,
         "reason": "tools/check_workflow_hygiene.py failed: a workflow job misses timeout-minutes or a checkout keeps the token.",
     },
+    "installer_script": {
+        "kind": "fix_installer_script",
+        "context": "installer/ezur.iss",
+        "title": "Fix installer script paths",
+        "base": 0.58,
+        "reason": "installer/ezur.iss names a file (the setup icon or a source file) that is missing from the checkout.",
+    },
     "installer_files": {
         "kind": "fix_installer_files",
         "context": "installer/ezur.spec",
@@ -355,6 +365,15 @@ FALLBACK_CANDIDATES: list[dict[str, Any]] = [
         "base": 0.04,
         "reason": "No failing check left: verify that every repo script and module a workflow calls exists.",
         "expected": "Every repo file and module a workflow calls exists in the checkout.",
+    },
+    {
+        "kind": "verify_installer_script",
+        "context": "installer/ezur.iss",
+        "check": "installer_script",
+        "title": "Verify installer script paths",
+        "base": 0.03,
+        "reason": "No failing check left: verify that every file installer/ezur.iss names exists in the checkout.",
+        "expected": "Every literal file path installer/ezur.iss names exists in the checkout.",
     },
     {
         "kind": "verify_attribution",
@@ -852,8 +871,21 @@ def _fix_verify_stats(history: list[Any]) -> tuple[dict[str, Any], dict[str, Any
     return _rows_stats(fix_rows), _rows_stats(verify_rows)
 
 
+def _kind_recent(history: list[Any], kind: str) -> dict[str, Any]:
+    """Win rate of the last ``RECENT_WINDOW`` outcomes of one action kind."""
+    rows = [item for item in history if isinstance(item, dict) and item.get("kind") == kind][-RECENT_WINDOW:]
+    wins = sum(1 for item in rows if item.get("ok"))
+    return {
+        "window": RECENT_WINDOW,
+        "wins": wins,
+        "tries": len(rows),
+        "rate": wins / len(rows) if rows else 0.0,
+    }
+
+
 def _summary(memory: dict[str, Any]) -> dict[str, Any]:
     stats = memory.get("stats") or {}
+    history = memory.get("history") or []
     per_kind: dict[str, dict[str, Any]] = {}
     wins = 0
     tries = 0
@@ -875,9 +907,9 @@ def _summary(memory: dict[str, Any]) -> dict[str, Any]:
             "win_streak": int(row.get("win_streak", 0) or 0),
             "confidence": kind_confidence(t),
             "last": row.get("last"),
+            "recent": _kind_recent(history, kind),
             "contexts": _contexts_view(row, kind, memory),
         }
-    history = memory.get("history") or []
     last = history[-1] if history else None
     blocked = _blocked_view(list(memory.get("blocked") or []), history=history)
     recent_rows = [item for item in history if isinstance(item, dict)][-RECENT_WINDOW:]
@@ -1540,6 +1572,173 @@ def _act_fix_installer_files(root: Path, dry_run: bool) -> dict[str, Any]:
         "changed": [INSTALLER_SPEC],
         "detail": f"rewrote {count} moved bundle path(s) in {INSTALLER_SPEC}",
     }
+
+
+def _iss_references(root: Path) -> list[dict[str, Any]]:
+    """Literal file paths from installer/ezur.iss, resolved from the repo root."""
+    try:
+        text = (root / INSTALLER_SCRIPT).read_text(encoding="utf-8")
+    except OSError:
+        return []
+    script = root / INSTALLER_SCRIPT
+    refs: list[dict[str, Any]] = []
+    for number, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith(";"):
+            continue
+        match = ISS_SOURCE.search(line)
+        if match is not None:
+            raw = match.group("path")
+        else:
+            key = ISS_KEY_PATH.match(line)
+            if key is None:
+                continue
+            raw = key.group("path")
+        if any(token in raw for token in ("*", "?", "{", "}", "%")):
+            continue
+        normalized = raw.replace("\\", "/")
+        if normalized.startswith("/") or ":" in normalized.split("/")[0]:
+            continue
+        relative = os.path.relpath(os.path.normpath(os.path.join(script.parent, normalized)), root).replace("\\", "/")
+        if relative.startswith(".."):
+            continue
+        refs.append({"line": number, "raw": raw, "relative": relative})
+    return refs
+
+
+def _is_generated_iss(relative: str) -> bool:
+    """Build output paths the release workflow creates before compiling the setup."""
+    return _is_generated_bundle(relative) or relative.startswith(("dist_exe/", "dist_installer/", "dist/"))
+
+
+def _installer_script_state(root: Path) -> dict[str, Any]:
+    checked: list[dict[str, Any]] = []
+    skipped: list[dict[str, Any]] = []
+    missing: list[dict[str, Any]] = []
+    for ref in _iss_references(root):
+        if _is_generated_iss(ref["relative"]):
+            skipped.append(ref)
+            continue
+        checked.append(ref)
+        if not (root / ref["relative"]).exists():
+            missing.append(ref)
+    return {"checked": checked, "skipped": skipped, "missing": missing}
+
+
+def _check_installer_script(root: Path) -> dict[str, Any]:
+    """Every literal file path in installer/ezur.iss exists in the checkout."""
+    if not (root / INSTALLER_SCRIPT).is_file():
+        return {"name": "installer_script", "ok": True, "detail": "no installer script"}
+    state = _installer_script_state(root)
+    if not state["checked"] and not state["skipped"]:
+        return {"name": "installer_script", "ok": False, "detail": f"{INSTALLER_SCRIPT} lists no file paths"}
+    missing = state["missing"]
+    if missing:
+        problems = [f"{item['relative']} (line {item['line']})" for item in missing[:6]]
+        return {
+            "name": "installer_script",
+            "ok": False,
+            "detail": f"{INSTALLER_SCRIPT} references missing files: " + ", ".join(problems)[:600],
+        }
+    count = len(state["checked"])
+    detail = f"checked {count} installer script path{'s' if count != 1 else ''}"
+    if state["skipped"]:
+        skipped = len(state["skipped"])
+        detail += f"; skipped {skipped} generated path{'s' if skipped != 1 else ''}"
+    return {"name": "installer_script", "ok": True, "detail": detail}
+
+
+def _iss_moves(root: Path) -> tuple[dict[str, str], list[str]]:
+    """Moved targets for missing installer script paths, and the unresolved ones."""
+    state = _installer_script_state(root)
+    index = _bundle_candidates(root)
+    moves: dict[str, str] = {}
+    unresolved: list[str] = []
+    for item in state["missing"]:
+        relative = item["relative"]
+        matches = index.get(Path(relative).name, [])
+        if len(matches) == 1:
+            moves[relative] = matches[0]
+        elif matches:
+            unresolved.append(f"{relative} ({len(matches)} matches)")
+        else:
+            unresolved.append(relative)
+    return moves, unresolved
+
+
+def _rewrite_iss(root: Path, moves: dict[str, str]) -> str | None:
+    """The installer script text with every moved path rewritten for its new file."""
+    try:
+        text = (root / INSTALLER_SCRIPT).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    lines = text.splitlines()
+    changed = 0
+    for item in _installer_script_state(root)["missing"]:
+        target = moves.get(item["relative"])
+        index = int(item["line"]) - 1
+        if target is None or index < 0 or index >= len(lines):
+            continue
+        raw = item["raw"]
+        if raw not in lines[index]:
+            continue
+        new_raw = os.path.relpath(root / target, root / "installer").replace("/", "\\")
+        lines[index] = lines[index].replace(raw, new_raw)
+        changed += 1
+    if not changed:
+        return None
+    trailing = "\n" if text.endswith("\n") else ""
+    return "\n".join(lines) + trailing
+
+
+def _act_fix_installer_script(root: Path, dry_run: bool) -> dict[str, Any]:
+    """Rewrite a moved setup icon or source path in installer/ezur.iss."""
+    if not (root / INSTALLER_SCRIPT).is_file():
+        return {"ok": True, "changed": [], "detail": "no installer script"}
+    state = _installer_script_state(root)
+    if not state["missing"]:
+        check = _check_installer_script(root)
+        return {"ok": True, "changed": [], "detail": str(check["detail"])}
+    moves, unresolved = _iss_moves(root)
+    if unresolved:
+        return {
+            "ok": False,
+            "changed": [],
+            "detail": f"cannot fix {len(unresolved)} missing installer script path(s): " + ", ".join(unresolved[:5])[:400],
+        }
+    updated = _rewrite_iss(root, moves)
+    if updated is None:
+        return {
+            "ok": False,
+            "changed": [],
+            "detail": f"could not rewrite {INSTALLER_SCRIPT} for {len(moves)} missing path(s)",
+        }
+    if dry_run:
+        return {
+            "ok": True,
+            "changed": [INSTALLER_SCRIPT],
+            "detail": f"dry run: would rewrite {len(moves)} installer script path(s) in {INSTALLER_SCRIPT}",
+        }
+    _write_text(root / INSTALLER_SCRIPT, updated)
+    remaining = _installer_script_state(root)["missing"]
+    if remaining:
+        return {
+            "ok": False,
+            "changed": [INSTALLER_SCRIPT],
+            "detail": "installer script paths still missing: "
+            + ", ".join(item["relative"] for item in remaining[:5])[:400],
+        }
+    return {
+        "ok": True,
+        "changed": [INSTALLER_SCRIPT],
+        "detail": f"rewrote {len(moves)} moved installer script path(s) in {INSTALLER_SCRIPT}",
+    }
+
+
+def _act_verify_installer_script(root: Path, dry_run: bool) -> dict[str, Any]:
+    check = _check_installer_script(root)
+    if check["ok"]:
+        return {"ok": True, "changed": [], "detail": str(check["detail"])}
+    return {"ok": False, "changed": [], "detail": f"installer script check failed: {check['detail']}"[:400]}
 
 
 def _api_routes(root: Path) -> list[tuple[str, str]]:
@@ -2492,17 +2691,17 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
     """Read the real repo signals: version, tests, checks, CI, errors, deps and git.
 
     The checks, the CI, deps and git probes and the local manifest, memory,
-    gitignore, link, frontend copy, requirements, installer, API reference,
-    frontend lock, action pin, ruff lint, workflow reference and commit
-    attribution scans run together in a small thread pool, so one slow script
-    does not wait for the others. Each check carries its ``ms`` and the
+    gitignore, link, frontend copy, requirements, installer, setup script, API
+    reference, frontend lock, action pin, ruff lint, workflow reference and
+    commit attribution scans run together in a small thread pool, so one slow
+    script does not wait for the others. Each check carries its ``ms`` and the
     observation carries a ``summary`` with the check counts, the failed check
     names and the slowest check.
     """
     root_path = _root(root)
     options = dict(options or {})
     started = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=22) as pool:
+    with ThreadPoolExecutor(max_workers=23) as pool:
         spots_future = pool.submit(_timed_spots, root_path)
         manifests_future = pool.submit(_timed, _check_manifests, root_path)
         memory_future = pool.submit(_timed, _memory_health, root_path)
@@ -2511,6 +2710,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         frontend_future = pool.submit(_timed, _check_frontend_english, root_path)
         requirements_future = pool.submit(_timed, _check_requirements_sync, root_path)
         installer_future = pool.submit(_timed, _check_installer_files, root_path)
+        installer_script_future = pool.submit(_timed, _check_installer_script, root_path)
         api_docs_future = pool.submit(_timed, _check_api_docs, root_path)
         frontend_lock_future = pool.submit(_timed, _check_frontend_lock, root_path)
         action_pins_future = pool.submit(_timed, _check_action_pins, root_path)
@@ -2542,6 +2742,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         checks.append(frontend_future.result())
         checks.append(requirements_future.result())
         checks.append(installer_future.result())
+        checks.append(installer_script_future.result())
         checks.append(api_docs_future.result())
         checks.append(frontend_lock_future.result())
         checks.append(action_pins_future.result())
@@ -2606,6 +2807,8 @@ def _expected_for(kind: str, observation: dict[str, Any]) -> str:
         return "tools/check_workflow_hygiene.py passes."
     if kind in {"fix_installer_files", "verify_installer_files"}:
         return "Every literal file the installer spec bundles exists in the checkout."
+    if kind in {"fix_installer_script", "verify_installer_script"}:
+        return "Every literal file path installer/ezur.iss names exists in the checkout."
     if kind == "verify_frontend_lock":
         return "package.json and package-lock.json list the same dependencies with the same specs."
     if kind == "verify_action_pins":
@@ -3573,6 +3776,10 @@ def act(candidate: dict[str, Any], options: dict[str, Any] | None = None) -> dic
             return _act_fix_workflow_hygiene(root, dry_run)
         if kind == "fix_installer_files":
             return _act_fix_installer_files(root, dry_run)
+        if kind == "fix_installer_script":
+            return _act_fix_installer_script(root, dry_run)
+        if kind == "verify_installer_script":
+            return _act_verify_installer_script(root, dry_run)
         if kind == "verify_installer_files":
             return _act_verify_installer_files(root, dry_run)
         if kind == "verify_frontend_lock":
@@ -4031,14 +4238,16 @@ def agent_payload(root: str | Path | None = None) -> dict[str, Any]:
     summary["note"] = (
         "Deterministic repo agent, no LLM. It observes and times the repo checks in "
         "parallel, including frontend copy, requirements pins, installer bundle "
-        "files, the API reference (method and path), the frontend lock, action pins, "
-        "ruff lint on the CI targets, workflow references (every repo file and "
-        "module a workflow calls), commit attribution (the newest commit author, "
-        "committer and trailer) and git branch state with ahead and behind "
-        "counts, fixes the safe ones (including a moved bundle path in the installer "
-        "spec, a moved workflow script or module, the safe ruff --fix lint fixes "
-        "and the docs/API.md heading), flags a bad commit attribution without "
-        "rewriting history and learns from each outcome with scope-aware "
+        "files, installer setup script paths (the setup icon and source files in "
+        "installer/ezur.iss), the API reference (method and path), the frontend "
+        "lock, action pins, ruff lint on the CI targets, workflow references "
+        "(every repo file and module a workflow calls), commit attribution (the "
+        "newest commit author, committer and trailer) and git branch state with "
+        "ahead and behind counts, fixes the safe ones (including a moved bundle "
+        "path in the installer spec, a moved setup icon or source path in the "
+        "installer script, a moved workflow script or module, the safe ruff --fix "
+        "lint fixes and the docs/API.md heading), flags a bad commit attribution "
+        "without rewriting history and learns from each outcome with scope-aware "
         "rates whose prior follows the kind recency and decays with time, win "
         "streak momentum that fades with age, failure streaks and cooldowns whose "
         "probe factor drops with each extra failure. A probe that succeeds is "
@@ -4048,9 +4257,10 @@ def agent_payload(root: str | Path | None = None) -> dict[str, Any]:
         "is blocked), and after a successful action it rotates to the alternative "
         "that has waited longest (a verify action with a two-win streak ignores the "
         "floor so the other verify actions still get a turn). status also shows the "
-        "recent window win rate with a trend against the lifetime hit rate, how "
-        "exploration picks and probe retries did, the fix and verify win rates and "
-        "the newest failure detail of every blocked action."
+        "recent window win rate with a trend against the lifetime hit rate, a "
+        "recent window per kind, how exploration picks and probe retries did, the "
+        "fix and verify win rates, the last outcome detail and the newest failure "
+        "detail of every blocked action."
     )
     return summary
 
@@ -4153,10 +4363,12 @@ def main(argv: list[str] | None = None) -> int:
         print(summary["report_line"])
         for kind, row in summary["per_kind"].items():
             win_streak = f" · win streak {row['win_streak']}" if row.get("win_streak") else ""
+            recent = row.get("recent") or {}
+            recent_text = f" · recent {recent['wins']}/{recent['tries']}" if recent.get("tries") else ""
             print(
                 f"  {kind}: {row['wins']}/{row['tries']} wins · "
                 f"rate {round(row['rate'] * 100)}% · confidence {round(row['confidence'] * 100)}% · "
-                f"streak {row['streak']} · last {row.get('last') or 'never'}{win_streak}"
+                f"streak {row['streak']} · last {row.get('last') or 'never'}{win_streak}{recent_text}"
             )
         for item in summary["blocked"]:
             retry = "retry now" if not item.get("cooling") else f"retry in {item.get('retry_in_s', 0)}s"
@@ -4167,7 +4379,11 @@ def main(argv: list[str] | None = None) -> int:
             )
         last = summary.get("last")
         if isinstance(last, dict):
-            print(f"  last: {last.get('title') or last.get('kind')} at {last.get('ts')} · ok={last.get('ok')}")
+            detail = " ".join(str(last.get("detail") or "").split())
+            detail_text = f" · {detail[:100]}" if detail else ""
+            print(
+                f"  last: {last.get('title') or last.get('kind')} at {last.get('ts')} · ok={last.get('ok')}{detail_text}"
+            )
         recent = summary.get("recent") or {}
         if recent.get("tries"):
             trend = (summary.get("trend") or {}).get("direction") or "steady"

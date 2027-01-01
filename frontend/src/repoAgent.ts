@@ -25,15 +25,28 @@ export function repoAgentLine(info?: RepoAgentInfo | null): string {
 /** The blocked entries as short lines for the tooltip. */
 export function repoAgentBlockedLines(info?: RepoAgentInfo | null): string[] {
   return (info?.blocked ?? []).map((item) => {
-    const base = `${item.kind} (${item.context}) after ${num(item.failures)} failures`;
+    let line = `${item.kind} (${item.context}) after ${num(item.failures)} failures`;
     const retry = num(item.retry_in_s);
     if (item.cooling || retry > 0) {
       const minutes = Math.max(1, Math.round(retry / 60));
-      return `${base}, retry in ${minutes}m`;
+      line += `, retry in ${minutes}m`;
+    } else if (item.until) {
+      line += ", retry now";
     }
-    if (item.until) return `${base}, retry now`;
-    return base;
+    const last = typeof item.last_detail === "string" ? item.last_detail.split(/\s+/).join(" ").trim() : "";
+    if (last) line += `, last: ${last.length > 120 ? `${last.slice(0, 119)}…` : last}`;
+    return line;
   });
+}
+
+/** The trend line for the tooltip: the last window against the lifetime rate. */
+export function repoAgentTrendLine(info?: RepoAgentInfo | null): string {
+  const trend = info?.trend;
+  const direction = typeof trend?.direction === "string" ? trend.direction.trim() : "";
+  if (!direction) return "";
+  const recent = Math.round(num(trend?.recent_rate) * 100);
+  const overall = Math.round(num(trend?.overall_rate) * 100);
+  return `Trend: ${direction} (recent ${recent}% vs overall ${overall}%)`;
 }
 
 /** The kinds ordered by tries, so the tooltip shows what the agent learned most. */
@@ -47,6 +60,8 @@ export function repoAgentKindLines(info?: RepoAgentInfo | null): string[] {
       confidence: typeof row.confidence === "number" ? Math.round(row.confidence * 100) : null,
       streak: num(row.streak),
       winStreak: num(row.win_streak),
+      recentWins: num(row.recent?.wins),
+      recentTries: num(row.recent?.tries),
     }))
     .sort((a, b) => b.tries - a.tries || a.kind.localeCompare(b.kind));
   return rows.map((row) => {
@@ -54,6 +69,7 @@ export function repoAgentKindLines(info?: RepoAgentInfo | null): string[] {
     if (row.confidence !== null) line += `, confidence ${row.confidence}%`;
     if (row.streak > 0) line += `, streak ${row.streak}`;
     if (row.winStreak > 0) line += `, win streak ${row.winStreak}`;
+    if (row.recentTries > 0) line += `, recent ${row.recentWins}/${row.recentTries}`;
     return line;
   });
 }
@@ -75,11 +91,13 @@ export function repoAgentContextLines(info?: RepoAgentInfo | null): string[] {
   return lines;
 }
 
-/** The tooltip title: memory path, learned rates, scopes and blocked actions. */
+/** The tooltip title: memory path, trend, learned rates, scopes and blocked actions. */
 export function repoAgentTitle(info?: RepoAgentInfo | null): string {
   if (!info) return "";
   const lines: string[] = [];
   if (info.memory_path) lines.push(`Memory: ${info.memory_path}`);
+  const trend = repoAgentTrendLine(info);
+  if (trend) lines.push(trend);
   lines.push(...repoAgentKindLines(info));
   lines.push(...repoAgentContextLines(info));
   if (info.last?.explore) lines.push("Last action: exploration pick");

@@ -10,7 +10,7 @@ from collections.abc import Sequence
 import uvicorn
 
 from server import __version__
-from server.env import env, env_flag
+from server.env import ensure_console_streams, env, env_flag
 
 
 def port_number(value: str) -> int:
@@ -117,6 +117,7 @@ def attach_to_running(args: argparse.Namespace) -> bool:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
+    ensure_console_streams()
     parser = build_parser()
     args = parser.parse_args(argv)
     loopback = {"127.0.0.1", "localhost", "::1"}
@@ -143,8 +144,16 @@ def main(argv: Sequence[str] | None = None) -> None:
         os.environ["EZUR_PROFILE_DIR"] = str(target)
     if attach_to_running(args):
         return
+    from server.runtime import port_in_use
+
+    host = args.host.strip()
+    if port_in_use(host, args.port):
+        print(f"port {args.port} is already in use on {host} - attaching, not starting a second one")
+        if args.open:
+            webbrowser.open(dashboard_url(host, args.port))
+        return
     if args.open:
-        webbrowser.open(dashboard_url(args.host.strip(), args.port))
+        webbrowser.open(dashboard_url(host, args.port))
     # serve() runs the restart supervisor: an update restarts the server in place
     # on the same port, and a crashed generation comes back with a short backoff.
     # EZUR_RESTART_SUPERVISOR=0 (or --no-supervisor) keeps the old single-shot run.

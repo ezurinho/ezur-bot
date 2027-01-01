@@ -738,6 +738,22 @@ export interface RepoAgentBlocked {
   cooldown_minutes?: number;
   retry_in_s?: number;
   cooling?: boolean;
+  last_detail?: string;
+  last_ts?: string;
+}
+
+export interface RepoAgentRecent {
+  window?: number;
+  wins?: number;
+  tries?: number;
+  rate?: number;
+}
+
+export interface RepoAgentTrend {
+  direction?: string;
+  recent_rate?: number;
+  overall_rate?: number;
+  delta?: number;
 }
 
 export interface RepoAgentContext {
@@ -762,6 +778,7 @@ export interface RepoAgentKind {
   win_streak?: number;
   confidence?: number;
   last?: string | null;
+  recent?: RepoAgentRecent;
   contexts?: Record<string, RepoAgentContext>;
 }
 
@@ -783,6 +800,8 @@ export interface RepoAgentInfo {
   hit_rate?: number;
   wins?: number;
   tries?: number;
+  recent?: RepoAgentRecent;
+  trend?: RepoAgentTrend;
   per_kind?: Record<string, RepoAgentKind>;
   blocked?: RepoAgentBlocked[];
   last?: RepoAgentLast | null;

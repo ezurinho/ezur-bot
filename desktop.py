@@ -37,6 +37,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
+from server.env import ensure_console_streams
 from server.instance_lock import InstanceAlreadyRunning, InstanceLock
 from server.paths import adopt_shared_profile, prepare_frozen_home, user_data_dir
 from server.runtime import find_running
@@ -269,6 +270,8 @@ def start_server(port: int) -> tuple[object, threading.Thread]:
     from server.autostart import RestartSupervisor, ensure_autostart
     from server.main import app
 
+    ensure_console_streams()
+
     def build() -> uvicorn.Server:
         config = uvicorn.Config(
             "server.main:app",
@@ -356,6 +359,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    ensure_console_streams()
     parser = build_parser()
     args = parser.parse_args(argv)
 

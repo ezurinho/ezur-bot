@@ -60,6 +60,7 @@ export function RepoAgentRow() {
       data-agent-available={info.available ? "yes" : "no"}
       data-agent-blocked-count={blocked}
       data-agent-last-ok={info.last?.ok === false ? "no" : "yes"}
+      data-agent-trend={info.trend?.direction || undefined}
     >
       <span className={`repo-agent-dot${bad ? " is-bad" : ""}`} aria-hidden="true" />
       <span className="repo-agent-tag">Repo agent</span>

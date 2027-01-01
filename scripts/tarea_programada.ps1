@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
-Registers the scheduled tasks "ezur-paper", "ezur-watchdog" and
-"ezur-watchdog-keepalive": they start the engine, its watchdog and a watchdog
-relauncher every 5 minutes.
+Registers the scheduled tasks "ezur-paper", "ezur-watchdog",
+"ezur-watchdog-keepalive" and "ezur-paper-keepalive": they start the engine,
+its watchdog, a watchdog relauncher and a single-instance engine keepalive.
 
 .DESCRIPTION
 The tasks live outside the repo (in Windows Task Scheduler), so moving the
@@ -15,6 +15,12 @@ kills only the process listening on 8765 and relaunches it.
 "ezur-watchdog-keepalive" relaunches it every 5 minutes: if the watchdog itself
 died, the lock lets the new copy start and simultaneous copies exit without
 doing anything.
+"ezur-paper-keepalive" runs %LOCALAPPDATA%\ezur\keepalive.ps1 every 5 minutes.
+That file is a copy of scripts\keepalive.ps1: it checks the lock pid, the
+/api/health answer and the age of health.json, and starts the installed
+ezur.exe --no-window hidden when the engine is down or stalled. A stale lock is
+ignored and a stalled engine is stopped before the exe starts, so no second
+engine and no worktree pythonw process ever pile up.
 
 The script uses the Register-ScheduledTask cmdlets instead of `schtasks /TR`:
 the full repo path can exceed the 261-character limit of that option.
@@ -49,14 +55,33 @@ if (-not (Test-Path $pythonw)) {
 if (-not (Test-Path $watchdog)) {
     throw "I cannot find $watchdog."
 }
+$keepalivePlantilla = Join-Path $PSScriptRoot 'keepalive.ps1'
+if (-not (Test-Path $keepalivePlantilla)) {
+    throw "I cannot find $keepalivePlantilla."
+}
+
+# The keepalive lives in %LOCALAPPDATA%\ezur\keepalive.ps1 (copied below
+# from scripts\keepalive.ps1). It runs hidden: through wscript and the hidden
+# launcher when it exists, else with a hidden PowerShell window.
+$localEzur = Join-Path $env:LOCALAPPDATA 'ezur'
+$keepalive = Join-Path $localEzur 'keepalive.ps1'
+$hiddenPs = Join-Path $env:USERPROFILE '.capy\work\run-hidden-ps.vbs'
+if (Test-Path $hiddenPs) {
+    $keepaliveExe = 'wscript.exe'
+    $keepaliveArgs = "//B //Nologo `"$hiddenPs`" `"$keepalive`""
+} else {
+    $keepaliveExe = 'powershell.exe'
+    $keepaliveArgs = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$keepalive`""
+}
 
 # The engine first; the watchdog one minute later. The keepalive does not
 # depend on the watchdog clock: it relaunches it every 5 minutes and the
 # watchdog's own lock decides whether the new instance runs or exits.
 $tareas = @(
-    @{ Nombre = 'ezur-paper';              Ejecutable = $bat;     Argumentos = '';        Retraso = 'PT30S'; CadaMinutos = 0; Descripcion = 'ezur engine in paper mode, without a window' },
-    @{ Nombre = 'ezur-watchdog';           Ejecutable = $pythonw; Argumentos = $watchdog; Retraso = 'PT1M';  CadaMinutos = 0; Descripcion = 'Monitor /api/ready and restart the server if the engine is running and not responding' },
-    @{ Nombre = 'ezur-watchdog-keepalive'; Ejecutable = $pythonw; Argumentos = $watchdog; Retraso = $null;   CadaMinutos = 5; Descripcion = 'Relaunch the watchdog every 5 minutes; the lock prevents duplicates' }
+    @{ Nombre = 'ezur-paper';              Ejecutable = $bat;          Argumentos = '';             Retraso = 'PT30S'; CadaMinutos = 0; Descripcion = 'ezur engine in paper mode, without a window' },
+    @{ Nombre = 'ezur-watchdog';           Ejecutable = $pythonw;      Argumentos = $watchdog;      Retraso = 'PT1M';  CadaMinutos = 0; Descripcion = 'Monitor /api/ready and restart the server if the engine is running and not responding' },
+    @{ Nombre = 'ezur-watchdog-keepalive'; Ejecutable = $pythonw;      Argumentos = $watchdog;      Retraso = $null;   CadaMinutos = 5; Descripcion = 'Relaunch the watchdog every 5 minutes; the lock prevents duplicates' },
+    @{ Nombre = 'ezur-paper-keepalive';    Ejecutable = $keepaliveExe; Argumentos = $keepaliveArgs; Retraso = $null;   CadaMinutos = 5; Descripcion = 'Start the installed ezur.exe only when the engine is down or stalled; single instance' }
 )
 
 if ($Borrar) {
@@ -70,6 +95,14 @@ if ($Borrar) {
         Write-Host "Task '$($t.Nombre)' deleted."
     }
     return
+}
+
+# Copy the keepalive as is: it has no repo path, it always starts the
+# installed ezur.exe. Task Scheduler reads this copy every 5 minutes.
+New-Item -ItemType Directory -Force -Path $localEzur | Out-Null
+Copy-Item -Path $keepalivePlantilla -Destination $keepalive -Force
+if (-not (Test-Path $keepalive)) {
+    throw "I could not write $keepalive."
 }
 
 $principal = New-ScheduledTaskPrincipal -UserId $usuario -LogonType Interactive -RunLevel Limited
@@ -120,7 +153,7 @@ foreach ($t in $tareas) {
     $comando = "$($accionRegistrada.Execute)".Trim()
     $argumentos = "$($accionRegistrada.Arguments)".Trim()
     if ($comando -ne $t.Ejecutable) {
-        throw "task '$($t.Name)' points to '$command' and not '$($t.Runnable)'; check the registration."
+        throw "task '$($t.Nombre)' points to '$comando' and not '$($t.Ejecutable)'; check the registration."
     }
     if ($t.Argumentos -and $argumentos -notlike "*$($t.Argumentos)*") {
         throw "task '$($t.Nombre)' does not pass '$($t.Argumentos)' (arguments: '$argumentos')."
@@ -132,12 +165,12 @@ foreach ($t in $tareas) {
             $_.Repetition -and "$($_.Repetition.Interval)" -eq $intervalo
         })
         if (-not $repite) {
-            throw "task '$($t.Name)' was created without repetition $interval; check the registration."
+            throw "task '$($t.Nombre)' was created without repetition $intervalo; check the registration."
         }
     } elseif ($t.Retraso) {
         $logon = @($registrada.Triggers)[0]
         if ("$($logon.Delay)" -ne $t.Retraso) {
-            throw "task '$($t.Name)' does not preserve delay $($t.Delay); check the registration."
+            throw "task '$($t.Nombre)' does not preserve delay $($t.Retraso); check the registration."
         }
     }
 
@@ -148,6 +181,7 @@ Write-Host ""
 Write-Host "engine: $bat (30 s after login; runs without window)"
 Write-Host "  watchdog:  $pythonw $watchdog (60 s after login)"
 Write-Host "keepalive: $pythonw $watchdog (every 5 min; lock prevents duplicates)"
+Write-Host "engine keepalive: $keepalive (every 5 min; starts installed ezur.exe --no-window when the engine is down or stalled)"
 Write-Host "  logs:      data\run\start_paper.log, data\run\engine.log, data\watchdog.log"
 Write-Host ""
 foreach ($t in $tareas) {

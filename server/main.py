@@ -25,7 +25,7 @@ from .api import EventHub, router
 from .config import load_settings
 from .db import Store
 from .engine import TradingEngine
-from .env import env, env_flag
+from .env import ensure_console_streams, env, env_flag
 from .health import HealthLog, read_health
 from .instance_lock import InstanceAlreadyRunning, InstanceLock
 from .runtime import clear_instance, write_instance
@@ -695,6 +695,7 @@ def _build_server(host: str, port: int):
     """One uvicorn server generation over `server.main:app`."""
     import uvicorn
 
+    ensure_console_streams()
     config = uvicorn.Config(
         "server.main:app", host=host, port=port, log_level="info", access_log=False
     )
@@ -730,13 +731,20 @@ def serve(host: str = "127.0.0.1", port: int = 8765) -> None:
     build swaps the exe and spawns it, so the old process exits cleanly.
 
     `EZUR_RESTART_APP` (default on) turns the loop off for a single shot run.
+    A second start (the account lock is held or the port already has a
+    listener) returns at once instead of starting a duplicate supervisor.
     """
     from .env import env_flag
+    from .runtime import port_in_use
 
+    ensure_console_streams()
     app.state.port = port
     app.state.host = host
     if account_lock_busy():
         logger.info("another instance already uses this account; exiting")
+        return
+    if port_in_use(host, port):
+        logger.info("port %s is already in use on %s; exiting", port, host)
         return
     if not env_flag("RESTART_SUPERVISOR", True):
         _build_server(host, port).run()
@@ -752,7 +760,7 @@ def serve(host: str = "127.0.0.1", port: int = 8765) -> None:
 
     supervisor = RestartSupervisor(
         lambda: _build_server(host, port),
-        should_stop=lambda: bool(getattr(app.state, "instance_busy", False)),
+        should_stop=lambda: bool(getattr(app.state, "instance_busy", False)) or port_in_use(host, port),
     )
     app.state.supervisor = supervisor
     supervisor.start()

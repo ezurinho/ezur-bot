@@ -2,22 +2,22 @@
   "version": 1,
   "stats": {
     "refresh_manifests": {
-      "wins": 13,
+      "wins": 14,
       "losses": 0,
-      "tries": 13,
-      "last": "2026-12-31T23:14:46Z",
+      "tries": 14,
+      "last": "2027-01-01T00:31:50Z",
       "streak": 0,
       "contexts": {
         "data": {
-          "wins": 12,
+          "wins": 13,
           "losses": 0,
-          "tries": 12,
+          "tries": 13,
           "streak": 0,
-          "last": "2026-12-31T23:14:46Z",
-          "win_streak": 10
+          "last": "2027-01-01T00:31:50Z",
+          "win_streak": 11
         }
       },
-      "win_streak": 10
+      "win_streak": 11
     },
     "fix_gitignore": {
       "wins": 3,
@@ -124,6 +124,24 @@
           "streak": 0,
           "win_streak": 1,
           "last": "2026-12-31T23:14:48Z"
+        }
+      }
+    },
+    "verify_ruff": {
+      "wins": 1,
+      "losses": 0,
+      "tries": 1,
+      "streak": 0,
+      "win_streak": 1,
+      "last": "2027-01-01T00:31:55Z",
+      "contexts": {
+        "lint": {
+          "wins": 1,
+          "losses": 0,
+          "tries": 1,
+          "streak": 0,
+          "win_streak": 1,
+          "last": "2027-01-01T00:31:55Z"
         }
       }
     }
@@ -367,6 +385,27 @@
       "score": 0.05,
       "ok": true,
       "detail": "24 action pins pinned to a commit with a version label; 1 local action exists",
+      "verify": true,
+      "explore": true
+    },
+    {
+      "ts": "2027-01-01T00:31:50Z",
+      "kind": "refresh_manifests",
+      "context": "data",
+      "title": "Verify data manifests",
+      "score": 0.3326264667253457,
+      "ok": true,
+      "detail": "133 data manifests and 11 dataset entries match",
+      "verify": true
+    },
+    {
+      "ts": "2027-01-01T00:31:55Z",
+      "kind": "verify_ruff",
+      "context": "lint",
+      "title": "Verify ruff lint",
+      "score": 0.0375,
+      "ok": true,
+      "detail": "ruff clean on 6 targets: server, tests, research_engine, installer, run.py, scripts",
       "verify": true,
       "explore": true
     }

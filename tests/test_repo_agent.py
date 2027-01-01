@@ -32,6 +32,7 @@ COPY_FILES = (
     "CHANGELOG.md",
     ".gitignore",
     "installer/ezur.iss",
+    "installer/ezur.ico",
     "frontend/package.json",
     "frontend/package-lock.json",
     "server/__init__.py",
@@ -175,6 +176,7 @@ def _observation(*failing: str) -> dict:
         "ruff",
         "workflow_refs",
         "attribution",
+        "installer_script",
     ]
     checks = [
         {"name": name, "ok": name not in failing, "detail": "failed" if name in failing else "ok"}
@@ -390,9 +392,11 @@ def test_real_cycle_on_the_repo_checks_writes_memory(repo: Path) -> None:
         "ruff",
         "workflow_refs",
         "attribution",
+        "installer_script",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert checks["attribution"]["detail"] == "no attribution check script"
+    assert checks["installer_script"]["detail"] == "checked 1 installer script path; skipped 1 generated path"
     assert report["chosen"]["kind"] == "refresh_manifests"
     assert report["result"]["ok"] is True
     assert report["result"]["changed"] == []
@@ -429,12 +433,13 @@ def test_nothing_to_do_keeps_the_observation_in_memory(repo: Path) -> None:
         {"kind": "verify_ruff", "context": "lint", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "verify_workflow_refs", "context": ".github/workflows", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "verify_attribution", "context": "HEAD", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
+        {"kind": "verify_installer_script", "context": "installer/ezur.iss", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
     ]
     ra.save_memory(memory, repo)
     report = ra.run_cycle({"root": repo, "ci": False})
     assert report["chosen"] is None
     assert report["result"] is None
-    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 10 blocked"
+    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 11 blocked"
     saved = ra.load_memory(repo)
     assert saved["idle_cycles"] == 1
     assert saved["last_observation"]["checks"]
@@ -473,12 +478,14 @@ def test_observe_runs_the_real_repo_checks() -> None:
         "ruff",
         "workflow_refs",
         "attribution",
+        "installer_script",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert checks["attribution"]["detail"].startswith("commit ")
     assert "passes the attribution check" in checks["attribution"]["detail"]
+    assert checks["installer_script"]["detail"] == "checked 1 installer script path; skipped 1 generated path"
     assert observation["summary"]["checks_ok"] == len(observation["checks"])
-    assert observation["summary"]["checks_total"] == 19
+    assert observation["summary"]["checks_total"] == 20
     assert observation["summary"]["failed"] == []
     assert observation["summary"]["slowest_check"] in checks
     assert observation["summary"]["slowest_ms"] >= 0
@@ -723,7 +730,7 @@ def test_cli_plain_output_shows_the_report_line(repo: Path) -> None:
     done = _cli("run", "--root", str(repo))
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[0] == "agent: Verify data manifests · hit rate 100% (1/1) · 0 blocked"
-    assert "checks: 19/19 ok" in done.stdout
+    assert "checks: 20/20 ok" in done.stdout
     assert "slowest:" in done.stdout
     plain = _cli("status", "--root", str(repo))
     assert plain.returncode == 0
@@ -1123,6 +1130,7 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "verify_action_pins",
         "verify_ruff",
         "verify_workflow_refs",
+        "verify_installer_script",
         "verify_attribution",
     ]
     assert [item["title"] for item in candidates] == [
@@ -1135,6 +1143,7 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "Verify action pins",
         "Verify ruff lint",
         "Verify workflow references",
+        "Verify installer script paths",
         "Verify commit attribution",
     ]
     for candidate in candidates:
@@ -1337,8 +1346,8 @@ def test_observe_runs_ci_and_deps_inside_the_pool(repo: Path, monkeypatch) -> No
     monkeypatch.setattr(ra, "_deps_signal", fake_deps)
     observation = ra.observe(repo, {"ci": False})
     assert sorted(calls) == ["ci", "deps"]
-    assert observation["summary"]["checks_total"] == 19
-    assert observation["summary"]["checks_ok"] == 19
+    assert observation["summary"]["checks_total"] == 20
+    assert observation["summary"]["checks_ok"] == 20
     assert observation["summary"]["failed"] == []
     assert observation["ci"]["state"] == "unknown"
     assert observation["deps"]["manifest"].startswith("requirements.txt")
@@ -2567,3 +2576,124 @@ def test_status_trend_compares_the_recent_window_with_the_hit_rate(tmp_path: Pat
         ra.learn(cand, {"ok": True, "changed": [], "detail": "ok"}, root=tmp_path, memory=steady)
     summary = ra.learn(cand, {"ok": False, "changed": [], "detail": "bad"}, root=tmp_path, memory=steady)
     assert summary["trend"]["direction"] == "steady"
+
+
+# --------------------------------------------------------------------------- #
+# round 0.38.0: installer setup script check/fix and per-kind recent in status
+# --------------------------------------------------------------------------- #
+
+
+def test_installer_script_check_catches_missing_icon_and_fix_rewrites_it(repo: Path) -> None:
+    assert ra._check_installer_script(repo) == {
+        "name": "installer_script",
+        "ok": True,
+        "detail": "checked 1 installer script path; skipped 1 generated path",
+    }
+    icon = repo / "installer" / "ezur.ico"
+    moved = repo / "assets" / "ezur.ico"
+    moved.parent.mkdir()
+    icon.rename(moved)
+    check = ra._check_installer_script(repo)
+    assert check["ok"] is False
+    assert "installer/ezur.iss references missing files: installer/ezur.ico (line " in check["detail"]
+
+    chosen = ra.decide(_observation("installer_script"), memory=ra._fresh_memory())[0]
+    assert chosen["kind"] == "fix_installer_script"
+    assert chosen["title"] == "Fix installer script paths"
+    assert chosen["context"] == "installer/ezur.iss"
+    assert chosen["base"] == pytest.approx(0.58)
+    assert chosen["expected"] == "Every literal file path installer/ezur.iss names exists in the checkout."
+
+    script = repo / "installer" / "ezur.iss"
+    original = script.read_text(encoding="utf-8")
+    moved.unlink()
+    refused = ra.act(chosen, {"root": repo})
+    assert refused["ok"] is False
+    assert refused["changed"] == []
+    assert "cannot fix 1 missing installer script path(s): installer/ezur.ico" in refused["detail"]
+    assert script.read_text(encoding="utf-8") == original
+
+    (repo / "a").mkdir()
+    (repo / "b").mkdir()
+    (repo / "a" / "ezur.ico").write_bytes(b"icon")
+    (repo / "b" / "ezur.ico").write_bytes(b"icon")
+    duplicate = ra.act(chosen, {"root": repo})
+    assert duplicate["ok"] is False
+    assert "installer/ezur.ico (2 matches)" in duplicate["detail"]
+    (repo / "a" / "ezur.ico").unlink()
+    (repo / "b" / "ezur.ico").unlink()
+
+    moved.write_bytes(b"icon")
+    preview = ra.act(chosen, {"root": repo, "dryRun": True})
+    assert preview["ok"] is True
+    assert preview["changed"] == ["installer/ezur.iss"]
+    assert preview["detail"] == "dry run: would rewrite 1 installer script path(s) in installer/ezur.iss"
+    assert script.read_text(encoding="utf-8") == original
+
+    verify = {"kind": "verify_installer_script", "context": "installer/ezur.iss"}
+    failed = ra.act(verify, {"root": repo})
+    assert failed["ok"] is False
+    assert "installer script check failed" in failed["detail"]
+
+    result = ra.act(chosen, {"root": repo})
+    assert result["ok"] is True
+    assert result["changed"] == ["installer/ezur.iss"]
+    assert result["detail"] == "rewrote 1 moved installer script path(s) in installer/ezur.iss"
+    fixed = script.read_text(encoding="utf-8")
+    assert "SetupIconFile=..\\assets\\ezur.ico" in fixed
+    assert 'Source: "..\\dist_exe\\ezur.exe"' in fixed
+    assert ra._check_installer_script(repo)["ok"] is True
+    again = ra.act(chosen, {"root": repo})
+    assert again["ok"] is True
+    assert again["changed"] == []
+    assert again["detail"] == "checked 1 installer script path; skipped 1 generated path"
+    assert ra.act(verify, {"root": repo}) == {
+        "ok": True,
+        "changed": [],
+        "detail": "checked 1 installer script path; skipped 1 generated path",
+    }
+
+    script.unlink()
+    assert ra._check_installer_script(repo) == {"name": "installer_script", "ok": True, "detail": "no installer script"}
+    assert ra.act(chosen, {"root": repo}) == {"ok": True, "changed": [], "detail": "no installer script"}
+
+
+def test_status_shows_per_kind_recent_and_last_detail(tmp_path: Path) -> None:
+    fresh = ra.status(tmp_path)
+    assert fresh["per_kind"] == {}
+    fix = _candidate("fix_docs_index", "docs/README.md")
+    for index in range(2):
+        ra.learn(fix, {"ok": False, "changed": [], "detail": f"bad {index}"}, root=tmp_path)
+    for index in range(10):
+        summary = ra.learn(fix, {"ok": True, "changed": [], "detail": f"fixed {index}"}, root=tmp_path)
+    assert summary["per_kind"]["fix_docs_index"]["recent"] == {
+        "window": 10,
+        "wins": 10,
+        "tries": 10,
+        "rate": 1.0,
+    }
+    memory = _candidate("repair_memory", ".agent/memory.json")
+    ra.learn(memory, {"ok": True, "changed": [], "detail": "repaired"}, root=tmp_path)
+    summary = ra.learn(memory, {"ok": False, "changed": [], "detail": "still broken"}, root=tmp_path)
+    assert summary["per_kind"]["repair_memory"]["recent"] == {
+        "window": 10,
+        "wins": 1,
+        "tries": 2,
+        "rate": 0.5,
+    }
+    assert summary["per_kind"]["fix_docs_index"]["recent"] == {
+        "window": 10,
+        "wins": 10,
+        "tries": 10,
+        "rate": 1.0,
+    }
+    cycle = ra._cycle_memory(summary)
+    assert cycle["per_kind"]["repair_memory"]["recent"] == summary["per_kind"]["repair_memory"]["recent"]
+    done = _cli("status", "--root", str(tmp_path))
+    assert done.returncode == 0, done.stderr
+    assert "fix_docs_index: 10/12 wins" in done.stdout
+    assert "recent 10/10" in done.stdout
+    assert "repair_memory: 1/2 wins" in done.stdout
+    assert "recent 1/2" in done.stdout
+    assert "last: repair_memory at " in done.stdout
+    assert "· ok=False · still broken" in done.stdout

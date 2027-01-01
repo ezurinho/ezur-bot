@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -99,3 +100,17 @@ def find_running(lock_path: str | Path, timeout: float = 1.5) -> dict[str, Any] 
     if probe(record["url"], timeout=timeout):
         return record
     return None
+
+
+def port_in_use(host: str, port: int, timeout: float = 0.5) -> bool:
+    """True when something already listens on host:port."""
+    target = (host or "").strip().lower()
+    if target in {"", "0.0.0.0"}:
+        target = "127.0.0.1"
+    elif target == "::":
+        target = "::1"
+    try:
+        with socket.create_connection((target, int(port)), timeout=timeout):
+            return True
+    except OSError:
+        return False
