@@ -1,3 +1,4 @@
+import type { GateInfo } from "./gate";
 import type { PaperReplayInfo, SnapshotData, SnapshotMessage } from "./types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -862,6 +863,7 @@ export const api = {
       method: "POST",
     }),
   paperReplay: () => request<PaperReplayInfo>("/api/paper-replay"),
+  gate: () => request<GateInfo>("/api/gate"),
   research: () => request<import("./types").ResearchInfo>("/api/research"),
   researchHistory: () => request<import("./types").ResearchHistoryInfo>("/api/research/history"),
   agent: () => request<import("./types").AgentInfo>("/api/agent"),

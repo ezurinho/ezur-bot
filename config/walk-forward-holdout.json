@@ -1,0 +1,216 @@
+{
+  "version": "0.40.0",
+  "generated_utc": "2027-01-01T02:42:10Z",
+  "kind": "unseen_coin_holdout",
+  "window": {
+    "start": "2024-01-01",
+    "end": "2026-12-01",
+    "folds": [
+      "2024",
+      "2025",
+      "2026"
+    ]
+  },
+  "symbols": [
+    "ADA",
+    "AVAX",
+    "BNB",
+    "DOGE",
+    "DOT",
+    "ETC",
+    "LINK",
+    "LTC",
+    "NEAR"
+  ],
+  "data_dir": "data/okx",
+  "costs": {
+    "fee_taker_bps": 5.0,
+    "slippage_ticks": 1,
+    "half_spread_bps": 0.07,
+    "funding": "csv",
+    "funding_files": [
+      "BTC",
+      "ETH",
+      "SOL",
+      "XRP"
+    ],
+    "funding_note": "no funding CSV for the unseen coins, so funding is 0.00"
+  },
+  "rule": {
+    "window": {
+      "start": "2024-01-01",
+      "end": "2026-12-01"
+    },
+    "folds": [
+      "2024",
+      "2025",
+      "2026"
+    ],
+    "accept_min_trades": 40,
+    "accept_min_pf": 1.335,
+    "must_beat_baseline": true,
+    "must_be_positive_net": true,
+    "judge": "same frozen rule as the 5-coin walk-forward: at least 40 trades, PF at least 1.335, positive net and PF above the frozen baseline; the shipped profile is judged once on unseen coins"
+  },
+  "notes": [
+    "The 9 coins were not used by the 0.39.0 walk-forward ideas (BTC, ETH, FIL, SOL, XRP), so they are an unseen-coin holdout for those rules.",
+    "The 9 coins were part of the older 28-coin research for the base strategy, so they are not unseen for the base strategy parameters.",
+    "No funding CSV exists for these coins, so funding is 0.00; fees stay the shipped 5 bps taker, 1 tick slippage and half spread.",
+    "The sealed holdout from 2026-12-01 stays closed: the window ends at 2026-12-01 00:00 exclusive.",
+    "Each fold is its own portfolio window with fresh 25,000 equity so one fold fits the runner time limit; the total sums the folds and keeps the worst fold drawdown."
+  ],
+  "baseline": {
+    "id": "baseline",
+    "profile": "config/walk-forward-baseline.json",
+    "overrides": {},
+    "oos": {
+      "trades": 518,
+      "wins": 155,
+      "losses": 363,
+      "win_rate": 0.2992,
+      "gross_profit": 33427.89,
+      "gross_loss": 28481.6,
+      "profit_factor": 1.174,
+      "net": 4946.29,
+      "fees": 1170.34,
+      "funding": 0.0,
+      "closed_max_drawdown": 5436.9,
+      "return_pct": 19.79,
+      "max_drawdown": 5436.9,
+      "max_drawdown_pct": 21.75,
+      "folds": 3
+    },
+    "folds": [
+      {
+        "fold": "2024",
+        "from": "2024-01-01",
+        "to": "2025-01-01",
+        "trades": 174,
+        "wins": 61,
+        "losses": 113,
+        "win_rate": 0.3506,
+        "profit_factor": 1.103,
+        "net": 883.0,
+        "fees": 380.2,
+        "funding": 0.0,
+        "max_drawdown": 3517.18,
+        "max_drawdown_pct": 14.07,
+        "closed_max_drawdown": 3517.18,
+        "positive": true
+      },
+      {
+        "fold": "2025",
+        "from": "2025-01-01",
+        "to": "2026-01-01",
+        "trades": 179,
+        "wins": 45,
+        "losses": 134,
+        "win_rate": 0.2514,
+        "profit_factor": 1.222,
+        "net": 2045.55,
+        "fees": 344.66,
+        "funding": 0.0,
+        "max_drawdown": 2846.78,
+        "max_drawdown_pct": 11.39,
+        "closed_max_drawdown": 2846.78,
+        "positive": true
+      },
+      {
+        "fold": "2026",
+        "from": "2026-01-01",
+        "to": "2026-12-01",
+        "trades": 165,
+        "wins": 49,
+        "losses": 116,
+        "win_rate": 0.297,
+        "profit_factor": 1.189,
+        "net": 2017.74,
+        "fees": 445.49,
+        "funding": 0.0,
+        "max_drawdown": 5436.9,
+        "max_drawdown_pct": 21.75,
+        "closed_max_drawdown": 5436.9,
+        "positive": true
+      }
+    ]
+  },
+  "shipped": {
+    "id": "combined",
+    "profile": "profiles/okx/config.json",
+    "overrides": {},
+    "oos": {
+      "trades": 341,
+      "wins": 108,
+      "losses": 233,
+      "win_rate": 0.3167,
+      "gross_profit": 14663.73,
+      "gross_loss": 12249.76,
+      "profit_factor": 1.197,
+      "net": 2413.97,
+      "fees": 506.97,
+      "funding": 0.0,
+      "closed_max_drawdown": 2001.23,
+      "return_pct": 9.66,
+      "max_drawdown": 2001.23,
+      "max_drawdown_pct": 8.0,
+      "folds": 3
+    },
+    "folds": [
+      {
+        "fold": "2024",
+        "from": "2024-01-01",
+        "to": "2025-01-01",
+        "trades": 114,
+        "wins": 41,
+        "losses": 73,
+        "win_rate": 0.3596,
+        "profit_factor": 0.95,
+        "net": -193.87,
+        "fees": 151.74,
+        "funding": 0.0,
+        "max_drawdown": 1364.25,
+        "max_drawdown_pct": 5.46,
+        "closed_max_drawdown": 1364.25,
+        "positive": false
+      },
+      {
+        "fold": "2025",
+        "from": "2025-01-01",
+        "to": "2026-01-01",
+        "trades": 121,
+        "wins": 32,
+        "losses": 89,
+        "win_rate": 0.2645,
+        "profit_factor": 1.122,
+        "net": 465.38,
+        "fees": 157.5,
+        "funding": 0.0,
+        "max_drawdown": 1251.6,
+        "max_drawdown_pct": 5.01,
+        "closed_max_drawdown": 1251.6,
+        "positive": true
+      },
+      {
+        "fold": "2026",
+        "from": "2026-01-01",
+        "to": "2026-12-01",
+        "trades": 106,
+        "wins": 35,
+        "losses": 71,
+        "win_rate": 0.3302,
+        "profit_factor": 1.47,
+        "net": 2142.45,
+        "fees": 197.73,
+        "funding": 0.0,
+        "max_drawdown": 2001.23,
+        "max_drawdown_pct": 8.0,
+        "closed_max_drawdown": 2001.23,
+        "positive": true
+      }
+    ]
+  },
+  "accepted": false,
+  "verdict": "weak",
+  "reason": "out-of-sample profit factor 1.197 below 1.335",
+  "elapsed_s": 0.3
+}

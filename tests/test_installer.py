@@ -109,6 +109,7 @@ def test_pyinstaller_spec_bundles_the_files_the_exe_unpacks() -> None:
     assert "frontend" in spec and "dist" in spec
     assert '"CHANGELOG.md"' in spec
     assert '"config"' in spec and '"gates.json"' in spec
+    assert '"walk-forward.json"' in spec and '"walk-forward-holdout.json"' in spec
     assert '"data"' in spec and '"BTC_1m.csv"' in spec
     assert '"profiles"' in spec and '"demo"' in spec and '"okx"' in spec
     for module in ("server.main", "uvicorn.logging", "uvicorn.lifespan.on", "webview.platforms.edgechromium"):

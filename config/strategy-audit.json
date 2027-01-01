@@ -1,0 +1,643 @@
+{
+  "version": "0.40.0",
+  "generated_utc": "2027-01-01T02:55:00Z",
+  "mode": "fast",
+  "bars": 402,
+  "symbols": [
+    "AUDIT",
+    "BTC",
+    "PEER"
+  ],
+  "warmup": 62,
+  "ok": true,
+  "detail": "look-ahead: 945 bar outputs match on full and truncated data at 3 cutoffs; state: 402 bar outputs repeat exactly on a second pass with the same instance; recursive: 120 bar outputs match on the full history and on 3 shorter suffixes; indicators: 87/89 converge (recursive: klinger, price_volume_trend); canaries caught",
+  "lookahead": {
+    "ok": true,
+    "detail": "945 bar outputs match on full and truncated data at 3 cutoffs",
+    "checked": 945,
+    "cutoffs": [
+      {
+        "fraction": 0.6,
+        "cutoff": "2024-02-10T00:00:00+00:00",
+        "bars": 241,
+        "changed": 0
+      },
+      {
+        "fraction": 0.8,
+        "cutoff": "2024-02-23T12:00:00+00:00",
+        "bars": 322,
+        "changed": 0
+      },
+      {
+        "fraction": 0.95,
+        "cutoff": "2024-03-04T12:00:00+00:00",
+        "bars": 382,
+        "changed": 0
+      }
+    ],
+    "mismatches": []
+  },
+  "state": {
+    "ok": true,
+    "detail": "402 bar outputs repeat exactly on a second pass with the same instance",
+    "checked": 402,
+    "changed": []
+  },
+  "convergence": {
+    "ok": true,
+    "detail": "120 bar outputs match on the full history and on 3 shorter suffixes",
+    "checked": 120,
+    "warmup": 62,
+    "suffixes": [
+      {
+        "start": 0,
+        "bars": 402,
+        "checked": 0,
+        "mismatches": 0,
+        "skipped": false
+      },
+      {
+        "start": 60,
+        "bars": 342,
+        "checked": 40,
+        "mismatches": 0,
+        "skipped": false
+      },
+      {
+        "start": 120,
+        "bars": 282,
+        "checked": 40,
+        "mismatches": 0,
+        "skipped": false
+      },
+      {
+        "start": 180,
+        "bars": 222,
+        "checked": 40,
+        "mismatches": 0,
+        "skipped": false
+      }
+    ],
+    "mismatches": []
+  },
+  "indicators": {
+    "probes": 89,
+    "converged": 87,
+    "recursive": [
+      "klinger",
+      "price_volume_trend"
+    ],
+    "required": [
+      "highest_30",
+      "lowest_30",
+      "atr_14",
+      "sma_200",
+      "sma_50",
+      "adx_14"
+    ],
+    "required_ok": true,
+    "rows": [
+      {
+        "name": "highest_30",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "lowest_30",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "sma_20",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "sma_50",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "sma_200",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "ema_20",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "stdev_20",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "atr_14",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "rsi_14",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "adx_14",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "macd_histogram",
+        "ok": true,
+        "worst_diff": 3.2e-07,
+        "detail": "converged"
+      },
+      {
+        "name": "stochastic_kd",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "bollinger_percent_b",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "mfi_14",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "cci_20",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "supertrend",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "ichimoku",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "parabolic_sar",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "keltner_percent",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "williams_r",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "rate_of_change",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "aroon",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "chaikin_money_flow",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "awesome_oscillator",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "parkinson_volatility",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "vortex",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "trix",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "klinger",
+        "ok": false,
+        "worst_diff": 0.00987197,
+        "detail": "differs by 0.00987 when the first 200 bars are dropped"
+      },
+      {
+        "name": "elder_force",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "ease_of_movement",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "chandelier",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "efficiency_ratio",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "ulcer_index",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "ttm_squeeze",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "chaikin_oscillator",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "dpo",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "kst",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "mass_index",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "balance_of_power",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "fisher_transform",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "price_volume_trend",
+        "ok": false,
+        "worst_diff": 0.50641567,
+        "detail": "differs by 0.506 when the first 100 bars are dropped"
+      },
+      {
+        "name": "realized_skewness",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "return_autocorrelation",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "realized_volatility_pct",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "hurst_exponent",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "shannon_entropy",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "garman_klass_volatility",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "relative_vigor_index",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "center_of_gravity",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "stochastic_rsi",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "zscore",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "elder_ray",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "true_strength_index",
+        "ok": true,
+        "worst_diff": 3.11e-06,
+        "detail": "converged"
+      },
+      {
+        "name": "schaff_trend_cycle",
+        "ok": true,
+        "worst_diff": 2.955e-05,
+        "detail": "converged"
+      },
+      {
+        "name": "connors_rsi",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "ultimate_oscillator",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "kama_slope",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "twiggs_money_flow",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "bollinger_bandwidth",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "donchian_width",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "chaikin_volatility",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "market_facilitation_index",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "vertical_horizontal_filter",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "coppock_curve",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "elder_impulse",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "adxr",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "t3_slope",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "linear_regression_r2",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "range_contraction",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "hma_slope",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "alma_slope",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "cmo",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "yang_zhang_volatility",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "yang_zhang_ratio",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "variance_ratio",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "mcginley_slope",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "heikin_ashi_trend",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "zlema_slope",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "laguerre_rsi",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "volume_oscillator",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "ad_line_slope",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "obv_trend",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "vwap_distance_pct",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "volume_rank",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "dollar_volume_millions",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "close_streak",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "high_distance_pct",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "low_distance_pct",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      },
+      {
+        "name": "rsi_divergence",
+        "ok": true,
+        "worst_diff": 0.0,
+        "detail": "converged"
+      }
+    ]
+  },
+  "canaries": {
+    "lookahead_caught": true,
+    "recursive_caught": true,
+    "lookahead_detail": "8 look-ahead mismatch(es): the output at a bar changed when later bars were removed (first at 2024-01-04T04:00:00+00:00)",
+    "recursive_detail": "8 recursive mismatch(es): the output at a bar changed when the first bars of the history were dropped (first at 2024-03-01T08:00:00+00:00)"
+  },
+  "elapsed_s": 1.34
+}

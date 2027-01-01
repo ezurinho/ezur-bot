@@ -2,22 +2,22 @@
   "version": 1,
   "stats": {
     "refresh_manifests": {
-      "wins": 15,
+      "wins": 16,
       "losses": 0,
-      "tries": 15,
-      "last": "2027-01-01T02:12:20Z",
+      "tries": 16,
+      "last": "2027-01-01T19:01:13Z",
       "streak": 0,
       "contexts": {
         "data": {
-          "wins": 14,
+          "wins": 15,
           "losses": 0,
-          "tries": 14,
+          "tries": 15,
           "streak": 0,
-          "last": "2027-01-01T02:12:20Z",
-          "win_streak": 12
+          "last": "2027-01-01T19:01:13Z",
+          "win_streak": 13
         }
       },
-      "win_streak": 12
+      "win_streak": 13
     },
     "fix_gitignore": {
       "wins": 3,
@@ -160,6 +160,24 @@
           "streak": 0,
           "win_streak": 1,
           "last": "2027-01-01T02:12:30Z"
+        }
+      }
+    },
+    "verify_installer_script": {
+      "wins": 1,
+      "losses": 0,
+      "tries": 1,
+      "streak": 0,
+      "win_streak": 1,
+      "last": "2027-01-01T19:01:19Z",
+      "contexts": {
+        "installer/ezur.iss": {
+          "wins": 1,
+          "losses": 0,
+          "tries": 1,
+          "streak": 0,
+          "win_streak": 1,
+          "last": "2027-01-01T19:01:19Z"
         }
       }
     }
@@ -445,6 +463,27 @@
       "score": 0.025,
       "ok": true,
       "detail": "13 workflow files and 5 module calls exist",
+      "verify": true,
+      "explore": true
+    },
+    {
+      "ts": "2027-01-01T19:01:13Z",
+      "kind": "refresh_manifests",
+      "context": "data",
+      "title": "Verify data manifests",
+      "score": 0.3338990977611482,
+      "ok": true,
+      "detail": "133 data manifests and 11 dataset entries match",
+      "verify": true
+    },
+    {
+      "ts": "2027-01-01T19:01:19Z",
+      "kind": "verify_installer_script",
+      "context": "installer/ezur.iss",
+      "title": "Verify installer script paths",
+      "score": 0.01875,
+      "ok": true,
+      "detail": "checked 1 installer script path; skipped 1 generated path",
       "verify": true,
       "explore": true
     }

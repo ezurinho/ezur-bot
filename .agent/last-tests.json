@@ -1,8 +1,8 @@
 {
-  "total": 2933,
-  "passed": 2922,
+  "total": 2970,
+  "passed": 2959,
   "failed": 0,
   "skipped": 11,
-  "command": "python -m pytest tests -n 8 --dist loadfile",
-  "recorded_utc": "2027-01-01T02:12:11Z"
+  "command": "python -m pytest tests (3 balanced groups, -n 8 --dist loadfile) + tests/test_repo_agent.py",
+  "recorded_utc": "2027-01-01T19:01:02Z"
 }

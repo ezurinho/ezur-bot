@@ -186,6 +186,13 @@ PLACEHOLDER_SKIP_PREFIXES = (
 PLACEHOLDER_SELF = "scripts/check_docs_placeholders.py"
 
 CHECK_RULES: dict[str, dict[str, Any]] = {
+    "strategy_audit": {
+        "kind": "flag_strategy_audit",
+        "context": "server/strategy",
+        "title": "Flag strategy audit failure",
+        "base": 0.86,
+        "reason": "The look-ahead, state or recursive audit failed on the shipped strategy: an output changes with future bars or with the history start.",
+    },
     "oos_validation": {
         "kind": "flag_oos_validation",
         "context": "config/walk-forward.json",
@@ -400,6 +407,15 @@ FALLBACK_CANDIDATES: list[dict[str, Any]] = [
         "base": 0.01,
         "reason": "No failing check left: verify that the saved walk-forward result is complete, has no look-ahead and its verdicts follow the rule.",
         "expected": "The saved walk-forward result is complete, has no look-ahead and its verdicts follow the rule.",
+    },
+    {
+        "kind": "verify_strategy_audit",
+        "context": "server/strategy",
+        "check": "strategy_audit",
+        "title": "Verify strategy audit",
+        "base": 0.005,
+        "reason": "No failing check left: verify that the shipped strategy passes the look-ahead, state and recursive audit.",
+        "expected": "The shipped strategy passes the look-ahead, state and recursive audit and the canaries are caught.",
     },
 ]
 
@@ -2341,6 +2357,53 @@ def _act_verify_oos_validation(root: Path, dry_run: bool) -> dict[str, Any]:
     return {"ok": False, "changed": [], "detail": str(check["detail"])[:400]}
 
 
+def _check_strategy_audit(root: Path) -> dict[str, Any]:
+    """Run the look-ahead, state and recursive audit on the shipped strategy."""
+    try:
+        from .strategy_audit import run_audit
+    except Exception as error:  # noqa: BLE001 - an unreadable audit module is a failed check
+        return {
+            "name": "strategy_audit",
+            "ok": False,
+            "detail": f"audit module unreadable: {type(error).__name__}: {error}"[:300],
+        }
+    try:
+        report = run_audit(mode="fast", root=root, write=False)
+    except Exception as error:  # noqa: BLE001
+        return {
+            "name": "strategy_audit",
+            "ok": False,
+            "detail": f"audit failed: {type(error).__name__}: {error}"[:300],
+        }
+    return {
+        "name": "strategy_audit",
+        "ok": bool(report.get("ok")),
+        "detail": str(report.get("detail") or "")[:400],
+    }
+
+
+def _act_flag_strategy_audit(root: Path, dry_run: bool) -> dict[str, Any]:
+    """Report a strategy audit failure. The strategy is never edited here."""
+    check = _check_strategy_audit(root)
+    if check["ok"]:
+        return {"ok": True, "changed": [], "detail": str(check["detail"])}
+    return {
+        "ok": False,
+        "changed": [],
+        "detail": (
+            f"the strategy audit failed: {check['detail']} "
+            "Run python -m server.strategy_audit run and fix the strategy or indicator."
+        )[:400],
+    }
+
+
+def _act_verify_strategy_audit(root: Path, dry_run: bool) -> dict[str, Any]:
+    check = _check_strategy_audit(root)
+    if check["ok"]:
+        return {"ok": True, "changed": [], "detail": str(check["detail"])}
+    return {"ok": False, "changed": [], "detail": str(check["detail"])[:400]}
+
+
 def _int_value(value: Any, default: int = 0) -> int:
     if isinstance(value, bool):
         return default
@@ -2776,6 +2839,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         workflow_refs_future = pool.submit(_timed, _check_workflow_refs, root_path)
         attribution_future = pool.submit(_timed, _check_attribution, root_path)
         oos_validation_future = pool.submit(_timed, _check_oos_validation, root_path)
+        strategy_audit_future = pool.submit(_timed, _check_strategy_audit, root_path)
         ci_future = pool.submit(_ci_signal, root_path, options)
         deps_future = pool.submit(_deps_signal, root_path)
         git_future = pool.submit(_git_signal, root_path)
@@ -2809,6 +2873,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         checks.append(workflow_refs_future.result())
         checks.append(attribution_future.result())
         checks.append(oos_validation_future.result())
+        checks.append(strategy_audit_future.result())
         ci = ci_future.result()
         deps = deps_future.result()
         git = git_future.result()
@@ -2881,6 +2946,8 @@ def _expected_for(kind: str, observation: dict[str, Any]) -> str:
         return "The newest commit author and committer are ezurinho with no AI attribution line."
     if kind in {"flag_oos_validation", "verify_oos_validation"}:
         return "The saved walk-forward result is complete, has no look-ahead and its verdicts follow the rule."
+    if kind in {"flag_strategy_audit", "verify_strategy_audit"}:
+        return "The shipped strategy passes the look-ahead, state and recursive audit and the canaries are caught."
     return "The check passes."
 
 
@@ -3864,6 +3931,10 @@ def act(candidate: dict[str, Any], options: dict[str, Any] | None = None) -> dic
             return _act_flag_oos_validation(root, dry_run)
         if kind == "verify_oos_validation":
             return _act_verify_oos_validation(root, dry_run)
+        if kind == "flag_strategy_audit":
+            return _act_flag_strategy_audit(root, dry_run)
+        if kind == "verify_strategy_audit":
+            return _act_verify_strategy_audit(root, dry_run)
         if kind == "repair_memory":
             return _act_repair_memory(root, dry_run)
     except Exception as error:  # noqa: BLE001 - an action failure is learned, never hidden

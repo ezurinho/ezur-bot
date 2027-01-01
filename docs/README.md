@@ -253,6 +253,7 @@
 - [round-0.24.0-research.md](research/round-0.24.0-research.md) - Round 0.24.0 research: what the public sources say and the gate plan
 - [round-0.24.0.md](research/round-0.24.0.md) - Round 0.24.0: new families (FRAMA, PPO, SMI, PFE, Renko, Chande forecast oscillator, options expiration week, SOXX/ITB/XRT/EWZ, MARA)
 - [round-0.39.0.md](research/round-0.39.0.md) - Round 0.39.0: honest out-of-sample walk-forward validation, real fees and funding
+- [round-0.40.0.md](research/round-0.40.0.md) - Round 0.40.0: unseen-coin holdout, look-ahead and recursive analyzers, train-only search
 - [round-0.23.0-futures.md](research/round-0.23.0-futures.md) - Round 0.23.0 futures note: the Nasdaq prop firm reel and the paper test pace
 - [round-0.21.0-preregistration.md](research/round-0.21.0-preregistration.md) - Round 0.21.0 pre-registration: the native research agent on the 0.6.0 baseline with new families
 - [round-0.19.0-research.md](research/round-0.19.0-research.md) - Round 0.19.0 research: what the public sources say and the gate plan

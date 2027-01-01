@@ -178,6 +178,7 @@ def _observation(*failing: str) -> dict:
         "workflow_refs",
         "attribution",
         "oos_validation",
+        "strategy_audit",
         "installer_script",
     ]
     checks = [
@@ -395,6 +396,7 @@ def test_real_cycle_on_the_repo_checks_writes_memory(repo: Path) -> None:
         "workflow_refs",
         "attribution",
         "oos_validation",
+        "strategy_audit",
         "installer_script",
     }
     assert all(check["ok"] for check in checks.values()), checks
@@ -439,12 +441,13 @@ def test_nothing_to_do_keeps_the_observation_in_memory(repo: Path) -> None:
         {"kind": "verify_attribution", "context": "HEAD", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "verify_oos_validation", "context": "config/walk-forward.json", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "verify_installer_script", "context": "installer/ezur.iss", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
+        {"kind": "verify_strategy_audit", "context": "server/strategy", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
     ]
     ra.save_memory(memory, repo)
     report = ra.run_cycle({"root": repo, "ci": False})
     assert report["chosen"] is None
     assert report["result"] is None
-    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 12 blocked"
+    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 13 blocked"
     saved = ra.load_memory(repo)
     assert saved["idle_cycles"] == 1
     assert saved["last_observation"]["checks"]
@@ -484,6 +487,7 @@ def test_observe_runs_the_real_repo_checks() -> None:
         "workflow_refs",
         "attribution",
         "oos_validation",
+        "strategy_audit",
         "installer_script",
     }
     assert all(check["ok"] for check in checks.values()), checks
@@ -492,7 +496,7 @@ def test_observe_runs_the_real_repo_checks() -> None:
     assert "passes the attribution check" in checks["attribution"]["detail"]
     assert checks["installer_script"]["detail"] == "checked 1 installer script path; skipped 1 generated path"
     assert observation["summary"]["checks_ok"] == len(observation["checks"])
-    assert observation["summary"]["checks_total"] == 21
+    assert observation["summary"]["checks_total"] == 22
     assert observation["summary"]["failed"] == []
     assert observation["summary"]["slowest_check"] in checks
     assert observation["summary"]["slowest_ms"] >= 0
@@ -737,7 +741,7 @@ def test_cli_plain_output_shows_the_report_line(repo: Path) -> None:
     done = _cli("run", "--root", str(repo))
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[0] == "agent: Verify data manifests · hit rate 100% (1/1) · 0 blocked"
-    assert "checks: 21/21 ok" in done.stdout
+    assert "checks: 22/22 ok" in done.stdout
     assert "slowest:" in done.stdout
     plain = _cli("status", "--root", str(repo))
     assert plain.returncode == 0
@@ -1140,6 +1144,7 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "verify_installer_script",
         "verify_attribution",
         "verify_oos_validation",
+        "verify_strategy_audit",
     ]
     assert [item["title"] for item in candidates] == [
         "Verify data manifests",
@@ -1154,6 +1159,7 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "Verify installer script paths",
         "Verify commit attribution",
         "Verify out-of-sample validation",
+        "Verify strategy audit",
     ]
     for candidate in candidates:
         result = ra.act(candidate, {"root": repo})
@@ -1355,8 +1361,8 @@ def test_observe_runs_ci_and_deps_inside_the_pool(repo: Path, monkeypatch) -> No
     monkeypatch.setattr(ra, "_deps_signal", fake_deps)
     observation = ra.observe(repo, {"ci": False})
     assert sorted(calls) == ["ci", "deps"]
-    assert observation["summary"]["checks_total"] == 21
-    assert observation["summary"]["checks_ok"] == 21
+    assert observation["summary"]["checks_total"] == 22
+    assert observation["summary"]["checks_ok"] == 22
     assert observation["summary"]["failed"] == []
     assert observation["ci"]["state"] == "unknown"
     assert observation["deps"]["manifest"].startswith("requirements.txt")
@@ -2527,9 +2533,10 @@ def test_attribution_check_catches_bad_commit_and_flags_without_rewriting(repo: 
     }
     assert ra.act(chosen, {"root": repo})["ok"] is True
     candidates = ra.decide(_observation(), memory=ra._fresh_memory())
-    assert candidates[-2]["kind"] == "verify_attribution"
-    assert candidates[-2]["verify"] is True
-    assert candidates[-1]["kind"] == "verify_oos_validation"
+    assert candidates[-3]["kind"] == "verify_attribution"
+    assert candidates[-3]["verify"] is True
+    assert candidates[-2]["kind"] == "verify_oos_validation"
+    assert candidates[-1]["kind"] == "verify_strategy_audit"
 
 
 def test_blocked_view_shows_the_newest_failure_detail(tmp_path: Path) -> None:
@@ -2771,7 +2778,69 @@ def test_oos_validation_check_catches_missing_and_broken_results(repo: Path) -> 
     assert ra.act(chosen, {"root": repo})["ok"] is True
 
     candidates = ra.decide(_observation(), memory=ra._fresh_memory())
-    assert candidates[-1]["kind"] == "verify_oos_validation"
-    assert candidates[-1]["verify"] is True
-    assert candidates[-1]["title"] == "Verify out-of-sample validation"
+    assert candidates[-2]["kind"] == "verify_oos_validation"
+    assert candidates[-2]["verify"] is True
+    assert candidates[-2]["title"] == "Verify out-of-sample validation"
+    assert candidates[-1]["kind"] == "verify_strategy_audit"
 
+
+
+# --------------------------------------------------------------------------- #
+# round 0.40.0: strategy audit check, flag action and verify fallback
+# --------------------------------------------------------------------------- #
+
+
+def test_strategy_audit_check_passes_and_flags_a_broken_strategy(repo: Path, monkeypatch) -> None:
+    from server import strategy_audit
+
+    valid = ra._check_strategy_audit(repo)
+    assert valid["name"] == "strategy_audit"
+    assert valid["ok"] is True
+    assert "look-ahead:" in valid["detail"]
+    assert "canaries caught" in valid["detail"]
+
+    chosen = ra.decide(_observation("strategy_audit"), memory=ra._fresh_memory())[0]
+    assert chosen["kind"] == "flag_strategy_audit"
+    assert chosen["title"] == "Flag strategy audit failure"
+    assert chosen["context"] == "server/strategy"
+    assert chosen["base"] == pytest.approx(0.86)
+    assert (
+        chosen["expected"]
+        == "The shipped strategy passes the look-ahead, state and recursive audit and the canaries are caught."
+    )
+    assert ra.act(chosen, {"root": repo})["ok"] is True
+    verify = {"kind": "verify_strategy_audit", "context": "server/strategy"}
+    done = ra.act(verify, {"root": repo})
+    assert done["ok"] is True
+    assert done["changed"] == []
+    assert "look-ahead:" in done["detail"]
+
+    def failing(*args, **kwargs):
+        return {"ok": False, "detail": "look-ahead mismatch at 2024-02-01T00:00:00+00:00"}
+
+    monkeypatch.setattr(strategy_audit, "run_audit", failing)
+    broken = ra._check_strategy_audit(repo)
+    assert broken == {
+        "name": "strategy_audit",
+        "ok": False,
+        "detail": "look-ahead mismatch at 2024-02-01T00:00:00+00:00",
+    }
+    flagged = ra.act(chosen, {"root": repo})
+    assert flagged["ok"] is False
+    assert flagged["changed"] == []
+    assert "the strategy audit failed" in flagged["detail"]
+    assert "python -m server.strategy_audit run" in flagged["detail"]
+    assert ra.act(verify, {"root": repo})["ok"] is False
+
+    def exploding(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(strategy_audit, "run_audit", exploding)
+    crashed = ra._check_strategy_audit(repo)
+    assert crashed["ok"] is False
+    assert crashed["detail"] == "audit failed: RuntimeError: boom"
+
+    candidates = ra.decide(_observation(), memory=ra._fresh_memory())
+    assert candidates[-1]["kind"] == "verify_strategy_audit"
+    assert candidates[-1]["verify"] is True
+    assert candidates[-1]["title"] == "Verify strategy audit"

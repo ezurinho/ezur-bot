@@ -5,6 +5,7 @@ import { AnimatedNumber } from "../components/AnimatedNumber";
 import { DispatchButton } from "../components/Controls";
 import { SimplePositionChart } from "../components/SimplePositionChart";
 import { SystemHealth } from "../components/SystemHealth";
+import { GateCard } from "../components/GateCard";
 import { milestoneLine, lastReachedMilestone } from "../paperMilestones";
 import { useClock } from "../components/Sparkline";
 import { plainReason, unblockHint } from "../reasons";
@@ -60,6 +61,7 @@ import {
   paperReplayWindow,
 } from "../paperReplay";
 import type { AgentInfo, PaperReplayInfo, ResearchInfo } from "../types";
+import type { GateInfo } from "../gate";
 import { researchHeadline } from "../research";
 import {
   agentBlockedLine,
@@ -520,6 +522,7 @@ export function SimpleDashboard({
   const [rebuildError, setRebuildError] = useState<string | null>(null);
   const [equity, setEquity] = useState<ForwardEquity | null>(null);
   const [paperReplay, setPaperReplay] = useState<PaperReplayInfo | null>(null);
+  const [gate, setGate] = useState<GateInfo | null>(null);
   const [research, setResearch] = useState<ResearchInfo | null>(null);
   const [agent, setAgent] = useState<AgentInfo | null>(null);
   // The folded cards request their own data, so they mount only when opened.
@@ -753,6 +756,20 @@ export function SimpleDashboard({
     return () => {
       alive = false;
       if (timer !== null) window.clearTimeout(timer);
+    };
+  }, []);
+
+  // The real-money gate and the unseen-coin holdout: read once on load.
+  useEffect(() => {
+    let alive = true;
+    if (typeof api.gate !== "function") return;
+    Promise.resolve(api.gate())
+      .then((res) => {
+        if (alive && res && typeof res === "object") setGate(res as GateInfo);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
     };
   }, []);
 
@@ -1752,6 +1769,8 @@ export function SimpleDashboard({
           ) : null}
         </div>
       </section>
+
+      <GateCard gate={gate} />
 
       <SystemHealth />
 

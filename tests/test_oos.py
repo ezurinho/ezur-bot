@@ -384,3 +384,250 @@ def test_gate_endpoint_reads_the_paper_book_and_the_walk_forward(client, monkeyp
     assert body["verdict"].startswith("no real money: 0 of 40 paper trades closed, 40 left to the gate")
     assert "OOS PF 2.6" in body["verdict"]
 
+
+
+# --------------------------------------------------------------------------- #
+# round 0.40.0: unseen-coin holdout on the 9 other OKX 4h coins
+# --------------------------------------------------------------------------- #
+
+
+def _holdout_fake(pnl_shipped: float = 80.0, pnl_baseline: float = 60.0, trades: int = 45, calls=None):
+    from datetime import timedelta
+
+    def fake(settings, start, end, folder=None):
+        shipped = settings.strategy.params.get("bbw_mode") == "above"
+        if calls is not None:
+            calls.append(
+                (
+                    start.date().isoformat(),
+                    end.date().isoformat(),
+                    shipped,
+                    settings.instruments.primary,
+                    len(settings.instruments.items),
+                )
+            )
+        pnl = pnl_shipped if shipped else pnl_baseline
+        rows = [
+            _Trade(
+                datetime(start.year, start.month, 1, tzinfo=timezone.utc) + timedelta(days=i),
+                pnl if i % 3 else -40.0,
+            )
+            for i in range(trades)
+        ]
+        return SimpleNamespace(trades=rows, metrics={"max_drawdown": 300.0})
+
+    return fake
+
+
+def test_holdout_settings_builds_the_nine_unseen_coins() -> None:
+    base = oos.load_profile(PROFILE)
+    specs = oos.contract_specs()
+    settings = oos.holdout_settings(base, specs=specs)
+    from server.portfolio_engine import portfolio_symbols
+
+    assert oos.HOLDOUT_COINS == ("ADA", "AVAX", "BNB", "DOGE", "DOT", "ETC", "LINK", "LTC", "NEAR")
+    assert portfolio_symbols(settings) == list(oos.HOLDOUT_COINS)
+    assert settings.instruments.primary == "ADA"
+    assert settings.portfolio.selection == "fixed"
+    assert settings.portfolio.core_symbols == []
+    assert len(settings.instruments.items) == 9
+    assert [item.symbol for item in settings.instruments.items] == list(oos.HOLDOUT_COINS)
+    ada = settings.instruments.items[0]
+    assert ada.role == "primary"
+    assert ada.contract_size == specs["ADA"]["ct_val"]
+    assert ada.tick_size == specs["ADA"]["tick_sz"]
+    assert ada.tick_value == pytest.approx(ada.contract_size * ada.tick_size)
+    assert settings.instruments.items[1].role == "context"
+    assert settings.risk.max_cost_r == base["risk"]["max_cost_r"]
+    assert settings.strategy.params.get("bbw_mode") == base["strategy"]["params"].get("bbw_mode")
+    assert base["portfolio"]["symbols"] == ["BTC", "ETH", "FIL", "SOL", "XRP"]
+    assert base["instruments"]["primary"] == "BTC"
+    with pytest.raises(ValueError):
+        oos.holdout_settings(base, [])
+
+
+def test_coin_item_falls_back_without_contract_specs() -> None:
+    item = oos.coin_item("XYZ", specs={})
+    assert item["symbol"] == "XYZ"
+    assert item["role"] == "context"
+    assert item["venue_symbol"] == "XYZ-USDT-SWAP"
+    assert item["contract_size"] == 1.0
+    assert item["tick_size"] == 0.01
+    assert item["tick_value"] == 0.01
+    assert item["decimals"] == 2
+    assert item["session_template"] == "CRYPTO24"
+    bad = oos.coin_item("BAD", primary=True, specs={"BAD": {"ct_val": "oops", "tick_sz": -1}})
+    assert bad["role"] == "primary"
+    assert bad["contract_size"] == 1.0
+    assert bad["tick_size"] == 0.01
+    tiny = oos.coin_item("TINY", specs={"TINY": {"ct_val": 1000, "tick_sz": 0.00001}})
+    assert tiny["decimals"] == 6
+    assert tiny["tick_value"] == pytest.approx(0.01)
+
+
+def test_run_holdout_writes_a_confirmed_result_that_passes_check_holdout(tmp_path: Path, monkeypatch) -> None:
+    calls: list[tuple] = []
+    monkeypatch.setattr(oos, "engine_window", _holdout_fake(80.0, 60.0, calls=calls))
+    result = oos.run_holdout(root=tmp_path, folder=tmp_path, write=True)
+    assert len(calls) == 6
+    assert [call[2] for call in calls] == [True, True, True, False, False, False]
+    assert all(call[3] == "ADA" and call[4] == 9 for call in calls)
+    assert [call[0] for call in calls] == ["2024-01-01", "2025-01-01", "2026-01-01"] * 2
+    assert result["kind"] == "unseen_coin_holdout"
+    assert result["symbols"] == list(oos.HOLDOUT_COINS)
+    assert result["window"] == {"start": "2024-01-01", "end": "2026-12-01", "folds": ["2024", "2025", "2026"]}
+    assert result["shipped"]["oos"]["trades"] == 135
+    assert result["shipped"]["oos"]["profit_factor"] == 4.0
+    assert result["baseline"]["oos"]["profit_factor"] == 3.0
+    assert result["shipped"]["oos"]["fees"] == 135.0
+    assert result["shipped"]["oos"]["funding"] == 13.5
+    assert result["shipped"]["oos"]["max_drawdown"] == 300.0
+    assert [fold["fold"] for fold in result["shipped"]["folds"]] == ["2024", "2025", "2026"]
+    assert all(fold["trades"] == 45 for fold in result["shipped"]["folds"])
+    assert result["accepted"] is True
+    assert result["verdict"] == "confirmed"
+    assert result["costs"]["funding"] == "csv"
+    assert any("2026-12-01" in note for note in result["notes"])
+    assert result["rule"]["accept_min_trades"] == 40
+    assert result["rule"]["accept_min_pf"] == 1.335
+    saved = json.loads((tmp_path / "config" / "walk-forward-holdout.json").read_text(encoding="utf-8"))
+    assert saved["version"] == result["version"]
+    check = oos.check_holdout(saved)
+    assert check["ok"] is True, check["detail"]
+    assert "shipped PF 4.0" in check["detail"]
+    assert "vs baseline PF 3.0" in check["detail"]
+    assert "-> confirmed" in check["detail"]
+    assert oos.load_holdout(tmp_path)["verdict"] == "confirmed"
+
+
+def test_run_holdout_reports_weak_when_the_shipped_profile_loses_to_the_baseline(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(oos, "engine_window", _holdout_fake(60.0, 80.0))
+    result = oos.run_holdout(root=tmp_path, folder=tmp_path, write=False)
+    assert result["accepted"] is False
+    assert result["verdict"] == "weak"
+    assert "below" in result["reason"] or "not above" in result["reason"]
+    assert oos.check_holdout(result)["ok"] is True
+    assert oos.load_holdout(tmp_path) is None
+    low = _holdout_fake(1.0, 0.5, trades=10)
+    monkeypatch.setattr(oos, "engine_window", low)
+    weak = oos.run_holdout(root=tmp_path / "second", folder=tmp_path, write=False)
+    assert weak["verdict"] == "weak"
+    assert "below 40" in weak["reason"]
+
+
+def test_check_holdout_catches_lies_wrong_coins_and_the_sealed_window(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(oos, "engine_window", _holdout_fake())
+    result = oos.run_holdout(root=tmp_path, folder=tmp_path, write=False)
+    assert oos.check_holdout(None)["ok"] is False
+    lying = json.loads(json.dumps(result))
+    lying["verdict"] = "weak"
+    assert "verdict weak differs from confirmed" in oos.check_holdout(lying)["detail"]
+    lied = json.loads(json.dumps(result))
+    lied["accepted"] = False
+    assert "but the rule says True" in oos.check_holdout(lied)["detail"]
+    coins = json.loads(json.dumps(result))
+    coins["symbols"] = ["BTC"] + list(oos.HOLDOUT_COINS[1:])
+    assert "holdout coins differ" in oos.check_holdout(coins)["detail"]
+    sealed = json.loads(json.dumps(result))
+    sealed["window"]["end"] = "2027-01-01"
+    assert "after 2026-12-01" in oos.check_holdout(sealed)["detail"]
+    folds = json.loads(json.dumps(result))
+    folds["shipped"]["folds"] = folds["shipped"]["folds"][:2]
+    assert "folds are incomplete" in oos.check_holdout(folds)["detail"]
+    kind = json.loads(json.dumps(result))
+    kind["kind"] = "walk_forward"
+    assert "not an unseen-coin holdout" in oos.check_holdout(kind)["detail"]
+    rule = json.loads(json.dumps(result))
+    rule["rule"]["accept_min_pf"] = 2.0
+    assert "rule targets differ" in oos.check_holdout(rule)["detail"]
+
+
+def test_run_holdout_budget_stops_between_windows_and_the_cache_resumes(tmp_path: Path, monkeypatch) -> None:
+    calls: list[tuple] = []
+    monkeypatch.setattr(oos, "engine_window", _holdout_fake(calls=calls))
+    first = oos.run_holdout(root=tmp_path, folder=tmp_path, write=False, budget_s=0)
+    assert first["incomplete"] is True
+    assert first["windows_done"] == 1
+    assert len(calls) == 1
+    second = oos.run_holdout(root=tmp_path, folder=tmp_path, write=False, budget_s=0)
+    assert second["incomplete"] is True
+    assert second["windows_done"] == 2
+    assert len(calls) == 2
+    done = oos.run_holdout(root=tmp_path, folder=tmp_path, write=True, budget_s=1000)
+    assert done.get("incomplete") is None
+    assert len(calls) == 6
+    again = oos.run_holdout(root=tmp_path, folder=tmp_path, write=False, budget_s=1000)
+    assert again.get("incomplete") is None
+    assert len(calls) == 6
+    assert again["verdict"] == "confirmed"
+
+
+def test_gate_status_and_current_gate_include_the_holdout_block(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(oos, "engine_window", _holdout_fake())
+    oos.run_holdout(root=tmp_path, folder=tmp_path, write=True)
+    holdout = oos.load_holdout(tmp_path)
+    paper = {"trades": 1, "profit_factor": None, "target_trades": 40, "target_pf": 1.335, "reached": False}
+    block = oos.gate_status(paper, {"baseline": {"oos": {"profit_factor": 2.5, "trades": 200}}, "accepted": []}, holdout)
+    assert block["holdout"]["pf_oos"] == 4.0
+    assert block["holdout"]["trades"] == 135
+    assert block["holdout"]["baseline_pf_oos"] == 3.0
+    assert block["holdout"]["verdict"] == "confirmed"
+    assert block["holdout"]["coins"] == list(oos.HOLDOUT_COINS)
+    assert "unseen-coin holdout PF 4.0 on 135 trades (confirmed)" in block["verdict"]
+    plain = oos.gate_status(paper, {"baseline": {"oos": {"profit_factor": 2.5, "trades": 200}}, "accepted": []})
+    assert plain["holdout"] is None
+    assert "unseen-coin holdout" not in plain["verdict"]
+    (tmp_path / "config").mkdir(exist_ok=True)
+    (tmp_path / "config" / "walk-forward.json").write_text(
+        json.dumps({"baseline": {"oos": {"profit_factor": 2.5, "trades": 200}}, "accepted": []}),
+        encoding="utf-8",
+    )
+    current = oos.current_gate(root=tmp_path, now=datetime(2027, 1, 1, tzinfo=timezone.utc))
+    assert current["pf_oos"] == 2.5
+    assert current["holdout"]["pf_oos"] == 4.0
+    assert "unseen-coin holdout PF 4.0" in current["verdict"]
+
+
+def test_holdout_cli_prints_the_table_and_writes_the_file(tmp_path: Path, monkeypatch, capsys) -> None:
+    monkeypatch.setattr(oos, "engine_window", _holdout_fake())
+    assert oos.main(["holdout", "--root", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert "unseen-coin holdout" in out
+    assert "shipped OOS" in out
+    assert "baseline OOS" in out
+    assert "verdict: confirmed" in out
+    assert "note: The 9 coins were not used" in out
+    assert (tmp_path / "config" / "walk-forward-holdout.json").is_file()
+    assert oos.main(["holdout-show", "--root", str(tmp_path)]) == 0
+    shown = capsys.readouterr().out
+    assert "folds:" in shown
+    assert oos.main(["holdout-show", "--json", "--root", str(tmp_path)]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["verdict"] == "confirmed"
+    assert oos.main(["holdout-show", "--root", str(tmp_path / "missing")]) == 1
+    assert "no saved result" in capsys.readouterr().out
+    assert oos.main(["holdout", "--dry-run", "--json", "--root", str(tmp_path / "other")]) == 0
+    dry = json.loads(capsys.readouterr().out)
+    assert dry["verdict"] == "confirmed"
+    assert not (tmp_path / "other" / "config" / "walk-forward-holdout.json").exists()
+    assert oos.main(["gate", "--root", str(tmp_path)]) == 0
+    gate_out = capsys.readouterr().out
+    assert "gate:" in gate_out
+    assert "holdout: PF 4.0" in gate_out
+    assert "confirmed" in gate_out
+
+
+def test_the_committed_holdout_result_is_valid() -> None:
+    result = oos.load_holdout(ROOT)
+    assert result is not None, "config/walk-forward-holdout.json is missing; run python -m server.oos holdout"
+    check = oos.check_holdout(result)
+    assert check["ok"] is True, check["detail"]
+    assert result["symbols"] == list(oos.HOLDOUT_COINS)
+    assert result["window"]["end"] <= "2026-12-01"
+    assert result["shipped"]["oos"]["trades"] >= 40
+    assert result["baseline"]["oos"]["trades"] >= 40
+    assert result["shipped"]["oos"]["fees"] > 0
+    assert result["shipped"]["oos"]["funding"] == 0.0
+    assert result["verdict"] in {"confirmed", "weak"}
+    assert result["costs"]["fee_taker_bps"] == 5.0
+    assert any("sealed holdout" in note for note in result["notes"])

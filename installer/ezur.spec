@@ -133,6 +133,8 @@ DATAS = [
     (str(ROOT / "config" / "gates.json"), "config"),
     # Out-of-sample walk-forward result: the baseline OOS profit factor the gate reads.
     (str(ROOT / "config" / "walk-forward.json"), "config"),
+    # Unseen-coin holdout result: the gate shows the holdout block in the packaged app.
+    (str(ROOT / "config" / "walk-forward-holdout.json"), "config"),
     (str(ROOT / "data" / "BTC_1m.csv"), "data"),
     # The annual backtest reads the swap 4h history bundled with the app: BTC
     # plus the alt coins that pass the research bar, their manifests, the OKX
