@@ -2,22 +2,22 @@
   "version": 1,
   "stats": {
     "refresh_manifests": {
-      "wins": 16,
+      "wins": 17,
       "losses": 0,
-      "tries": 16,
-      "last": "2027-01-01T19:01:13Z",
+      "tries": 17,
+      "last": "2027-01-01T22:34:09Z",
       "streak": 0,
       "contexts": {
         "data": {
-          "wins": 15,
+          "wins": 16,
           "losses": 0,
-          "tries": 15,
+          "tries": 16,
           "streak": 0,
-          "last": "2027-01-01T19:01:13Z",
-          "win_streak": 13
+          "last": "2027-01-01T22:34:09Z",
+          "win_streak": 14
         }
       },
-      "win_streak": 13
+      "win_streak": 14
     },
     "fix_gitignore": {
       "wins": 3,
@@ -178,6 +178,24 @@
           "streak": 0,
           "win_streak": 1,
           "last": "2027-01-01T19:01:19Z"
+        }
+      }
+    },
+    "verify_attribution": {
+      "wins": 1,
+      "losses": 0,
+      "tries": 1,
+      "streak": 0,
+      "win_streak": 1,
+      "last": "2027-01-01T22:44:46Z",
+      "contexts": {
+        "HEAD": {
+          "wins": 1,
+          "losses": 0,
+          "tries": 1,
+          "streak": 0,
+          "win_streak": 1,
+          "last": "2027-01-01T22:44:46Z"
         }
       }
     }
@@ -484,6 +502,27 @@
       "score": 0.01875,
       "ok": true,
       "detail": "checked 1 installer script path; skipped 1 generated path",
+      "verify": true,
+      "explore": true
+    },
+    {
+      "ts": "2027-01-01T22:34:09Z",
+      "kind": "refresh_manifests",
+      "context": "data",
+      "title": "Verify data manifests",
+      "score": 0.3283655229439157,
+      "ok": true,
+      "detail": "142 data manifests and 11 dataset entries match",
+      "verify": true
+    },
+    {
+      "ts": "2027-01-01T22:44:46Z",
+      "kind": "verify_attribution",
+      "context": "HEAD",
+      "title": "Verify commit attribution",
+      "score": 0.0125,
+      "ok": true,
+      "detail": "commit 016ac615 passes the attribution check (ezurinho, no AI attribution)",
       "verify": true,
       "explore": true
     }

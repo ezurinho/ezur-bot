@@ -1,0 +1,12 @@
+{
+  "bytes": 362101,
+  "end_month": "2026-11",
+  "first_ts": "2020-01-09T08:00:00+00:00",
+  "instrument": "LTCUSDT",
+  "last_ts": "2026-11-30T16:00:00+00:00",
+  "rows": 7553,
+  "schema": "ezur-bot.binance-funding.v1",
+  "sha256": "39bddd1437d611379d7565dd7501803f707e1fabb6d9fe7ad7c40507a4fff41b",
+  "source": "https://data.binance.vision/data/futures/um/monthly/fundingRate/LTCUSDT",
+  "start_month": "2020-01"
+}

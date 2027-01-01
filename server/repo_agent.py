@@ -143,6 +143,7 @@ ACTION_PLACEHOLDER = "0" * 40
 ATTRIBUTION_SCRIPT = "scripts/check_attribution.py"
 ATTRIBUTION_TIMEOUT = 30
 OOS_RESULT = "config/walk-forward.json"
+NESTED_RESULT = "config/walk-forward-nested.json"
 RUFF_TARGETS = ("server", "tests", "research_engine", "installer", "run.py", "scripts")
 RUFF_TIMEOUT = 90
 RUFF_ERROR = re.compile(r"^(?P<path>.+?):\d+:\d+: ")
@@ -186,6 +187,13 @@ PLACEHOLDER_SKIP_PREFIXES = (
 PLACEHOLDER_SELF = "scripts/check_docs_placeholders.py"
 
 CHECK_RULES: dict[str, dict[str, Any]] = {
+    "nested_walk_forward": {
+        "kind": "flag_nested_walk_forward",
+        "context": "config/walk-forward-nested.json",
+        "title": "Flag nested walk-forward",
+        "base": 0.88,
+        "reason": "The saved nested walk-forward result is missing, unreadable or breaks its own rule: a base param was not chosen on train only, the train window leaks into the test window or a verdict does not follow the rule.",
+    },
     "strategy_audit": {
         "kind": "flag_strategy_audit",
         "context": "server/strategy",
@@ -416,6 +424,15 @@ FALLBACK_CANDIDATES: list[dict[str, Any]] = [
         "base": 0.005,
         "reason": "No failing check left: verify that the shipped strategy passes the look-ahead, state and recursive audit.",
         "expected": "The shipped strategy passes the look-ahead, state and recursive audit and the canaries are caught.",
+    },
+    {
+        "kind": "verify_nested_walk_forward",
+        "context": "config/walk-forward-nested.json",
+        "check": "nested_walk_forward",
+        "title": "Verify nested walk-forward",
+        "base": 0.004,
+        "reason": "No failing check left: verify that the saved nested walk-forward chose its base params on train only and judged them on the next unseen period.",
+        "expected": "The saved nested walk-forward chose its base params on train only, has no look-ahead and its verdicts follow the rule.",
     },
 ]
 
@@ -2357,6 +2374,51 @@ def _act_verify_oos_validation(root: Path, dry_run: bool) -> dict[str, Any]:
     return {"ok": False, "changed": [], "detail": str(check["detail"])[:400]}
 
 
+def _check_nested_walk_forward(root: Path) -> dict[str, Any]:
+    """Validate the saved nested walk-forward: train-only choice, no look-ahead, verdicts follow the rule."""
+    path = root / NESTED_RESULT
+    if not path.is_file():
+        return {
+            "name": "nested_walk_forward",
+            "ok": False,
+            "detail": "config/walk-forward-nested.json is missing; run python -m server.nested run",
+        }
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        return {
+            "name": "nested_walk_forward",
+            "ok": False,
+            "detail": f"nested walk-forward result unreadable: {error}"[:300],
+        }
+    from .nested import check_nested
+
+    result = check_nested(raw)
+    return {"name": "nested_walk_forward", "ok": bool(result["ok"]), "detail": str(result["detail"])[:400]}
+
+
+def _act_flag_nested_walk_forward(root: Path, dry_run: bool) -> dict[str, Any]:
+    """Report a nested walk-forward result that is missing or breaks its own rule. It is never edited here."""
+    check = _check_nested_walk_forward(root)
+    if check["ok"]:
+        return {"ok": True, "changed": [], "detail": str(check["detail"])}
+    return {
+        "ok": False,
+        "changed": [],
+        "detail": (
+            f"cannot fix the nested walk-forward result by hand: {check['detail']} "
+            "Run python -m server.nested run and commit config/walk-forward-nested.json."
+        )[:400],
+    }
+
+
+def _act_verify_nested_walk_forward(root: Path, dry_run: bool) -> dict[str, Any]:
+    check = _check_nested_walk_forward(root)
+    if check["ok"]:
+        return {"ok": True, "changed": [], "detail": str(check["detail"])}
+    return {"ok": False, "changed": [], "detail": str(check["detail"])[:400]}
+
+
 def _check_strategy_audit(root: Path) -> dict[str, Any]:
     """Run the look-ahead, state and recursive audit on the shipped strategy."""
     try:
@@ -2378,7 +2440,7 @@ def _check_strategy_audit(root: Path) -> dict[str, Any]:
     return {
         "name": "strategy_audit",
         "ok": bool(report.get("ok")),
-        "detail": str(report.get("detail") or "")[:400],
+        "detail": str(report.get("detail") or "")[:600],
     }
 
 
@@ -2839,6 +2901,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         workflow_refs_future = pool.submit(_timed, _check_workflow_refs, root_path)
         attribution_future = pool.submit(_timed, _check_attribution, root_path)
         oos_validation_future = pool.submit(_timed, _check_oos_validation, root_path)
+        nested_walk_forward_future = pool.submit(_timed, _check_nested_walk_forward, root_path)
         strategy_audit_future = pool.submit(_timed, _check_strategy_audit, root_path)
         ci_future = pool.submit(_ci_signal, root_path, options)
         deps_future = pool.submit(_deps_signal, root_path)
@@ -2873,6 +2936,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         checks.append(workflow_refs_future.result())
         checks.append(attribution_future.result())
         checks.append(oos_validation_future.result())
+        checks.append(nested_walk_forward_future.result())
         checks.append(strategy_audit_future.result())
         ci = ci_future.result()
         deps = deps_future.result()
@@ -2946,6 +3010,8 @@ def _expected_for(kind: str, observation: dict[str, Any]) -> str:
         return "The newest commit author and committer are ezurinho with no AI attribution line."
     if kind in {"flag_oos_validation", "verify_oos_validation"}:
         return "The saved walk-forward result is complete, has no look-ahead and its verdicts follow the rule."
+    if kind in {"flag_nested_walk_forward", "verify_nested_walk_forward"}:
+        return "The saved nested walk-forward chose its base params on train only, has no look-ahead and its verdicts follow the rule."
     if kind in {"flag_strategy_audit", "verify_strategy_audit"}:
         return "The shipped strategy passes the look-ahead, state and recursive audit and the canaries are caught."
     return "The check passes."
@@ -3931,6 +3997,10 @@ def act(candidate: dict[str, Any], options: dict[str, Any] | None = None) -> dic
             return _act_flag_oos_validation(root, dry_run)
         if kind == "verify_oos_validation":
             return _act_verify_oos_validation(root, dry_run)
+        if kind == "flag_nested_walk_forward":
+            return _act_flag_nested_walk_forward(root, dry_run)
+        if kind == "verify_nested_walk_forward":
+            return _act_verify_nested_walk_forward(root, dry_run)
         if kind == "flag_strategy_audit":
             return _act_flag_strategy_audit(root, dry_run)
         if kind == "verify_strategy_audit":

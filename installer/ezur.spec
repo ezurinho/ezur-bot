@@ -135,6 +135,8 @@ DATAS = [
     (str(ROOT / "config" / "walk-forward.json"), "config"),
     # Unseen-coin holdout result: the gate shows the holdout block in the packaged app.
     (str(ROOT / "config" / "walk-forward-holdout.json"), "config"),
+    # Nested walk-forward result: the gate shows the nested block in the packaged app.
+    (str(ROOT / "config" / "walk-forward-nested.json"), "config"),
     (str(ROOT / "data" / "BTC_1m.csv"), "data"),
     # The annual backtest reads the swap 4h history bundled with the app: BTC
     # plus the alt coins that pass the research bar, their manifests, the OKX
@@ -149,6 +151,16 @@ DATAS = [
     (str(ROOT / "data" / "funding" / "ETHUSDT_funding_binance.csv"), "data/funding"),
     (str(ROOT / "data" / "funding" / "SOLUSDT_funding_binance.csv"), "data/funding"),
     (str(ROOT / "data" / "funding" / "XRPUSDT_funding_binance.csv"), "data/funding"),
+    # Real Binance funding for the 9 unseen holdout coins.
+    (str(ROOT / "data" / "funding" / "ADAUSDT_funding_binance.csv"), "data/funding"),
+    (str(ROOT / "data" / "funding" / "AVAXUSDT_funding_binance.csv"), "data/funding"),
+    (str(ROOT / "data" / "funding" / "BNBUSDT_funding_binance.csv"), "data/funding"),
+    (str(ROOT / "data" / "funding" / "DOGEUSDT_funding_binance.csv"), "data/funding"),
+    (str(ROOT / "data" / "funding" / "DOTUSDT_funding_binance.csv"), "data/funding"),
+    (str(ROOT / "data" / "funding" / "ETCUSDT_funding_binance.csv"), "data/funding"),
+    (str(ROOT / "data" / "funding" / "LINKUSDT_funding_binance.csv"), "data/funding"),
+    (str(ROOT / "data" / "funding" / "LTCUSDT_funding_binance.csv"), "data/funding"),
+    (str(ROOT / "data" / "funding" / "NEARUSDT_funding_binance.csv"), "data/funding"),
     (str(ROOT / "profiles" / "demo" / "config.json"), "seed_profiles/demo"),
     (str(ROOT / "profiles" / "okx" / "config.json"), "seed_profiles/okx"),
 ]

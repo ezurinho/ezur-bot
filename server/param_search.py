@@ -161,6 +161,56 @@ def random_candidates(
     return out
 
 
+def flat_values(overrides: dict[str, Any] | None) -> dict[str, Any]:
+    """Flatten the override shape back into dotted path -> value."""
+    out: dict[str, Any] = {}
+    for section in SECTIONS:
+        for name, value in ((overrides or {}).get(section) or {}).items():
+            out[f"{section}.{name}"] = value
+    return out
+
+
+def neighbor_values(spec: dict[str, Any], value: Any) -> list[Any]:
+    """The values next to `value` in the space: the step before and after."""
+    values = spec_values(spec)
+    if value not in values:
+        return []
+    index = values.index(value)
+    out: list[Any] = []
+    if index > 0:
+        out.append(values[index - 1])
+    if index + 1 < len(values):
+        out.append(values[index + 1])
+    return out
+
+
+def refine_candidates(
+    space: dict[str, dict[str, Any]],
+    base_overrides: dict[str, Any],
+    *,
+    limit: int | None = None,
+) -> list[dict[str, Any]]:
+    """One-parameter moves around a candidate, walking the same space values."""
+    base = flat_values(base_overrides)
+    seen = {json.dumps(base, sort_keys=True)}
+    out: list[dict[str, Any]] = []
+    if limit is not None and limit <= 0:
+        return out
+    for path in space:
+        if path not in base:
+            continue
+        for neighbor in neighbor_values(space[path], base[path]):
+            picked = {**base, path: neighbor}
+            key = json.dumps(picked, sort_keys=True)
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(overrides_from_values(picked))
+            if limit is not None and len(out) >= limit:
+                return out
+    return out
+
+
 def build_candidates(
     space: dict[str, dict[str, Any]] | None = None,
     *,
@@ -220,6 +270,7 @@ def run_parameter_search(
     mode: str = "random",
     count: int = 6,
     seed: int = 42,
+    refine: int = 4,
     folder: Path | None = None,
     profile_path: Path | None = None,
     root: Path | None = None,
@@ -232,12 +283,25 @@ def run_parameter_search(
     test_start: datetime | None = None,
     test_end: datetime | None = None,
 ) -> dict[str, Any]:
-    """Search the space on train only, then judge the frozen winner once on test."""
+    """Search the space on train only, then judge the frozen winner once on test.
+
+    In ``serial`` mode a coarse random stage runs first, then one-parameter
+    neighbor moves around the best coarse candidate are searched on the same
+    train window; the best of both stages is frozen for the one test run.
+    """
     started = time.time()
     chosen_space = copy.deepcopy(space if space is not None else SPACE)
-    candidates = build_candidates(chosen_space, mode=mode, count=count, seed=seed)
-    if not candidates:
-        raise ValueError("the search space has no candidates")
+    serial = mode == "serial"
+    if serial:
+        coarse = random_candidates(chosen_space, count, seed=seed)
+        if not coarse:
+            raise ValueError("the search space has no candidates")
+        candidates = list(coarse)
+    else:
+        coarse = []
+        candidates = build_candidates(chosen_space, mode=mode, count=count, seed=seed)
+        if not candidates:
+            raise ValueError("the search space has no candidates")
     base_cfg = _shipped_cfg(profile_path)
     symbols = list((base_cfg.get("portfolio") or {}).get("symbols") or [])
     train_from = train_start or oos.TRAIN_START
@@ -275,11 +339,39 @@ def run_parameter_search(
         return block
 
     try:
-        train_rows: list[dict[str, Any]] = []
-        for index, overrides in enumerate(candidates):
-            settings = oos.build_settings(base_cfg, overrides)
-            block = run_one(f"search_g{index}_train", overrides, settings, train_from, train_to)
-            train_rows.append({"index": index, "overrides": overrides, "metrics": block["metrics"]})
+        def run_candidates(items: list[dict[str, Any]], start_index: int, stage: str) -> list[dict[str, Any]]:
+            rows: list[dict[str, Any]] = []
+            for offset, overrides in enumerate(items):
+                index = start_index + offset
+                settings = oos.build_settings(base_cfg, overrides)
+                block = run_one(f"search_g{index}_train", overrides, settings, train_from, train_to)
+                rows.append(
+                    {"index": index, "overrides": overrides, "metrics": block["metrics"], "stage": stage}
+                )
+            return rows
+
+        train_rows: list[dict[str, Any]] = run_candidates(
+            coarse if serial else candidates, 0, "coarse" if serial else mode
+        )
+        refine_rows: list[dict[str, Any]] = []
+        refine_of: int | None = None
+        if serial:
+            best_coarse = oos.choose_on_train(train_rows)
+            refine_of = int(best_coarse["index"])
+            refine_count = max(0, int(refine))
+            existing = {json.dumps(item, sort_keys=True) for item in candidates}
+            refined = [
+                item
+                for item in refine_candidates(chosen_space, candidates[refine_of])
+                if json.dumps(item, sort_keys=True) not in existing
+            ][:refine_count]
+            candidates = candidates + refined
+            refine_rows = run_candidates(refined, len(candidates) - len(refined), "refine")
+            train_rows.extend(refine_rows)
+            say(
+                "refine",
+                f"around grid[{refine_of}]: {len(refined)} neighbor candidate(s)",
+            )
         chosen = oos.choose_on_train(train_rows)
         chosen_index = int(chosen["index"])
         chosen_overrides = candidates[chosen_index]
@@ -311,6 +403,10 @@ def run_parameter_search(
         "mode": mode,
         "seed": seed,
         "count": len(candidates),
+        "coarse_count": len(coarse) if serial else len(candidates),
+        "refine_count": len(refine_rows),
+        "refine_of": refine_of,
+        "refine": refine if serial else 0,
         "space": chosen_space,
         "rule": {**RULE, "train": {"start": train_from.date().isoformat(), "end": train_to.date().isoformat()}, "test": {"start": test_from.date().isoformat(), "end": test_to.date().isoformat()}},
         "baseline": {"oos": baseline_oos},
@@ -398,6 +494,37 @@ def check_search(result: dict[str, Any] | None) -> dict[str, Any]:
         problems.append("search rule targets differ from the paper gate")
     if rule.get("judge_once") is not True:
         problems.append("search rule is not judge-once")
+    if result.get("mode") == "serial":
+        coarse_count = result.get("coarse_count")
+        refine_count = result.get("refine_count")
+        refine_of = result.get("refine_of")
+        if (
+            not isinstance(coarse_count, int)
+            or not isinstance(refine_count, int)
+            or coarse_count < 1
+            or refine_count < 0
+        ):
+            problems.append("serial search misses the coarse/refine counts")
+        elif coarse_count + refine_count != len(candidates):
+            problems.append("serial search counts do not match the candidates")
+        elif not isinstance(refine_of, int) or not 0 <= refine_of < coarse_count:
+            problems.append("serial search refine_of is out of range")
+        elif all(isinstance(item, dict) for item in candidates):
+            best_coarse = oos.choose_on_train(candidates[:coarse_count])
+            if best_coarse.get("index") != refine_of:
+                problems.append("serial search refined around a candidate that is not the best coarse one")
+            base = flat_values(candidates[refine_of].get("overrides") or {})
+            result_space = result.get("space") if isinstance(result.get("space"), dict) else SPACE
+            for item in candidates[coarse_count:]:
+                values = flat_values(item.get("overrides") or {})
+                changed = [path for path in values if values.get(path) != base.get(path)]
+                if set(values) != set(base) or len(changed) != 1:
+                    problems.append("a serial refine candidate is not a one-parameter neighbor")
+                    break
+                spec = result_space.get(changed[0])
+                if not isinstance(spec, dict) or values[changed[0]] not in spec_values(spec):
+                    problems.append("a serial refine value is outside the space")
+                    break
     if problems:
         return {"ok": False, "detail": "; ".join(problems[:6])}
     test_metrics = result.get("test") or {}
@@ -450,9 +577,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command")
     run = sub.add_parser("run", help="Run the search and write config/param-search.json.")
-    run.add_argument("--mode", choices=["random", "grid"], default="random", help="Search mode.")
-    run.add_argument("--count", type=int, default=6, help="Number of candidates.")
+    run.add_argument(
+        "--mode",
+        choices=["random", "grid", "serial"],
+        default="random",
+        help="Search mode: random, grid or serial (coarse random then one-parameter refine moves).",
+    )
+    run.add_argument("--count", type=int, default=6, help="Number of coarse candidates.")
     run.add_argument("--seed", type=int, default=42, help="Random seed.")
+    run.add_argument("--refine", type=int, default=4, help="Serial mode: number of refine neighbors.")
     run.add_argument("--json", action="store_true", help="Print the full result as JSON.")
     run.add_argument("--dry-run", action="store_true", help="Do not write the result file.")
     run.add_argument("--no-cache", action="store_true", help="Ignore the cached windows.")
@@ -491,6 +624,7 @@ def main(argv: list[str] | None = None) -> int:
                 mode=args.mode,
                 count=args.count,
                 seed=args.seed,
+                refine=args.refine,
                 root=root,
                 train_start=_day(args.train_start),
                 train_end=_day(args.train_end),

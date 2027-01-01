@@ -55,6 +55,8 @@ SHIPPED_PROFILE = Path("profiles") / "okx" / "config.json"
 HOLDOUT_COINS = ("ADA", "AVAX", "BNB", "DOGE", "DOT", "ETC", "LINK", "LTC", "NEAR")
 HOLDOUT_RESULT_RELATIVE = Path("config") / "walk-forward-holdout.json"
 HOLDOUT_CACHE_RELATIVE = Path(".build") / "walk_forward_holdout"
+HOLDOUT_FUNDING_DIR = Path("data") / "funding"
+HOLDOUT_FUNDING_SUFFIX = "USDT_funding_binance.csv"
 
 TRAIN_START = datetime(2020, 1, 1, tzinfo=timezone.utc)
 TRAIN_END = datetime(2024, 1, 1, tzinfo=timezone.utc)
@@ -217,7 +219,8 @@ HOLDOUT_FOLDS = FOLDS
 HOLDOUT_NOTES = (
     "The 9 coins were not used by the 0.39.0 walk-forward ideas (BTC, ETH, FIL, SOL, XRP), so they are an unseen-coin holdout for those rules.",
     "The 9 coins were part of the older 28-coin research for the base strategy, so they are not unseen for the base strategy parameters.",
-    "No funding CSV exists for these coins, so funding is 0.00; fees stay the shipped 5 bps taker, 1 tick slippage and half spread.",
+    "Real Binance funding CSVs cover the 9 coins (listing month to 2026-11-30); a coin without a file would pay no funding. Fees stay the shipped 5 bps taker, 1 tick slippage and half spread.",
+    "The per-coin breakdown is diagnostic only: no choice uses it and nothing is selected from it.",
     "The sealed holdout from 2026-12-01 stays closed: the window ends at 2026-12-01 00:00 exclusive.",
     "Each fold is its own portfolio window with fresh 25,000 equity so one fold fits the runner time limit; the total sums the folds and keeps the worst fold drawdown.",
 )
@@ -563,12 +566,31 @@ def coin_item(
     }
 
 
+def holdout_funding_files(
+    symbols: tuple[str, ...] | list[str] = HOLDOUT_COINS,
+    root: Path | None = None,
+) -> dict[str, str]:
+    """The Binance funding CSV of each unseen coin that exists in the repo."""
+    base = Path(root) if root is not None else ROOT
+    files: dict[str, str] = {}
+    for symbol in symbols:
+        relative = (HOLDOUT_FUNDING_DIR / f"{symbol}{HOLDOUT_FUNDING_SUFFIX}").as_posix()
+        if (base / relative).is_file():
+            files[str(symbol)] = relative
+    return files
+
+
 def holdout_settings(
     base_cfg: dict[str, Any],
     symbols: tuple[str, ...] | list[str] = HOLDOUT_COINS,
     specs: dict[str, Any] | None = None,
+    funding: dict[str, str] | None = None,
 ):
-    """A profile on the unseen coins with the same strategy, risk and costs."""
+    """A profile on the unseen coins with the same strategy, risk and costs.
+
+    ``funding`` maps a coin to its funding CSV; when it is None the files that
+    exist under ``data/funding`` are used. A coin without a file pays no funding.
+    """
     from .config import Settings
 
     coins = [str(symbol) for symbol in symbols]
@@ -584,7 +606,50 @@ def holdout_settings(
     instruments["items"] = [
         coin_item(coin, primary=(coin == coins[0]), specs=specs) for coin in coins
     ]
+    mapping = holdout_funding_files(coins) if funding is None else funding
+    files = {
+        str(symbol): str(path)
+        for symbol, path in (mapping or {}).items()
+        if str(symbol) in coins and path
+    }
+    execution = cfg.setdefault("execution", {})
+    if files:
+        execution["funding"] = "csv"
+        execution["funding_files"] = files
+        execution["funding_csv"] = next(iter(files.values()))
+        execution["funding_instrument"] = next(iter(files))
+    else:
+        execution["funding"] = "none"
+        execution["funding_files"] = {}
+        execution["funding_csv"] = None
+        execution["funding_instrument"] = None
     return Settings.model_validate(cfg)
+
+
+def coin_breakdown(
+    rows: list[dict[str, Any]],
+    symbols: tuple[str, ...] | list[str] = HOLDOUT_COINS,
+) -> list[dict[str, Any]]:
+    """Per-coin metrics of one holdout block. Diagnostic only: no choice uses it."""
+    table: list[dict[str, Any]] = []
+    for symbol in symbols:
+        subset = [row for row in rows if str(row.get("symbol")) == str(symbol)]
+        block = metrics_from_rows(subset)
+        table.append(
+            {
+                "symbol": str(symbol),
+                "trades": block["trades"],
+                "wins": block["wins"],
+                "losses": block["losses"],
+                "win_rate": block["win_rate"],
+                "profit_factor": block["profit_factor"],
+                "net": block["net"],
+                "fees": block["fees"],
+                "funding": block["funding"],
+                "closed_max_drawdown": block["closed_max_drawdown"],
+            }
+        )
+    return table
 
 
 def _holdout_fold_block(
@@ -630,15 +695,23 @@ def combine_holdout_blocks(blocks: list[dict[str, Any]]) -> dict[str, Any]:
     return combined
 
 
-def _holdout_costs(base_cfg: dict[str, Any]) -> dict[str, Any]:
+def _holdout_costs(base_cfg: dict[str, Any], funding: dict[str, str] | None = None) -> dict[str, Any]:
     execution = base_cfg.get("execution") or {}
+    files = dict(funding or {})
+    if files:
+        note = (
+            f"real Binance funding CSVs for {len(files)} of {len(HOLDOUT_COINS)} unseen coins "
+            f"({', '.join(sorted(files))}); a coin without a file pays no funding"
+        )
+    else:
+        note = "no funding CSV for the unseen coins, so funding is 0.00"
     return {
         "fee_taker_bps": execution.get("fee_taker_bps"),
         "slippage_ticks": execution.get("slippage_ticks"),
         "half_spread_bps": execution.get("half_spread_bps"),
-        "funding": execution.get("funding"),
-        "funding_files": sorted((execution.get("funding_files") or {}).keys()),
-        "funding_note": "no funding CSV for the unseen coins, so funding is 0.00",
+        "funding": "csv" if files else "none",
+        "funding_files": sorted(files),
+        "funding_note": note,
     }
 
 
@@ -668,6 +741,7 @@ def run_holdout(
     )
     symbols = [str(coin) for coin in coins]
     specs = contract_specs(folder)
+    funding = holdout_funding_files(symbols, root)
     cache = _holdout_cache_dir(root)
     cache.mkdir(parents=True, exist_ok=True)
     windows_done = 0
@@ -685,7 +759,7 @@ def run_holdout(
         block = run_window(
             f"holdout_{name}_{fold_label}", {}, settings, start, end,
             folder=folder, cache_dir=cache, use_cache=use_cache, progress=progress,
-            extra={"coins": symbols},
+            extra={"coins": symbols, "funding": funding},
         )
         windows_done += 1
         if not block.get("cached"):
@@ -700,7 +774,7 @@ def run_holdout(
     try:
         blocks: dict[str, dict[str, Any]] = {}
         for name, block_id, cfg, profile_name in profiles:
-            settings = holdout_settings(cfg, symbols, specs)
+            settings = holdout_settings(cfg, symbols, specs, funding=funding)
             raw: list[dict[str, Any]] = []
             folds: list[dict[str, Any]] = []
             for fold_label, start, end in HOLDOUT_FOLDS:
@@ -708,12 +782,14 @@ def run_holdout(
                 raw.append(block)
                 folds.append(_holdout_fold_block(fold_label, start, end, block))
             combined = combine_holdout_blocks(raw)
+            rows = [row for block in raw for row in block.get("rows") or []]
             blocks[name] = {
                 "id": block_id,
                 "profile": profile_name,
                 "overrides": {},
                 "oos": combined,
                 "folds": folds,
+                "coins": coin_breakdown(rows, symbols),
             }
             say(name, f"holdout PF {combined.get('profit_factor')} over {combined.get('trades')} trades")
     except _BudgetReached as stop:
@@ -736,7 +812,7 @@ def run_holdout(
         },
         "symbols": symbols,
         "data_dir": "data/okx",
-        "costs": _holdout_costs(shipped_cfg),
+        "costs": _holdout_costs(shipped_cfg, funding),
         "rule": HOLDOUT_RULE,
         "notes": list(HOLDOUT_NOTES),
         "baseline": blocks["baseline"],
@@ -799,6 +875,18 @@ def check_holdout(result: dict[str, Any] | None) -> dict[str, Any]:
         for fold in fold_blocks:
             if isinstance(fold, dict):
                 problems.extend(_check_metrics(fold, f"{name}.{fold.get('fold')}"))
+        coin_blocks = block.get("coins") if isinstance(block.get("coins"), list) else []
+        coin_labels = [coin.get("symbol") for coin in coin_blocks if isinstance(coin, dict)]
+        if coin_labels != symbols:
+            problems.append(f"{name} per-coin breakdown is incomplete")
+        else:
+            for coin in coin_blocks:
+                for key in ("trades", "wins", "losses", "profit_factor", "net", "fees", "funding"):
+                    if key not in coin:
+                        problems.append(f"{name}.{coin.get('symbol')} misses {key}")
+            total = sum(int(coin.get("trades") or 0) for coin in coin_blocks)
+            if total != int((block.get("oos") or {}).get("trades") or 0):
+                problems.append(f"{name} per-coin trades do not sum to the total")
     baseline = result.get("baseline") if isinstance(result.get("baseline"), dict) else {}
     shipped = result.get("shipped") if isinstance(result.get("shipped"), dict) else {}
     baseline_oos = baseline.get("oos") if isinstance(baseline.get("oos"), dict) else {}
@@ -831,6 +919,18 @@ def _holdout_summary(result: dict[str, Any] | None) -> dict[str, Any] | None:
     baseline = result.get("baseline") if isinstance(result.get("baseline"), dict) else {}
     oos = shipped.get("oos") if isinstance(shipped.get("oos"), dict) else {}
     base_oos = baseline.get("oos") if isinstance(baseline.get("oos"), dict) else {}
+    by_coin = [
+        {
+            "symbol": coin.get("symbol"),
+            "trades": coin.get("trades"),
+            "profit_factor": coin.get("profit_factor"),
+            "net": coin.get("net"),
+            "funding": coin.get("funding"),
+        }
+        for coin in shipped.get("coins") or []
+        if isinstance(coin, dict)
+    ]
+    costs = result.get("costs") if isinstance(result.get("costs"), dict) else {}
     return {
         "coins": list(result.get("symbols") or []),
         "window": result.get("window") or {},
@@ -842,6 +942,8 @@ def _holdout_summary(result: dict[str, Any] | None) -> dict[str, Any] | None:
         "max_drawdown_pct": oos.get("max_drawdown_pct"),
         "fees": oos.get("fees"),
         "funding": oos.get("funding"),
+        "funding_files": list(costs.get("funding_files") or []),
+        "by_coin": by_coin,
         "baseline_pf_oos": base_oos.get("profit_factor"),
         "baseline_trades": base_oos.get("trades"),
         "baseline_net": base_oos.get("net"),
@@ -1188,10 +1290,46 @@ def _shipped_oos(result: dict[str, Any] | None) -> dict[str, Any]:
     return oos
 
 
+def _nested_summary(result: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not isinstance(result, dict):
+        return None
+    nested = result.get("nested") if isinstance(result.get("nested"), dict) else {}
+    baseline = result.get("baseline") if isinstance(result.get("baseline"), dict) else {}
+    oos_block = nested.get("oos") if isinstance(nested.get("oos"), dict) else {}
+    base_oos = baseline.get("oos") if isinstance(baseline.get("oos"), dict) else {}
+    return {
+        "pf_oos": oos_block.get("profit_factor"),
+        "trades": oos_block.get("trades"),
+        "net": oos_block.get("net"),
+        "fees": oos_block.get("fees"),
+        "funding": oos_block.get("funding"),
+        "max_drawdown_pct": oos_block.get("max_drawdown_pct"),
+        "baseline_pf_oos": base_oos.get("profit_factor"),
+        "baseline_trades": base_oos.get("trades"),
+        "folds_passed": nested.get("folds_passed"),
+        "folds_total": nested.get("folds_total"),
+        "verdict": result.get("verdict"),
+        "reason": result.get("reason"),
+        "folds": [
+            {
+                "fold": fold.get("fold"),
+                "chosen_id": fold.get("chosen_id"),
+                "pf": (fold.get("test") or {}).get("profit_factor"),
+                "trades": (fold.get("test") or {}).get("trades"),
+                "baseline_pf": (fold.get("baseline_test") or {}).get("profit_factor"),
+                "verdict": fold.get("verdict"),
+            }
+            for fold in result.get("folds") or []
+            if isinstance(fold, dict)
+        ],
+    }
+
+
 def gate_status(
     paper: dict[str, Any] | None,
     result: dict[str, Any] | None = None,
     holdout: dict[str, Any] | None = None,
+    nested: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The real-money gate: 40 closed paper trades with PF above 1.335, plus the OOS PF."""
     paper = paper if isinstance(paper, dict) else {}
@@ -1205,6 +1343,7 @@ def gate_status(
     accepted = list(result.get("accepted") or []) if isinstance(result, dict) else []
     pf_oos = oos.get("profit_factor")
     summary = _holdout_summary(holdout)
+    nested_summary = _nested_summary(nested)
     if reached:
         verdict = f"paper gate passed: {done} trades, profit factor {pf} above {target_pf}"
     else:
@@ -1217,6 +1356,11 @@ def gate_status(
         verdict += (
             f"; unseen-coin holdout PF {summary.get('pf_oos')} on {summary.get('trades')} trades"
             f" ({summary.get('verdict')})"
+        )
+    if nested_summary is not None and nested_summary.get("pf_oos") is not None:
+        verdict += (
+            f"; nested walk-forward PF {nested_summary.get('pf_oos')} on {nested_summary.get('trades')} trades"
+            f" ({nested_summary.get('verdict')})"
         )
     return {
         "target_trades": target_trades,
@@ -1232,6 +1376,7 @@ def gate_status(
         "oos_win_rate": oos.get("win_rate"),
         "oos_net": oos.get("net"),
         "holdout": summary,
+        "nested": nested_summary,
         "accepted_ideas": accepted,
         "verdict": verdict,
     }
@@ -1243,12 +1388,13 @@ def current_gate(
     root: Path | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Read the paper trades, the walk-forward result and the holdout, and return the gate block."""
+    """Read the paper trades, the walk-forward result, the holdout and the nested result."""
+    from .nested import load_nested
     from .paper_goal import paper_goal
 
     rows = paper_rows(profile_db_path(profile_dir))
     paper = paper_goal(rows, now=now)
-    return gate_status(paper, load_result(root), load_holdout(root))
+    return gate_status(paper, load_result(root), load_holdout(root), load_nested(root))
 
 
 def _print_table(result: dict[str, Any]) -> None:
@@ -1320,6 +1466,13 @@ def _print_holdout(result: dict[str, Any]) -> None:
                 for fold in folds
             ]
             print("    folds: " + " | ".join(parts))
+        coins = block.get("coins") or []
+        if coins:
+            parts = [
+                f"{coin['symbol']}: PF {coin['profit_factor']} net {coin['net']} n {coin['trades']} funding {coin['funding']}"
+                for coin in coins
+            ]
+            print("    by coin (diagnostic only): " + " | ".join(parts))
     print(f"verdict: {result.get('verdict')} — {result.get('reason')}")
     for note in result.get("notes") or []:
         print(f"note: {note}")
@@ -1424,6 +1577,14 @@ def main(argv: list[str] | None = None) -> int:
                     f"holdout: PF {summary['pf_oos']} · {summary['trades']} trades · net {summary['net']}"
                     f" · max DD {summary['max_drawdown_pct']}% · fees {summary['fees']} · funding {summary['funding']}"
                     f" · baseline PF {summary['baseline_pf_oos']} · {summary['verdict']}"
+                )
+            nested_summary = block.get("nested")
+            if isinstance(nested_summary, dict) and nested_summary.get("pf_oos") is not None:
+                print(
+                    f"nested: PF {nested_summary['pf_oos']} · {nested_summary['trades']} trades"
+                    f" · net {nested_summary['net']} · fees {nested_summary['fees']} · funding {nested_summary['funding']}"
+                    f" · folds {nested_summary['folds_passed']}/{nested_summary['folds_total']}"
+                    f" · baseline PF {nested_summary['baseline_pf_oos']} · {nested_summary['verdict']}"
                 )
         return 0
     if args.command == "holdout":

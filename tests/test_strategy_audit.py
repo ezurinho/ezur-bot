@@ -245,6 +245,50 @@ def test_values_close_handles_numbers_tuples_dicts_and_none() -> None:
     assert audit._values_close("above", "above", rel_tol=1e-3, abs_tol=1e-6)[0] is True
 
 
+def test_engine_lookahead_analysis_passes_and_checks_the_order_path() -> None:
+    params = dict(audit.load_shipped_params())
+    params.update(audit.FAST_PARAMS)
+    report = audit.engine_lookahead_analysis(params, bars_count=300, cutoffs=(0.7,))
+    assert report["ok"] is True, report["detail"]
+    assert report["checked"] >= 1
+    assert report["coins"] == list(audit.ENGINE_COINS)
+    row = report["cutoffs"][0]
+    assert row["full_trades"] == row["truncated_trades"] == report["checked"]
+    assert row["changed"] == 0
+    assert row["equity_ok"] is True
+    assert "real portfolio engine" in report["detail"]
+
+
+def test_engine_lookahead_analysis_catches_the_engine_canary() -> None:
+    params = dict(audit.load_shipped_params())
+    params.update(audit.FAST_PARAMS)
+    canary = audit.engine_canary_caught(params)
+    assert canary["caught"] is True
+    assert "engine look-ahead mismatch" in canary["detail"]
+    assert canary["trades"] >= 1
+
+
+def test_engine_lookahead_analysis_catches_a_funding_leak(monkeypatch) -> None:
+    from bisect import bisect_right
+
+    from server.execution import FundingSchedule
+
+    params = dict(audit.load_shipped_params())
+    params.update(audit.FAST_PARAMS)
+
+    def leaky_sum(self, start, end):
+        stamps = self._stamps()
+        lo = bisect_right(stamps, start)
+        return sum(rate for _, rate in self.rows[lo:])
+
+    monkeypatch.setattr(FundingSchedule, "sum_between", leaky_sum)
+    report = audit.engine_lookahead_analysis(params, bars_count=300, cutoffs=(0.7,))
+    assert report["ok"] is False
+    trade_diffs = [item for item in report["mismatches"] if isinstance(item.get("full"), dict)]
+    assert trade_diffs
+    assert any(item["full"]["funding"] != item["truncated"]["funding"] for item in trade_diffs)
+
+
 def test_run_audit_fast_passes_and_reports_the_canaries(tmp_path: Path) -> None:
     report = audit.run_audit(mode="fast", root=tmp_path, write=True)
     assert report["ok"] is True, report["detail"]
@@ -253,8 +297,12 @@ def test_run_audit_fast_passes_and_reports_the_canaries(tmp_path: Path) -> None:
     assert report["state"]["ok"] is True
     assert report["convergence"]["ok"] is True
     assert report["indicators"]["required_ok"] is True
+    assert report["engine"]["ok"] is True
+    assert report["engine"]["checked"] >= 1
     assert report["canaries"]["lookahead_caught"] is True
     assert report["canaries"]["recursive_caught"] is True
+    assert report["canaries"]["engine_caught"] is True
+    assert "engine:" in report["detail"]
     assert "canaries caught" in report["detail"]
     saved = audit.load_report(tmp_path)
     assert saved is not None and saved["ok"] is True
@@ -267,7 +315,9 @@ def test_audit_cli_prints_the_report_and_writes_the_file(tmp_path: Path, capsys)
     out = capsys.readouterr().out
     assert "strategy audit" in out
     assert "look-ahead:" in out
+    assert "engine:" in out
     assert "canaries:" in out
+    assert "engine caught=True" in out
     assert (tmp_path / "config" / "strategy-audit.json").is_file()
     assert audit.main(["show", "--root", str(tmp_path)]) == 0
     shown = capsys.readouterr().out
@@ -280,6 +330,7 @@ def test_audit_cli_prints_the_report_and_writes_the_file(tmp_path: Path, capsys)
     assert audit.main(["run", "--no-write", "--json", "--root", str(tmp_path / "other")]) == 0
     data = json.loads(capsys.readouterr().out)
     assert data["canaries"]["lookahead_caught"] is True
+    assert data["canaries"]["engine_caught"] is True
     assert not (tmp_path / "other" / "config" / "strategy-audit.json").exists()
 
 
@@ -304,6 +355,9 @@ def test_the_committed_audit_report_is_valid() -> None:
     assert report["state"]["ok"] is True
     assert report["convergence"]["ok"] is True
     assert report["indicators"]["required_ok"] is True
+    assert report["engine"]["ok"] is True
+    assert report["engine"]["checked"] >= 1
     assert report["canaries"]["lookahead_caught"] is True
     assert report["canaries"]["recursive_caught"] is True
+    assert report["canaries"]["engine_caught"] is True
     assert report["indicators"]["converged"] >= report["indicators"]["probes"] - 3

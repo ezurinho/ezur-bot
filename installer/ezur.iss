@@ -12,7 +12,7 @@
 ; reinstalling and updating resume the previous state.
 
 #define AppName "ezur"
-#define AppVersion "0.40.0"
+#define AppVersion "0.41.0"
 #define AppExe "ezur.exe"
 #define AppUrl "https://github.com/ezurinho/ezur-bot"
 

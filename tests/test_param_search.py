@@ -358,3 +358,112 @@ def test_run_parameter_search_uses_the_fold_baseline_for_a_fold_window(tmp_path:
             test_start=datetime(2025, 6, 1, tzinfo=timezone.utc),
             test_end=datetime(2026, 6, 1, tzinfo=timezone.utc),
         )
+
+
+def test_flat_values_and_neighbor_values_walk_the_space() -> None:
+    overrides = search.overrides_from_values({"strategy.channel": 20, "risk.max_cost_r": 0.1})
+    assert search.flat_values(overrides) == {"strategy.channel": 20, "risk.max_cost_r": 0.1}
+    assert search.flat_values({}) == {}
+    assert search.neighbor_values({"choices": [10, 20, 30]}, 20) == [10, 30]
+    assert search.neighbor_values({"choices": [10, 20, 30]}, 10) == [20]
+    assert search.neighbor_values({"choices": [10, 20, 30]}, 30) == [20]
+    assert search.neighbor_values({"choices": [10, 20, 30]}, 99) == []
+    assert search.neighbor_values({"min": 0.1, "max": 0.2, "step": 0.1}, 0.1) == [0.2]
+
+
+def test_refine_candidates_are_one_parameter_neighbors_with_a_limit() -> None:
+    base = {"strategy": {"channel": 20, "bbw_min": 3.0}, "risk": {"max_cost_r": 0.1}}
+    moves = search.refine_candidates(SMALL_SPACE, base)
+    assert moves == [
+        {"strategy": {"channel": 10, "bbw_min": 3.0}, "risk": {"max_cost_r": 0.1}},
+        {"strategy": {"channel": 30, "bbw_min": 3.0}, "risk": {"max_cost_r": 0.1}},
+        {"strategy": {"channel": 20, "bbw_min": 1.0}, "risk": {"max_cost_r": 0.1}},
+        {"strategy": {"channel": 20, "bbw_min": 3.0}, "risk": {"max_cost_r": 0.2}},
+    ]
+    assert len(search.refine_candidates(SMALL_SPACE, base, limit=2)) == 2
+    assert search.refine_candidates(SMALL_SPACE, base, limit=0) == []
+    assert search.refine_candidates({}, base) == []
+
+
+def test_run_parameter_search_serial_refines_around_the_coarse_best(tmp_path: Path, monkeypatch) -> None:
+    _write_baseline(tmp_path, pf=1.5)
+    calls: list[dict] = []
+    space = {"strategy.channel": {"choices": [10, 20, 30]}}
+
+    def fake(settings, start, end, folder=None):
+        channel = settings.strategy.params.get("channel")
+        calls.append((start.date().isoformat(), end.date().isoformat(), channel))
+        is_test = start.date().isoformat() >= "2024-01-01"
+        pnl = 80.0 if is_test else (90.0 if channel == 30 else 60.0)
+        rows = [
+            _Trade(datetime(start.year, start.month, 1, tzinfo=timezone.utc) + timedelta(days=i), pnl if i % 3 else -40.0)
+            for i in range(45)
+        ]
+        return SimpleNamespace(trades=rows, metrics={"max_drawdown": 400.0})
+
+    monkeypatch.setattr(oos, "engine_window", fake)
+    result = search.run_parameter_search(
+        space=space, mode="serial", count=1, seed=7, refine=2, root=tmp_path, folder=tmp_path, write=True
+    )
+    assert result["mode"] == "serial"
+    assert result["coarse_count"] == 1
+    assert result["refine_count"] == 2
+    assert result["refine_of"] == 0
+    assert result["count"] == 3
+    assert [call[2] for call in calls] == [20, 10, 30, 30]
+    assert [call[0] for call in calls] == ["2020-01-01", "2020-01-01", "2020-01-01", "2024-01-01"]
+    assert [item["stage"] for item in result["candidates"]] == ["coarse", "refine", "refine"]
+    assert result["chosen_index"] == 2
+    assert result["chosen_overrides"] == {"strategy": {"channel": 30}}
+    assert result["train"]["profit_factor"] == 4.5
+    assert result["test"]["profit_factor"] == 4.0
+    assert result["accepted"] is True
+    check = search.check_search(result)
+    assert check["ok"] is True, check["detail"]
+    assert "3 candidates searched on train" in check["detail"]
+
+
+def test_check_search_catches_a_serial_refine_that_is_not_a_neighbor(tmp_path: Path, monkeypatch) -> None:
+    _write_baseline(tmp_path, pf=1.5)
+    space = {"strategy.channel": {"choices": [10, 20, 30]}, "strategy.bbw_min": {"choices": [1.0, 3.0]}}
+    monkeypatch.setattr(oos, "engine_window", _fake_engine())
+    result = search.run_parameter_search(
+        space=space, mode="serial", count=1, seed=7, refine=2, root=tmp_path, folder=tmp_path, write=False
+    )
+    assert search.check_search(result)["ok"] is True
+    two_changes = json.loads(json.dumps(result))
+    two_changes["candidates"][1]["overrides"] = {
+        "strategy": {"channel": 30, "bbw_min": 3.0}
+    }
+    assert "not a one-parameter neighbor" in search.check_search(two_changes)["detail"]
+    base_bbw = result["candidates"][0]["overrides"]["strategy"]["bbw_min"]
+    outside = json.loads(json.dumps(result))
+    outside["candidates"][1]["overrides"] = {"strategy": {"channel": 99, "bbw_min": base_bbw}}
+    assert "outside the space" in search.check_search(outside)["detail"]
+    wrong_refine = json.loads(json.dumps(result))
+    wrong_refine["coarse_count"] = 2
+    wrong_refine["refine_count"] = 1
+    wrong_refine["refine_of"] = 1
+    assert search.check_search(wrong_refine)["ok"] is False
+    counts = json.loads(json.dumps(result))
+    counts["coarse_count"] = 5
+    assert "counts do not match" in search.check_search(counts)["detail"]
+    missing = json.loads(json.dumps(result))
+    missing["coarse_count"] = None
+    assert "misses the coarse/refine counts" in search.check_search(missing)["detail"]
+
+
+def test_search_cli_serial_mode_prints_and_writes(tmp_path: Path, monkeypatch, capsys) -> None:
+    _write_baseline(tmp_path, pf=1.5)
+    monkeypatch.setattr(oos, "engine_window", _fake_engine())
+    assert search.main(
+        ["run", "--mode", "serial", "--count", "1", "--refine", "1", "--seed", "7", "--root", str(tmp_path)]
+    ) == 0
+    out = capsys.readouterr().out
+    assert "parameter search" in out
+    assert "serial" in out
+    data = json.loads((tmp_path / "config" / "param-search.json").read_text(encoding="utf-8"))
+    assert data["mode"] == "serial"
+    assert data["coarse_count"] == 1
+    assert data["refine_count"] == 1
+    assert search.check_search(data)["ok"] is True

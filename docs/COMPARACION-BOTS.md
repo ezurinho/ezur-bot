@@ -1,6 +1,6 @@
 # Bot comparison: ezur-bot vs Freqtrade, Hummingbot, Jesse, OctoBot, Superalgos, backtesting.py and vectorbt.pro
 
-Date: 2027-01-01. Round: 0.40.0.
+Date: 2027-01-01. Round: 0.41.0.
 
 This note compares ezur-bot with seven open tools a trader usually looks at
 when choosing a bot or a backtest library. The comparison is about features
@@ -16,12 +16,12 @@ is only a plugin or a manual recipe it is marked `partial`, not `yes`.
 | Capability | ezur-bot | Freqtrade | Hummingbot | Jesse | OctoBot | Superalgos | backtesting.py | vectorbt.pro |
 |---|---|---|---|---|---|---|---|---|
 | Backtest engine with fees | yes: taker/maker bps, slippage ticks, half spread | yes: fee + slippage per pair | partial: mostly live; backtest is not the focus | yes: fee per order | yes: simulated trading with fees | yes: backtesting engine | yes: fixed, relative or callable commission, spread, margin | yes: fees and slippage |
-| Funding fee in backtest | yes: Binance funding CSV per coin, applied to open swaps | yes: funding fee per pair | partial: live funding on swaps; backtest limited | partial: funding is not a first-class backtest input | no: not documented as a backtest input | no: not documented | no | no: fee model only |
-| Walk-forward / train-test split | yes: pre-registered train 2020-2024, test 2024-2026, 3 yearly folds, grid chosen on train | partial: `backtesting` per timerange; walk-forward is a manual recipe | no | yes: strict train/test optimize and walk-forward | partial: simulated trading over time, no strict split | partial: manual over data ranges | no: manual loops | yes: `Splitter.from_rolling` and time-series CV |
-| Look-ahead bias check | yes: `python -m server.strategy_audit` replays the strategy on full and cut data (plus a state replay and a canary); the `strategy_audit` repo agent check runs it, and `oos_validation` rejects train/test overlap | yes: `lookahead-analysis` command | no | partial: train/test split helps, no analyzer | no | no | no | partial: splitter prevents leakage by construction |
+| Funding fee in backtest | yes: Binance funding CSV per coin (BTC, ETH, SOL, XRP and the 9 unseen holdout coins), applied to open swaps | yes: funding fee per pair | partial: live funding on swaps; backtest limited | partial: funding is not a first-class backtest input | no: not documented as a backtest input | no: not documented | no | no: fee model only |
+| Walk-forward / train-test split | yes: pre-registered train 2020-2024, test 2024-2026, 3 yearly folds, grid chosen on train; nested walk-forward re-chooses the base params inside each rolling 2-year train window only and judges the frozen choice on the next unseen year | partial: `backtesting` per timerange; walk-forward is a manual recipe | no | yes: strict train/test optimize and walk-forward | partial: simulated trading over time, no strict split | partial: manual over data ranges | no: manual loops | yes: `Splitter.from_rolling` and time-series CV |
+| Look-ahead bias check | yes: `python -m server.strategy_audit` replays the strategy on full and cut data, replays state and suffixes, checks 89 indicator probes and runs a full-engine order-path audit (real portfolio engine on full vs cut data, trades and equity before the cutoff must match, with canaries); the `strategy_audit` repo agent check runs it, and `oos_validation` and `nested_walk_forward` reject train/test overlap | yes: `lookahead-analysis` command | no | partial: train/test split helps, no analyzer | no | no | no | partial: splitter prevents leakage by construction |
 | Recursive indicator analysis | yes: `python -m server.strategy_audit` compares the strategy and 89 indicator probes on the full history and shorter suffixes; canary bug caught | yes: `recursive-analysis` command | no | no | no | no | no | no |
 | Monte Carlo | yes: bootstrap draws in the research gate and trade-shuffle stats in the paper goal | partial: via plotting/backtest helpers | no | yes: 1000 trade-shuffle scenarios | no | no | no | partial: custom with arrays |
-| Parameter search | yes: `python -m server.param_search` grid or random search over train only, one frozen test judgment with the walk-forward rule (small, serial, no Optuna) | yes: hyperopt with Optuna | no | yes: optimize | partial: strategy settings | yes: data mining and optimizer | no | partial: custom with arrays |
+| Parameter search | yes: `python -m server.param_search` grid, random or serial search (coarse random then one-parameter refine moves around the best coarse candidate) over train only, one frozen test judgment with the walk-forward rule (small, serial, no Optuna) | yes: hyperopt with Optuna | no | yes: optimize | partial: strategy settings | yes: data mining and optimizer | no | partial: custom with arrays |
 | Regime filter (ADX/DI, BB width, ATR, MA separation) | yes: ADX/DI, Bollinger bandwidth, ATR percent, slope and SMA separation | partial: via custom filters | no | partial: via custom filters | partial: via strategies | partial: via visual blocks | no: strategy code | no: strategy code |
 | ATR sizing | yes: ATR stop, fixed fractional, vol target and Kelly sizing | partial: stake amount and custom stake | no | partial: position sizing options | yes: risk 0-1 | partial: visual money management | no | partial: custom |
 | Circuit breakers | yes: daily loss limit, loss-streak cooldown, soft drawdown brake, max drawdown halt | partial: `protections` (cooldowns, stop loss) | partial: kill switch | no: not built in | partial: risk settings | no | no | no |
@@ -60,15 +60,18 @@ is only a plugin or a manual recipe it is marked `partial`, not `yes`.
 ## 3. What ezur-bot has and lacks
 
 ezur-bot has the validation side that most bots leave to the user: real
-fees, funding, a pre-registered out-of-sample window, yearly folds, an
-unseen-coin holdout on the 9 other OKX 4h coins, a look-ahead analyzer, a
-recursive-indicator analyzer, a general train-only parameter search, a
-result check that rejects look-ahead and inconsistent verdicts, a paper
-forward test with a 40-trade gate, and a repo agent that fails a cycle
-when the saved walk-forward result, the holdout or the strategy audit is
-missing or broken. It also has the risk controls (daily loss limit,
-loss-streak cooldown, soft drawdown brake, trailing stop, time limit) and
-the regime filter that the 0.39.0 round tested out of sample.
+fees, funding (including the 9 unseen holdout coins), a pre-registered
+out-of-sample window, yearly folds, an unseen-coin holdout, a nested
+walk-forward that re-chooses the base params inside each train window only,
+a look-ahead analyzer, a recursive-indicator analyzer, a full-engine
+order-path audit, a general train-only parameter search (grid, random or
+serial), result checks that reject look-ahead and inconsistent verdicts, a
+paper forward test with a 40-trade gate, and a repo agent that fails a
+cycle when the saved walk-forward result, the holdout, the nested
+walk-forward or the strategy audit is missing or broken. It also has the
+risk controls (daily loss limit, loss-streak cooldown, soft drawdown brake,
+trailing stop, time limit) and the regime filter that the 0.39.0 round
+tested out of sample.
 
 What ezur-bot lacks, compared with the tools above:
 
@@ -78,16 +81,13 @@ What ezur-bot lacks, compared with the tools above:
 - **Many exchanges.** Data comes from OKX candles and Binance funding
   CSVs; there is no ccxt layer and no per-exchange fee table.
 - **A hyperopt-scale optimizer.** `server/param_search.py` does a general
-  grid or random search on train only with one frozen test judgment, but it
-  is small and serial: no Optuna-style adaptive search, and the light-mode
-  runner caps a search at a few candidates (a full 2020-2024 train window
-  takes 87-102 seconds per candidate).
+  grid, random or serial search (coarse random then one-parameter refine
+  moves) on train only with one frozen test judgment, but it is small and
+  serial: no Optuna-style adaptive search, and the light-mode runner caps a
+  search at a few candidates (a two-year train window takes about a minute
+  per candidate on 5 coins).
 - **A vectorized research engine.** backtesting.py and vectorbt.pro run
   thousands of parameter sets faster than the event engine here.
-- **A full-engine look-ahead audit.** The analyzer replays `evaluate` with
-  the engine's data shape (primary prefix, whole peers and macro) and catches
-  future reads and state leaks; the order and fill path is covered by the
-  backtest tests, not by the analyzer.
 
 ## 4. What this round entered and what it rejected
 
@@ -128,3 +128,34 @@ on unseen coins:
   general train-only parameter search.
 
 The details are in [research/round-0.40.0.md](research/round-0.40.0.md).
+
+The 0.41.0 round entered no profile change and rejected the nested walk-forward
+on profit factor:
+
+- **Unseen-coin holdout with real funding** (`config/walk-forward-holdout.json`):
+  the same 9 coins and window with real Binance funding CSVs for all 9 coins
+  and a per-coin diagnostic block. Shipped: profit factor 1.421 over 328
+  trades, net 5,179.61, max drawdown 7.97%, fees 507.79, funding -306.09.
+  Baseline: profit factor 1.313 over 506 trades, net 9,154.48, max drawdown
+  21.76%, fees 1,203.04, funding -710.11. Verdict: **confirmed** (above 1.335
+  and above the baseline); the 2025 fold is still below the bar (1.105) and the
+  coin spread is wide (AVAX 0.326 to DOGE 3.164), so the verdict is a
+  validation only and no profile changes.
+- **Nested walk-forward** (`config/walk-forward-nested.json`): 4 pre-registered
+  base-param candidates chosen on each two-year train window only and judged on
+  the next unseen period. All three folds chose the shipped base params on
+  train; test PF 3.898 (2024, rejected), 1.586 (2025, accepted against the
+  baseline 1.314) and 2.711 (2026, rejected); combined nested OOS PF 2.780 over
+  222 trades, net 16,160.09, max drawdown 4.91% against the baseline 2.813 over
+  372 trades, net 49,396.40, max drawdown 13.11%. Verdict: **rejected** (below
+  the baseline on profit factor, though with a third of the drawdown).
+- **Entered**: the full-engine look-ahead audit (`engine_lookahead_analysis`
+  with an engine canary, inside `strategy_audit`), the serial refine mode of
+  the parameter search, the 23rd repo agent check (`nested_walk_forward`) with
+  its flag action and a fourteenth verify action, the nested block and holdout
+  funding/per-coin rows in `GET /api/gate` and the Simple home gate card.
+- **Rejected**: the nested walk-forward as a profile change (PF 2.780 against
+  the baseline 2.813) and the serial search run (PF 3.556 against the 2024
+  fold baseline 4.258; tool test only, the fold is inside the used window).
+
+The details are in [research/round-0.41.0.md](research/round-0.41.0.md).

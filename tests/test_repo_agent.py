@@ -48,6 +48,7 @@ COPY_FILES = (
     "tools/check_workflow_hygiene.py",
     "tests/test_frontend_english.py",
     "config/walk-forward.json",
+    "config/walk-forward-nested.json",
 )
 
 
@@ -178,6 +179,7 @@ def _observation(*failing: str) -> dict:
         "workflow_refs",
         "attribution",
         "oos_validation",
+        "nested_walk_forward",
         "strategy_audit",
         "installer_script",
     ]
@@ -396,6 +398,7 @@ def test_real_cycle_on_the_repo_checks_writes_memory(repo: Path) -> None:
         "workflow_refs",
         "attribution",
         "oos_validation",
+        "nested_walk_forward",
         "strategy_audit",
         "installer_script",
     }
@@ -442,12 +445,13 @@ def test_nothing_to_do_keeps_the_observation_in_memory(repo: Path) -> None:
         {"kind": "verify_oos_validation", "context": "config/walk-forward.json", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "verify_installer_script", "context": "installer/ezur.iss", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
         {"kind": "verify_strategy_audit", "context": "server/strategy", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
+        {"kind": "verify_nested_walk_forward", "context": "config/walk-forward-nested.json", "failures": 2, "since": "2026-12-29T19:00:00Z", "until": future},
     ]
     ra.save_memory(memory, repo)
     report = ra.run_cycle({"root": repo, "ci": False})
     assert report["chosen"] is None
     assert report["result"] is None
-    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 13 blocked"
+    assert report["report_line"] == "agent: nothing to do · hit rate 0% (0/0) · 14 blocked"
     saved = ra.load_memory(repo)
     assert saved["idle_cycles"] == 1
     assert saved["last_observation"]["checks"]
@@ -487,16 +491,18 @@ def test_observe_runs_the_real_repo_checks() -> None:
         "workflow_refs",
         "attribution",
         "oos_validation",
+        "nested_walk_forward",
         "strategy_audit",
         "installer_script",
     }
     assert all(check["ok"] for check in checks.values()), checks
     assert checks["attribution"]["detail"].startswith("commit ")
     assert checks["oos_validation"]["detail"].startswith("6 ideas: ")
+    assert checks["nested_walk_forward"]["detail"].startswith("nested walk-forward on 3 folds")
     assert "passes the attribution check" in checks["attribution"]["detail"]
     assert checks["installer_script"]["detail"] == "checked 1 installer script path; skipped 1 generated path"
     assert observation["summary"]["checks_ok"] == len(observation["checks"])
-    assert observation["summary"]["checks_total"] == 22
+    assert observation["summary"]["checks_total"] == 23
     assert observation["summary"]["failed"] == []
     assert observation["summary"]["slowest_check"] in checks
     assert observation["summary"]["slowest_ms"] >= 0
@@ -741,7 +747,7 @@ def test_cli_plain_output_shows_the_report_line(repo: Path) -> None:
     done = _cli("run", "--root", str(repo))
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[0] == "agent: Verify data manifests · hit rate 100% (1/1) · 0 blocked"
-    assert "checks: 22/22 ok" in done.stdout
+    assert "checks: 23/23 ok" in done.stdout
     assert "slowest:" in done.stdout
     plain = _cli("status", "--root", str(repo))
     assert plain.returncode == 0
@@ -1145,6 +1151,7 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "verify_attribution",
         "verify_oos_validation",
         "verify_strategy_audit",
+        "verify_nested_walk_forward",
     ]
     assert [item["title"] for item in candidates] == [
         "Verify data manifests",
@@ -1160,6 +1167,7 @@ def test_fallbacks_offer_verify_actions_when_all_checks_pass(repo: Path) -> None
         "Verify commit attribution",
         "Verify out-of-sample validation",
         "Verify strategy audit",
+        "Verify nested walk-forward",
     ]
     for candidate in candidates:
         result = ra.act(candidate, {"root": repo})
@@ -1361,8 +1369,8 @@ def test_observe_runs_ci_and_deps_inside_the_pool(repo: Path, monkeypatch) -> No
     monkeypatch.setattr(ra, "_deps_signal", fake_deps)
     observation = ra.observe(repo, {"ci": False})
     assert sorted(calls) == ["ci", "deps"]
-    assert observation["summary"]["checks_total"] == 22
-    assert observation["summary"]["checks_ok"] == 22
+    assert observation["summary"]["checks_total"] == 23
+    assert observation["summary"]["checks_ok"] == 23
     assert observation["summary"]["failed"] == []
     assert observation["ci"]["state"] == "unknown"
     assert observation["deps"]["manifest"].startswith("requirements.txt")
@@ -2533,10 +2541,11 @@ def test_attribution_check_catches_bad_commit_and_flags_without_rewriting(repo: 
     }
     assert ra.act(chosen, {"root": repo})["ok"] is True
     candidates = ra.decide(_observation(), memory=ra._fresh_memory())
-    assert candidates[-3]["kind"] == "verify_attribution"
-    assert candidates[-3]["verify"] is True
-    assert candidates[-2]["kind"] == "verify_oos_validation"
-    assert candidates[-1]["kind"] == "verify_strategy_audit"
+    assert candidates[-4]["kind"] == "verify_attribution"
+    assert candidates[-4]["verify"] is True
+    assert candidates[-3]["kind"] == "verify_oos_validation"
+    assert candidates[-2]["kind"] == "verify_strategy_audit"
+    assert candidates[-1]["kind"] == "verify_nested_walk_forward"
 
 
 def test_blocked_view_shows_the_newest_failure_detail(tmp_path: Path) -> None:
@@ -2778,10 +2787,11 @@ def test_oos_validation_check_catches_missing_and_broken_results(repo: Path) -> 
     assert ra.act(chosen, {"root": repo})["ok"] is True
 
     candidates = ra.decide(_observation(), memory=ra._fresh_memory())
-    assert candidates[-2]["kind"] == "verify_oos_validation"
-    assert candidates[-2]["verify"] is True
-    assert candidates[-2]["title"] == "Verify out-of-sample validation"
-    assert candidates[-1]["kind"] == "verify_strategy_audit"
+    assert candidates[-3]["kind"] == "verify_oos_validation"
+    assert candidates[-3]["verify"] is True
+    assert candidates[-3]["title"] == "Verify out-of-sample validation"
+    assert candidates[-2]["kind"] == "verify_strategy_audit"
+    assert candidates[-1]["kind"] == "verify_nested_walk_forward"
 
 
 
@@ -2841,6 +2851,65 @@ def test_strategy_audit_check_passes_and_flags_a_broken_strategy(repo: Path, mon
     assert crashed["detail"] == "audit failed: RuntimeError: boom"
 
     candidates = ra.decide(_observation(), memory=ra._fresh_memory())
-    assert candidates[-1]["kind"] == "verify_strategy_audit"
+    assert candidates[-2]["kind"] == "verify_strategy_audit"
+    assert candidates[-2]["verify"] is True
+    assert candidates[-2]["title"] == "Verify strategy audit"
+    assert candidates[-1]["kind"] == "verify_nested_walk_forward"
     assert candidates[-1]["verify"] is True
-    assert candidates[-1]["title"] == "Verify strategy audit"
+    assert candidates[-1]["title"] == "Verify nested walk-forward"
+
+
+# --------------------------------------------------------------------------- #
+# round 0.41.0: nested walk-forward check, flag action and verify fallback
+# --------------------------------------------------------------------------- #
+
+
+def test_nested_walk_forward_check_passes_and_flags_a_broken_result(repo: Path) -> None:
+    valid = ra._check_nested_walk_forward(repo)
+    assert valid["name"] == "nested_walk_forward"
+    assert valid["ok"] is True
+    assert "nested walk-forward on 3 folds" in valid["detail"]
+
+    chosen = ra.decide(_observation("nested_walk_forward"), memory=ra._fresh_memory())[0]
+    assert chosen["kind"] == "flag_nested_walk_forward"
+    assert chosen["title"] == "Flag nested walk-forward"
+    assert chosen["context"] == "config/walk-forward-nested.json"
+    assert chosen["base"] == pytest.approx(0.88)
+    assert (
+        chosen["expected"]
+        == "The saved nested walk-forward chose its base params on train only, has no look-ahead and its verdicts follow the rule."
+    )
+    assert ra.act(chosen, {"root": repo})["ok"] is True
+    verify = {"kind": "verify_nested_walk_forward", "context": "config/walk-forward-nested.json"}
+    done = ra.act(verify, {"root": repo})
+    assert done["ok"] is True
+    assert done["changed"] == []
+    assert "nested walk-forward on 3 folds" in done["detail"]
+
+    path = repo / "config" / "walk-forward-nested.json"
+    good = path.read_text(encoding="utf-8")
+    path.unlink()
+    missing = ra._check_nested_walk_forward(repo)
+    assert missing == {
+        "name": "nested_walk_forward",
+        "ok": False,
+        "detail": "config/walk-forward-nested.json is missing; run python -m server.nested run",
+    }
+    flagged = ra.act(chosen, {"root": repo})
+    assert flagged["ok"] is False
+    assert "cannot fix the nested walk-forward result by hand" in flagged["detail"]
+    assert "python -m server.nested run" in flagged["detail"]
+    path.write_text("{not json", encoding="utf-8")
+    unreadable = ra._check_nested_walk_forward(repo)
+    assert unreadable["ok"] is False
+    assert unreadable["detail"].startswith("nested walk-forward result unreadable: ")
+    data = json.loads(good)
+    data["folds"][0]["train_window"]["end"] = "2024-06-01"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    broken = ra._check_nested_walk_forward(repo)
+    assert broken["ok"] is False
+    assert "look-ahead" in broken["detail"] or "windows differ" in broken["detail"]
+    assert ra.act(verify, {"root": repo})["ok"] is False
+    path.write_text(good, encoding="utf-8")
+    assert ra._check_nested_walk_forward(repo)["ok"] is True
+    assert ra.act(verify, {"root": repo})["ok"] is True

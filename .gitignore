@@ -88,6 +88,24 @@ data/funding/*
 !data/funding/SOLUSDT_funding_binance.csv.manifest.json
 !data/funding/XRPUSDT_funding_binance.csv
 !data/funding/XRPUSDT_funding_binance.csv.manifest.json
+!data/funding/ADAUSDT_funding_binance.csv
+!data/funding/ADAUSDT_funding_binance.csv.manifest.json
+!data/funding/AVAXUSDT_funding_binance.csv
+!data/funding/AVAXUSDT_funding_binance.csv.manifest.json
+!data/funding/BNBUSDT_funding_binance.csv
+!data/funding/BNBUSDT_funding_binance.csv.manifest.json
+!data/funding/DOGEUSDT_funding_binance.csv
+!data/funding/DOGEUSDT_funding_binance.csv.manifest.json
+!data/funding/DOTUSDT_funding_binance.csv
+!data/funding/DOTUSDT_funding_binance.csv.manifest.json
+!data/funding/ETCUSDT_funding_binance.csv
+!data/funding/ETCUSDT_funding_binance.csv.manifest.json
+!data/funding/LINKUSDT_funding_binance.csv
+!data/funding/LINKUSDT_funding_binance.csv.manifest.json
+!data/funding/LTCUSDT_funding_binance.csv
+!data/funding/LTCUSDT_funding_binance.csv.manifest.json
+!data/funding/NEARUSDT_funding_binance.csv
+!data/funding/NEARUSDT_funding_binance.csv.manifest.json
 
 # Round 0.9.0 research datasets (macro and flow series, public data)
 !data/macro/

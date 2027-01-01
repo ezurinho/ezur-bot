@@ -19,9 +19,13 @@ means the check is alive.
 from __future__ import annotations
 
 import argparse
+import copy
+import csv
 import json
 import math
 import random
+import tempfile
+import time
 from bisect import bisect_right
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -678,6 +682,327 @@ def _strategy_factory(params: dict[str, Any]) -> Callable[[], Any]:
     return factory
 
 
+ENGINE_COINS = (PRIMARY, *PEERS)
+ENGINE_FUNDING_RATE = 0.0001
+ENGINE_LEAK_STRATEGY = "audit_leak_canary"
+
+
+def _iso(stamp: datetime) -> str:
+    value = stamp if stamp.tzinfo is not None else stamp.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc).isoformat()
+
+
+def _write_engine_csvs(
+    folder: Path,
+    bars_by_symbol: dict[str, list[Bar]],
+    cutoff: datetime | None = None,
+) -> None:
+    """Write one ``<SYMBOL>_4h.csv`` per audit coin, cut at ``cutoff`` when given."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for symbol in ENGINE_COINS:
+        series = bars_by_symbol.get(symbol) or []
+        if cutoff is not None:
+            series = [bar for bar in series if bar.t <= cutoff]
+        path = folder / f"{symbol}_4h.csv"
+        with path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.writer(handle, lineterminator="\n")
+            writer.writerow(["ts", "symbol", "o", "h", "l", "c", "v"])
+            for bar in series:
+                writer.writerow(
+                    [
+                        bar.t.isoformat(),
+                        symbol,
+                        f"{bar.o:.10g}",
+                        f"{bar.h:.10g}",
+                        f"{bar.l:.10g}",
+                        f"{bar.c:.10g}",
+                        f"{bar.v:.10g}",
+                    ]
+                )
+
+
+def _write_engine_funding(
+    folder: Path,
+    bars: list[Bar],
+    cutoff: datetime | None = None,
+) -> dict[str, str]:
+    """One 8h funding CSV per audit coin; a fixed positive rate the long pays."""
+    folder.mkdir(parents=True, exist_ok=True)
+    base = bars[0].t.replace(minute=0, second=0, microsecond=0)
+    stamp = base + timedelta(hours=(8 - base.hour % 8) % 8)
+    last = bars[-1].t + timedelta(hours=STEP_HOURS)
+    stamps: list[datetime] = []
+    while stamp <= last:
+        if cutoff is None or stamp <= cutoff:
+            stamps.append(stamp)
+        stamp += timedelta(hours=8)
+    files: dict[str, str] = {}
+    for symbol in ENGINE_COINS:
+        path = folder / f"{symbol}_funding.csv"
+        with path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.writer(handle, lineterminator="\n")
+            writer.writerow(["ts", "instrument", "funding_rate", "interval_hours"])
+            for moment in stamps:
+                writer.writerow([moment.isoformat(), symbol, f"{ENGINE_FUNDING_RATE:.6g}", "8"])
+        files[symbol] = str(path)
+    return files
+
+
+def _engine_settings(
+    params: dict[str, Any],
+    funding: dict[str, str],
+    *,
+    strategy_id: str = "channel_trend",
+    root: Path | None = None,
+) -> Any:
+    """The shipped profile on the audit coins with real funding CSVs in a temp folder."""
+    from . import oos
+    from .config import Settings
+
+    path = (Path(root) if root is not None else ROOT) / PROFILE_RELATIVE
+    if not path.is_file():
+        path = ROOT / PROFILE_RELATIVE
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    cfg = copy.deepcopy(raw)
+    cfg["strategy"]["id"] = strategy_id
+    cfg["strategy"]["params"] = {**(cfg.get("strategy", {}).get("params") or {}), **params}
+    cfg["portfolio"] = {
+        **(cfg.get("portfolio") or {}),
+        "enabled": True,
+        "symbols": list(ENGINE_COINS),
+        "selection": "fixed",
+        "core_symbols": [],
+    }
+    cfg["instruments"] = {
+        **(cfg.get("instruments") or {}),
+        "primary": ENGINE_COINS[0],
+        "items": [
+            oos.coin_item(symbol, primary=(symbol == ENGINE_COINS[0])) for symbol in ENGINE_COINS
+        ],
+    }
+    execution = dict(cfg.get("execution") or {})
+    execution.update(
+        {
+            "funding": "csv",
+            "funding_files": dict(funding),
+            "funding_csv": funding[ENGINE_COINS[0]],
+            "funding_instrument": ENGINE_COINS[0],
+        }
+    )
+    cfg["execution"] = execution
+    return Settings.model_validate(cfg)
+
+
+def _run_engine(settings: Any, data_dir: Path, *, macro_cutoff: datetime | None = None) -> Any:
+    """Run the real portfolio backtest; cut the macro series at ``macro_cutoff`` when given."""
+    from . import market as market_package
+    from .backtest import run_portfolio_backtest
+
+    macro_module = market_package.macro
+    original = macro_module.macro_series
+    if macro_cutoff is not None:
+        def truncated_macro(folder: Path | None = None) -> dict[str, list[tuple[datetime, float]]]:
+            series = original(folder)
+            return {
+                name: [point for point in values if point[0] <= macro_cutoff]
+                for name, values in series.items()
+            }
+
+        macro_module.macro_series = truncated_macro
+    try:
+        return run_portfolio_backtest(settings, data_dir, list(ENGINE_COINS))
+    finally:
+        macro_module.macro_series = original
+
+
+def _trade_fingerprint(trade: Any) -> dict[str, Any]:
+    return {
+        "symbol": str(trade.symbol),
+        "side": str(trade.side),
+        "units": int(trade.units),
+        "opened_ts": _iso(trade.opened_ts),
+        "closed_ts": _iso(trade.closed_ts),
+        "entry_price": round(float(trade.entry_price), 8),
+        "exit_price": round(float(trade.exit_price), 8),
+        "pnl_net": round(float(trade.pnl_net or 0.0), 6),
+        "fees": round(float(trade.fees or 0.0), 6),
+        "funding": round(float(trade.funding or 0.0), 6),
+    }
+
+
+class EngineLeakCanary:
+    """Bends its stop with the last macro point of the whole file, not the clock."""
+
+    id = ENGINE_LEAK_STRATEGY
+    name = "Engine look-ahead canary"
+    version = "0.1.0"
+
+    def __init__(self, params: dict[str, Any] | None = None) -> None:
+        from .strategy.channel_trend import ChannelTrendParams, ChannelTrendStrategy
+
+        self.params_model = ChannelTrendParams
+        self.params = ChannelTrendParams.model_validate(params or {})
+        self._inner = ChannelTrendStrategy(dict(params or {}))
+
+    def warmup_requirements(self) -> Warmup:
+        return self._inner.warmup_requirements()
+
+    def evaluate(self, md: MarketData) -> StrategyOutput:
+        output = self._inner.evaluate(md)
+        signal = output.signal
+        if signal is None:
+            return output
+        macro = (md.context or {}).get("macro") if isinstance(md.context, dict) else None
+        series = (macro or {}).get(MACRO_KEY) or []
+        future = float(series[-1][1]) if series else 0.0
+        previous = float(series[-2][1]) if len(series) > 1 else future
+        bend = 1.0 + (future - previous) / max(abs(future), 1.0) * 0.5
+        stop = round(float(signal.stop_price) * bend, 6)
+        return output.model_copy(update={"signal": signal.model_copy(update={"stop_price": stop})})
+
+
+def engine_lookahead_analysis(
+    params: dict[str, Any],
+    *,
+    root: Path | None = None,
+    bars_count: int = 420,
+    cutoffs: tuple[float, ...] = (0.7,),
+    strategy_id: str = "channel_trend",
+    seed: int = 7,
+) -> dict[str, Any]:
+    """Run the real portfolio engine on full data and on data cut at cutoffs.
+
+    Every trade closed at or before a cutoff, and the equity curve up to that
+    point, must be identical when the later bars, funding payments and macro
+    points are removed. This audits the whole order path (strategy -> risk ->
+    execution -> fills -> funding -> trades), not only the strategy outputs.
+    """
+    started = time.time()
+    bars_by_symbol, _ = synthetic_market(bars_count, seed=seed)
+    primary = bars_by_symbol[PRIMARY]
+    mismatches: list[dict[str, Any]] = []
+    rows: list[dict[str, Any]] = []
+    checked = 0
+    with tempfile.TemporaryDirectory(prefix="ezur-engine-audit-") as raw_tmp:
+        tmp = Path(raw_tmp)
+        full_dir = tmp / "full"
+        _write_engine_csvs(full_dir, bars_by_symbol)
+        full_funding = _write_engine_funding(full_dir, primary)
+        full_settings = _engine_settings(params, full_funding, strategy_id=strategy_id, root=root)
+        full_result = _run_engine(full_settings, full_dir)
+        full_trades = [_trade_fingerprint(trade) for trade in full_result.trades]
+        full_equity = [float(value) for value in full_result.equity]
+        for fraction in cutoffs:
+            index = max(2, min(len(primary) - 1, int(round(len(primary) * fraction))))
+            cutoff_ts = primary[index - 1].t
+            cutoff_end = cutoff_ts + timedelta(hours=STEP_HOURS)
+            cut_dir = tmp / f"cut_{int(round(fraction * 100))}"
+            _write_engine_csvs(cut_dir, bars_by_symbol, cutoff=cutoff_ts)
+            cut_funding = _write_engine_funding(cut_dir, primary, cutoff=cutoff_end)
+            cut_settings = _engine_settings(params, cut_funding, strategy_id=strategy_id, root=root)
+            cut_result = _run_engine(cut_settings, cut_dir, macro_cutoff=cutoff_end)
+            cut_trades = [_trade_fingerprint(trade) for trade in cut_result.trades]
+            expected = [
+                trade
+                for trade in full_trades
+                if datetime.fromisoformat(trade["closed_ts"]) <= cutoff_end
+            ]
+            changed = 0
+            for position in range(max(len(expected), len(cut_trades))):
+                left = expected[position] if position < len(expected) else None
+                right = cut_trades[position] if position < len(cut_trades) else None
+                if left != right:
+                    changed += 1
+                    if len(mismatches) < 8:
+                        mismatches.append(
+                            {
+                                "cutoff": cutoff_ts.isoformat(),
+                                "trade": position,
+                                "full": left,
+                                "truncated": right,
+                            }
+                        )
+            checked += len(cut_trades)
+            cut_equity = [float(value) for value in cut_result.equity]
+            prefix = full_equity[: len(cut_equity)]
+            equity_ok = len(prefix) == len(cut_equity) and all(
+                abs(a - b) <= 1e-6 for a, b in zip(prefix, cut_equity, strict=True)
+            )
+            if not equity_ok:
+                changed += 1
+                if len(mismatches) < 8:
+                    mismatches.append(
+                        {
+                            "cutoff": cutoff_ts.isoformat(),
+                            "equity": True,
+                            "full": prefix[-3:],
+                            "truncated": cut_equity[-3:],
+                        }
+                    )
+            rows.append(
+                {
+                    "fraction": fraction,
+                    "cutoff": cutoff_ts.isoformat(),
+                    "bars": index,
+                    "full_trades": len(expected),
+                    "truncated_trades": len(cut_trades),
+                    "changed": changed,
+                    "equity_ok": equity_ok,
+                }
+            )
+    ok = not mismatches and checked > 0
+    if ok:
+        detail = (
+            f"{checked} closed trades and the equity curve match on full and truncated data "
+            f"at {len(cutoffs)} cutoff(s) through the real portfolio engine"
+        )
+    elif mismatches:
+        first = mismatches[0]
+        detail = (
+            f"{len(mismatches)} engine look-ahead mismatch(es): the order path changed before the "
+            f"cutoff {first.get('cutoff')} when later bars were removed"
+        )
+    else:
+        detail = "the engine closed no trade before the cutoff, so the order path was not audited"
+    return {
+        "ok": ok,
+        "detail": detail,
+        "bars": bars_count,
+        "coins": list(ENGINE_COINS),
+        "checked": checked,
+        "cutoffs": rows,
+        "mismatches": mismatches,
+        "elapsed_s": round(time.time() - started, 2),
+    }
+
+
+def engine_canary_caught(params: dict[str, Any], *, root: Path | None = None) -> dict[str, Any]:
+    """Run the engine audit with a strategy that peeks at future macro data."""
+    from .strategy import registry
+
+    previous = registry._PLUGIN_BUILDERS.get(ENGINE_LEAK_STRATEGY)
+    registry._PLUGIN_BUILDERS[ENGINE_LEAK_STRATEGY] = lambda values: EngineLeakCanary(values)
+    try:
+        report = engine_lookahead_analysis(
+            params,
+            root=root,
+            bars_count=300,
+            cutoffs=(0.7,),
+            strategy_id=ENGINE_LEAK_STRATEGY,
+        )
+    finally:
+        if previous is None:
+            registry._PLUGIN_BUILDERS.pop(ENGINE_LEAK_STRATEGY, None)
+        else:
+            registry._PLUGIN_BUILDERS[ENGINE_LEAK_STRATEGY] = previous
+    caught = not report["ok"]
+    return {
+        "caught": caught,
+        "detail": report["detail"],
+        "trades": report["checked"],
+    }
+
+
 def run_audit(*, mode: str = "fast", root: Path | None = None, write: bool = False) -> dict[str, Any]:
     """Run the look-ahead, state and recursive audits on the shipped strategy."""
     from .strategy.channel_trend import ChannelTrendStrategy
@@ -727,13 +1052,26 @@ def run_audit(*, mode: str = "fast", root: Path | None = None, write: bool = Fal
         "lookahead_detail": canary_lookahead["detail"],
         "recursive_detail": canary_recursive["detail"],
     }
+    engine_params = dict(base_params)
+    engine_params.update(FAST_PARAMS)
+    engine = engine_lookahead_analysis(
+        engine_params,
+        root=root,
+        bars_count=420 if mode == "fast" else 760,
+        cutoffs=(0.75,) if mode == "fast" else (0.5, 0.7, 0.85),
+    )
+    engine_canary = engine_canary_caught(engine_params, root=root)
+    canaries["engine_caught"] = bool(engine_canary["caught"])
+    canaries["engine_detail"] = engine_canary["detail"]
     ok = (
         bool(lookahead["ok"])
         and bool(state["ok"])
         and bool(convergence["ok"])
         and bool(indicator_report["required_ok"])
+        and bool(engine["ok"])
         and bool(canaries["lookahead_caught"])
         and bool(canaries["recursive_caught"])
+        and bool(canaries["engine_caught"])
     )
     parts = [
         f"look-ahead: {lookahead['detail']}",
@@ -741,7 +1079,10 @@ def run_audit(*, mode: str = "fast", root: Path | None = None, write: bool = Fal
         f"recursive: {convergence['detail']}",
         f"indicators: {indicator_report['converged']}/{indicator_report['probes']} converge"
         + (f" (recursive: {', '.join(indicator_report['recursive'])})" if indicator_report["recursive"] else ""),
-        "canaries caught" if canaries["lookahead_caught"] and canaries["recursive_caught"] else "a canary was missed",
+        f"engine: {engine['detail']}",
+        "canaries caught"
+        if canaries["lookahead_caught"] and canaries["recursive_caught"] and canaries["engine_caught"]
+        else "a canary was missed",
     ]
     detail = ("; ".join(parts))[:600]
     report: dict[str, Any] = {
@@ -757,6 +1098,7 @@ def run_audit(*, mode: str = "fast", root: Path | None = None, write: bool = Fal
         "state": state,
         "convergence": convergence,
         "indicators": indicator_report,
+        "engine": engine,
         "canaries": canaries,
         "elapsed_s": round((datetime.now(timezone.utc) - started).total_seconds(), 2),
     }
@@ -790,9 +1132,13 @@ def _print_report(report: dict[str, Any]) -> None:
         + (f"; recursive: {', '.join(indicators['recursive'])}" if indicators["recursive"] else "")
     )
     canaries = report["canaries"]
+    engine = report.get("engine") or {}
+    if engine:
+        print(f"  engine:     {engine.get('detail')}")
     print(
         f"  canaries: look-ahead caught={canaries['lookahead_caught']} · "
-        f"recursive caught={canaries['recursive_caught']}"
+        f"recursive caught={canaries['recursive_caught']} · "
+        f"engine caught={canaries.get('engine_caught')}"
     )
     print(f"  elapsed: {report.get('elapsed_s')}s")
 

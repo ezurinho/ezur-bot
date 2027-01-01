@@ -1,0 +1,12 @@
+{
+  "bytes": 340625,
+  "end_month": "2026-11",
+  "first_ts": "2020-02-10T08:00:00+00:00",
+  "instrument": "BNBUSDT",
+  "last_ts": "2026-11-30T16:00:00+00:00",
+  "rows": 7457,
+  "schema": "ezur-bot.binance-funding.v1",
+  "sha256": "b2e89b3dc9205ab1ed2e68c4582cda30539356fe1ae9e833c7c0ceb60a8afdc0",
+  "source": "https://data.binance.vision/data/futures/um/monthly/fundingRate/BNBUSDT",
+  "start_month": "2020-02"
+}

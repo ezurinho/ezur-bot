@@ -1,6 +1,6 @@
 {
-  "version": "0.40.0",
-  "generated_utc": "2027-01-01T02:55:00Z",
+  "version": "0.41.0",
+  "generated_utc": "2027-01-01T20:13:17Z",
   "mode": "fast",
   "bars": 402,
   "symbols": [
@@ -10,7 +10,7 @@
   ],
   "warmup": 62,
   "ok": true,
-  "detail": "look-ahead: 945 bar outputs match on full and truncated data at 3 cutoffs; state: 402 bar outputs repeat exactly on a second pass with the same instance; recursive: 120 bar outputs match on the full history and on 3 shorter suffixes; indicators: 87/89 converge (recursive: klinger, price_volume_trend); canaries caught",
+  "detail": "look-ahead: 945 bar outputs match on full and truncated data at 3 cutoffs; state: 402 bar outputs repeat exactly on a second pass with the same instance; recursive: 120 bar outputs match on the full history and on 3 shorter suffixes; indicators: 87/89 converge (recursive: klinger, price_volume_trend); engine: 6 closed trades and the equity curve match on full and truncated data at 1 cutoff(s) through the real portfolio engine; canaries caught",
   "lookahead": {
     "ok": true,
     "detail": "945 bar outputs match on full and truncated data at 3 cutoffs",
@@ -633,11 +633,37 @@
       }
     ]
   },
+  "engine": {
+    "ok": true,
+    "detail": "6 closed trades and the equity curve match on full and truncated data at 1 cutoff(s) through the real portfolio engine",
+    "bars": 420,
+    "coins": [
+      "AUDIT",
+      "BTC",
+      "PEER"
+    ],
+    "checked": 6,
+    "cutoffs": [
+      {
+        "fraction": 0.75,
+        "cutoff": "2024-02-22T08:00:00+00:00",
+        "bars": 315,
+        "full_trades": 6,
+        "truncated_trades": 6,
+        "changed": 0,
+        "equity_ok": true
+      }
+    ],
+    "mismatches": [],
+    "elapsed_s": 2.93
+  },
   "canaries": {
     "lookahead_caught": true,
     "recursive_caught": true,
     "lookahead_detail": "8 look-ahead mismatch(es): the output at a bar changed when later bars were removed (first at 2024-01-04T04:00:00+00:00)",
-    "recursive_detail": "8 recursive mismatch(es): the output at a bar changed when the first bars of the history were dropped (first at 2024-03-01T08:00:00+00:00)"
+    "recursive_detail": "8 recursive mismatch(es): the output at a bar changed when the first bars of the history were dropped (first at 2024-03-01T08:00:00+00:00)",
+    "engine_caught": true,
+    "engine_detail": "2 engine look-ahead mismatch(es): the order path changed before the cutoff 2024-02-04T20:00:00+00:00 when later bars were removed"
   },
-  "elapsed_s": 1.34
+  "elapsed_s": 4.7
 }
