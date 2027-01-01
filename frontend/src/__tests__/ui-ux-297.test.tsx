@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import appSource from "../App.tsx?raw";
 import type { PaperGoalInfo, SnapshotData } from "../types";
@@ -235,7 +235,11 @@ function snapshot(overrides: Record<string, unknown> = {}): SnapshotData {
   } as unknown as SnapshotData;
 }
 
+const FROZEN_NOW = new Date("2026-12-23T12:00:00Z");
+
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(FROZEN_NOW);
   vi.clearAllMocks();
   window.localStorage.clear();
   delete document.documentElement.dataset.theme;
@@ -282,6 +286,10 @@ beforeEach(() => {
     },
     status: null,
   });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("one name for the two modes: Simple and Advanced", () => {

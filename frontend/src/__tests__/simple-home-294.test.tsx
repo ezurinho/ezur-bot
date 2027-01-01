@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ExcursionSummary } from "../api";
 import type { PaperGoalInfo, SnapshotData } from "../types";
@@ -240,7 +240,11 @@ const RENDER_SEED = goal({
   progress_pct: 30,
 });
 
+const FROZEN_NOW = new Date("2026-12-23T12:00:00Z");
+
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(FROZEN_NOW);
   vi.clearAllMocks();
   window.localStorage.clear();
   delete document.documentElement.dataset.theme;
@@ -275,6 +279,10 @@ beforeEach(() => {
     },
     status: null,
   });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("exit quality helpers", () => {
