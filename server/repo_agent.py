@@ -142,6 +142,7 @@ ACTION_LABEL = re.compile(r"^v\d+(?:\.\d+)*$")
 ACTION_PLACEHOLDER = "0" * 40
 ATTRIBUTION_SCRIPT = "scripts/check_attribution.py"
 ATTRIBUTION_TIMEOUT = 30
+OOS_RESULT = "config/walk-forward.json"
 RUFF_TARGETS = ("server", "tests", "research_engine", "installer", "run.py", "scripts")
 RUFF_TIMEOUT = 90
 RUFF_ERROR = re.compile(r"^(?P<path>.+?):\d+:\d+: ")
@@ -185,6 +186,13 @@ PLACEHOLDER_SKIP_PREFIXES = (
 PLACEHOLDER_SELF = "scripts/check_docs_placeholders.py"
 
 CHECK_RULES: dict[str, dict[str, Any]] = {
+    "oos_validation": {
+        "kind": "flag_oos_validation",
+        "context": "config/walk-forward.json",
+        "title": "Flag out-of-sample validation",
+        "base": 0.9,
+        "reason": "The saved walk-forward result is missing, unreadable or breaks its own rule (look-ahead or an inconsistent verdict).",
+    },
     "attribution": {
         "kind": "flag_attribution",
         "context": "HEAD",
@@ -383,6 +391,15 @@ FALLBACK_CANDIDATES: list[dict[str, Any]] = [
         "base": 0.02,
         "reason": "No failing check left: verify that the newest commit passes the attribution check.",
         "expected": "The newest commit author and committer are ezurinho with no AI attribution line.",
+    },
+    {
+        "kind": "verify_oos_validation",
+        "context": "config/walk-forward.json",
+        "check": "oos_validation",
+        "title": "Verify out-of-sample validation",
+        "base": 0.01,
+        "reason": "No failing check left: verify that the saved walk-forward result is complete, has no look-ahead and its verdicts follow the rule.",
+        "expected": "The saved walk-forward result is complete, has no look-ahead and its verdicts follow the rule.",
     },
 ]
 
@@ -2283,6 +2300,47 @@ def _act_verify_attribution(root: Path, dry_run: bool) -> dict[str, Any]:
     return {"ok": False, "changed": [], "detail": str(check["detail"])[:400]}
 
 
+def _check_oos_validation(root: Path) -> dict[str, Any]:
+    """Validate the saved walk-forward result: complete, no look-ahead, verdicts follow the rule."""
+    path = root / OOS_RESULT
+    if not path.is_file():
+        return {
+            "name": "oos_validation",
+            "ok": False,
+            "detail": "config/walk-forward.json is missing; run python -m server.oos run",
+        }
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        return {"name": "oos_validation", "ok": False, "detail": f"walk-forward result unreadable: {error}"[:300]}
+    from .oos import check_result
+
+    result = check_result(raw)
+    return {"name": "oos_validation", "ok": bool(result["ok"]), "detail": str(result["detail"])[:400]}
+
+
+def _act_flag_oos_validation(root: Path, dry_run: bool) -> dict[str, Any]:
+    """Report a walk-forward result that is missing or breaks its own rule. It is never edited here."""
+    check = _check_oos_validation(root)
+    if check["ok"]:
+        return {"ok": True, "changed": [], "detail": str(check["detail"])}
+    return {
+        "ok": False,
+        "changed": [],
+        "detail": (
+            f"cannot fix the walk-forward result by hand: {check['detail']} "
+            "Run python -m server.oos run and commit config/walk-forward.json."
+        )[:400],
+    }
+
+
+def _act_verify_oos_validation(root: Path, dry_run: bool) -> dict[str, Any]:
+    check = _check_oos_validation(root)
+    if check["ok"]:
+        return {"ok": True, "changed": [], "detail": str(check["detail"])}
+    return {"ok": False, "changed": [], "detail": str(check["detail"])[:400]}
+
+
 def _int_value(value: Any, default: int = 0) -> int:
     if isinstance(value, bool):
         return default
@@ -2701,7 +2759,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
     root_path = _root(root)
     options = dict(options or {})
     started = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=23) as pool:
+    with ThreadPoolExecutor(max_workers=24) as pool:
         spots_future = pool.submit(_timed_spots, root_path)
         manifests_future = pool.submit(_timed, _check_manifests, root_path)
         memory_future = pool.submit(_timed, _memory_health, root_path)
@@ -2717,6 +2775,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         ruff_future = pool.submit(_timed, _check_ruff, root_path)
         workflow_refs_future = pool.submit(_timed, _check_workflow_refs, root_path)
         attribution_future = pool.submit(_timed, _check_attribution, root_path)
+        oos_validation_future = pool.submit(_timed, _check_oos_validation, root_path)
         ci_future = pool.submit(_ci_signal, root_path, options)
         deps_future = pool.submit(_deps_signal, root_path)
         git_future = pool.submit(_git_signal, root_path)
@@ -2749,6 +2808,7 @@ def observe(root: str | Path | None = None, options: dict[str, Any] | None = Non
         checks.append(ruff_future.result())
         checks.append(workflow_refs_future.result())
         checks.append(attribution_future.result())
+        checks.append(oos_validation_future.result())
         ci = ci_future.result()
         deps = deps_future.result()
         git = git_future.result()
@@ -2819,6 +2879,8 @@ def _expected_for(kind: str, observation: dict[str, Any]) -> str:
         return "Every repo file and module a workflow calls exists in the checkout."
     if kind in {"flag_attribution", "verify_attribution"}:
         return "The newest commit author and committer are ezurinho with no AI attribution line."
+    if kind in {"flag_oos_validation", "verify_oos_validation"}:
+        return "The saved walk-forward result is complete, has no look-ahead and its verdicts follow the rule."
     return "The check passes."
 
 
@@ -3798,6 +3860,10 @@ def act(candidate: dict[str, Any], options: dict[str, Any] | None = None) -> dic
             return _act_flag_attribution(root, dry_run)
         if kind == "verify_attribution":
             return _act_verify_attribution(root, dry_run)
+        if kind == "flag_oos_validation":
+            return _act_flag_oos_validation(root, dry_run)
+        if kind == "verify_oos_validation":
+            return _act_verify_oos_validation(root, dry_run)
         if kind == "repair_memory":
             return _act_repair_memory(root, dry_run)
     except Exception as error:  # noqa: BLE001 - an action failure is learned, never hidden

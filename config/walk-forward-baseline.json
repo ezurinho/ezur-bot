@@ -1,0 +1,297 @@
+{
+  "alerts": {
+    "channel": "auto",
+    "daily_summary": true,
+    "deadman_interval_s": 60.0,
+    "deadman_url": null,
+    "dedupe_window_s": 60.0,
+    "desktop_toast": true,
+    "enabled": false,
+    "file_path": "data/alerts.jsonl",
+    "max_retries": 3,
+    "min_level": "warn",
+    "paper_goal": true,
+    "position_events": true,
+    "timeout_s": 5.0,
+    "webhook_url": "",
+    "weekly_summary": true
+  },
+  "auto_start": true,
+  "calendar": {
+    "early_closes": {},
+    "holidays": []
+  },
+  "data": {
+    "history_end": null,
+    "history_start": "2020-01",
+    "interval": "1m",
+    "manifest": "data/vision/manifest.json",
+    "market": "spot",
+    "provider": "simulated",
+    "symbol": "BTCUSDT"
+  },
+  "execution": {
+    "assumed_fill": "taker",
+    "commission_pct_side": 0.0,
+    "commission_per_unit_side": 0.0,
+    "cooldown_bars": 0,
+    "fee_maker_bps": 2.0,
+    "fee_taker_bps": 5.0,
+    "fill_model": "next_open",
+    "funding": "csv",
+    "funding_csv": "data/funding/BTCUSDT_funding_binance.csv",
+    "funding_files": {
+      "BTC": "data/funding/BTCUSDT_funding_binance.csv",
+      "ETH": "data/funding/ETHUSDT_funding_binance.csv",
+      "SOL": "data/funding/SOLUSDT_funding_binance.csv",
+      "XRP": "data/funding/XRPUSDT_funding_binance.csv"
+    },
+    "funding_instrument": "BTC",
+    "funding_rate_bps_8h": 0.0,
+    "half_spread_bps": 0.07,
+    "impact_model": "none",
+    "max_slippage_ticks": 5,
+    "partial_fill_ratio": 0.6,
+    "simulate_partial_fills": false,
+    "slippage_ticks": 1,
+    "slippage_ticks_per_100_units": 0.0,
+    "stop_floor_frac": 0.0
+  },
+  "feed": {
+    "backfill_bars": 2400,
+    "csv_path": "data/bars.csv",
+    "latency_ms": 0,
+    "loop_sessions": false,
+    "poll_interval_s": 15.0,
+    "provider": "public",
+    "replay_speed": 1.0,
+    "start_date": null
+  },
+  "instruments": {
+    "items": [
+      {
+        "contract_size": 0.01,
+        "currency": "USDT",
+        "decimals": 2,
+        "enabled": true,
+        "lot_size": 1,
+        "min_notional": null,
+        "point_value": null,
+        "reference_price": 60000.0,
+        "role": "primary",
+        "session_template": "CRYPTO24",
+        "symbol": "BTC",
+        "tick_size": 0.1,
+        "tick_value": 0.001,
+        "venue_symbol": "BTC-USDT-SWAP"
+      },
+      {
+        "contract_size": 0.1,
+        "currency": "USDT",
+        "decimals": 2,
+        "enabled": true,
+        "lot_size": 1,
+        "min_notional": null,
+        "point_value": null,
+        "reference_price": null,
+        "role": "context",
+        "session_template": "CRYPTO24",
+        "symbol": "ETH",
+        "tick_size": 0.01,
+        "tick_value": 0.001,
+        "venue_symbol": "ETH-USDT-SWAP"
+      },
+      {
+        "contract_size": 0.1,
+        "currency": "USDT",
+        "decimals": 6,
+        "enabled": true,
+        "lot_size": 1,
+        "min_notional": null,
+        "point_value": null,
+        "reference_price": null,
+        "role": "context",
+        "session_template": "CRYPTO24",
+        "symbol": "FIL",
+        "tick_size": 0.0001,
+        "tick_value": 1e-05,
+        "venue_symbol": "FIL-USDT-SWAP"
+      },
+      {
+        "contract_size": 1.0,
+        "currency": "USDT",
+        "decimals": 2,
+        "enabled": true,
+        "lot_size": 1,
+        "min_notional": null,
+        "point_value": null,
+        "reference_price": null,
+        "role": "context",
+        "session_template": "CRYPTO24",
+        "symbol": "SOL",
+        "tick_size": 0.01,
+        "tick_value": 0.01,
+        "venue_symbol": "SOL-USDT-SWAP"
+      },
+      {
+        "contract_size": 100.0,
+        "currency": "USDT",
+        "decimals": 6,
+        "enabled": true,
+        "lot_size": 1,
+        "min_notional": null,
+        "point_value": null,
+        "reference_price": null,
+        "role": "context",
+        "session_template": "CRYPTO24",
+        "symbol": "XRP",
+        "tick_size": 0.0001,
+        "tick_value": 0.01,
+        "venue_symbol": "XRP-USDT-SWAP"
+      }
+    ],
+    "primary": "BTC",
+    "templates": [
+      {
+        "close": "23:59",
+        "name": "CRYPTO24",
+        "open": "00:00",
+        "timezone": "UTC",
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      }
+    ]
+  },
+  "live": {
+    "account_ref": null,
+    "adapter_implemented": false,
+    "broker": "none",
+    "data_feed": null,
+    "environment": "demo",
+    "live_confirmation": null,
+    "live_enabled": false
+  },
+  "portfolio": {
+    "core_symbols": [
+      "BTC",
+      "ETH",
+      "SOL",
+      "XRP"
+    ],
+    "enabled": true,
+    "max_concurrent": 4,
+    "max_correlation": 0.0,
+    "max_dd_pct": 30.0,
+    "max_open_risk_pct": 6.0,
+    "min_pf": 1.6,
+    "min_trades": 75,
+    "rebalance": "yearly",
+    "risk_pct": 1.0,
+    "selection": "walk_forward",
+    "short_weight": 0.85,
+    "symbols": [
+      "BTC",
+      "ETH",
+      "FIL",
+      "SOL",
+      "XRP"
+    ],
+    "vol_target": 0.48
+  },
+  "promotion": {
+    "cycle": "data/research/cycles/CYCLE-BOT-15M.json",
+    "evidence": "data/research/promotion/profile-15m-2026-11-24.json",
+    "holdout_evidence": null,
+    "mode": "reduce",
+    "require_holdout": true,
+    "required": false,
+    "size_factor": 0.25,
+    "stress_evidence": null
+  },
+  "risk": {
+    "breakeven_at_r": 1.0,
+    "close_at_session_end": false,
+    "cooldown_minutes": 0,
+    "entry_exclusion_end": null,
+    "entry_exclusion_start": null,
+    "funding_filter_bps": {
+      "BTC": 3.0,
+      "ETH": 3.0,
+      "SOL": 0.0,
+      "XRP": 0.0
+    },
+    "initial_capital": 25000.0,
+    "kelly_fraction": 0.5,
+    "loss_streak_cooldown_min": 240,
+    "max_concurrent_positions": 1,
+    "max_cost_r": 0.25,
+    "max_daily_loss_pct": 2.0,
+    "max_daily_profit_pct": 0.0,
+    "max_drawdown_pct": 20.0,
+    "max_funding_bps_8h": 3.0,
+    "max_gross_leverage": null,
+    "max_hold_bars": 1000,
+    "max_mdd_budget": 0.0,
+    "max_open_risk_pct": 6.0,
+    "max_pyramid_adds": 1,
+    "max_stop_ticks": 400000,
+    "max_trades_per_day": 6,
+    "max_units_per_trade": 300,
+    "min_reward_risk": 0.0,
+    "min_stop_ticks": 0,
+    "no_trade_after_consecutive_losses": 0,
+    "pyramid_add_fraction": 0.5,
+    "pyramid_at_r": 1.0,
+    "risk_per_trade_pct": 1.0,
+    "session_close_time": "23:59",
+    "sizing": "fixed_fractional",
+    "soft_brake_floor": 1.0,
+    "soft_brake_halt_multiple": 1.25,
+    "soft_brakes": true,
+    "target_vol_annual": null,
+    "trade_window_end": "23:59",
+    "trade_window_start": "00:00"
+  },
+  "strategy": {
+    "enabled": true,
+    "id": "channel_trend",
+    "params": {
+      "adx_min": 25.0,
+      "adx_period": 14,
+      "atr_period": 14,
+      "chandelier_mode": "confirm",
+      "channel": 30,
+      "excluded_entry_weekdays": [
+        6
+      ],
+      "filter": 200,
+      "kst_mode": "confirm",
+      "long_only": false,
+      "rr": 6.0,
+      "stop_atr": 3.0,
+      "target_mode": "trailing",
+      "trail_atr_k": 4.0,
+      "vol_percentile_max": 90.0
+    },
+    "timeframe": "4h",
+    "timeframe_signal": null,
+    "version": "0.1.0"
+  },
+  "ui": {
+    "locale": "en",
+    "panels": [
+      "strategy_state",
+      "quotes",
+      "position"
+    ],
+    "theme": "dark"
+  },
+  "version": 1
+}

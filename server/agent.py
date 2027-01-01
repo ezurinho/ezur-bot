@@ -499,6 +499,8 @@ def family_of(params: dict[str, Any]) -> str:
         return "rsi_max"
     if "rsi_min" in changed:
         return "rsi_min"
+    if "ma_sep_min" in changed or "ma_sep_fast" in changed:
+        return "ma_sep"
     if "filter" in changed or "filter_days" in changed:
         return "filter"
     for key in (

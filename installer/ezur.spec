@@ -131,6 +131,8 @@ DATAS = [
     (str(ROOT / "data" / "macro" / "XLV_1d.csv"), "data/macro"),
     (str(ROOT / "data" / "macro" / "XLY_1d.csv"), "data/macro"),
     (str(ROOT / "config" / "gates.json"), "config"),
+    # Out-of-sample walk-forward result: the baseline OOS profit factor the gate reads.
+    (str(ROOT / "config" / "walk-forward.json"), "config"),
     (str(ROOT / "data" / "BTC_1m.csv"), "data"),
     # The annual backtest reads the swap 4h history bundled with the app: BTC
     # plus the alt coins that pass the research bar, their manifests, the OKX

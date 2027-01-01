@@ -34,6 +34,7 @@ EXPECTED_PATHS = [
     "/api/backtest/runs",
     "/api/repo-agent",
     "/api/repo-agent/run",
+    "/api/gate",
 ]
 
 

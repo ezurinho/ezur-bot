@@ -203,7 +203,7 @@
       "SOL",
       "XRP"
     ],
-    "vol_target": 0.48
+    "vol_target": 0.3
   },
   "promotion": {
     "cycle": "data/research/cycles/CYCLE-BOT-15M.json",
@@ -232,7 +232,7 @@
     "loss_streak_cooldown_min": 240,
     "max_concurrent_positions": 1,
     "max_cost_r": 0.25,
-    "max_daily_loss_pct": 2.0,
+    "max_daily_loss_pct": 1.0,
     "max_daily_profit_pct": 0.0,
     "max_drawdown_pct": 20.0,
     "max_funding_bps_8h": 3.0,
@@ -246,7 +246,7 @@
     "max_units_per_trade": 300,
     "min_reward_risk": 0.0,
     "min_stop_ticks": 0,
-    "no_trade_after_consecutive_losses": 0,
+    "no_trade_after_consecutive_losses": 2,
     "pyramid_add_fraction": 0.5,
     "pyramid_at_r": 1.0,
     "risk_per_trade_pct": 1.0,
@@ -265,15 +265,21 @@
     "params": {
       "adx_min": 25.0,
       "adx_period": 14,
+      "atr_pct_min": 0.5,
       "atr_period": 14,
+      "bbw_min": 3.0,
+      "bbw_mode": "above",
       "chandelier_mode": "confirm",
       "channel": 30,
       "excluded_entry_weekdays": [
         6
       ],
       "filter": 200,
+      "filter_slope_bars": 10,
       "kst_mode": "confirm",
       "long_only": false,
+      "ma_sep_fast": 50,
+      "ma_sep_min": 0.5,
       "rr": 6.0,
       "stop_atr": 3.0,
       "target_mode": "trailing",

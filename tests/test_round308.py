@@ -223,7 +223,7 @@ def test_research_report_is_honest_and_matches_the_profile() -> None:
     assert profile.risk.risk_per_trade_pct == 1.0
     assert profile.risk.max_pyramid_adds == 1
     assert profile.portfolio.symbols == ["BTC", "ETH", "FIL", "SOL", "XRP"]
-    assert profile.portfolio.vol_target == 0.48
+    assert profile.portfolio.vol_target == 0.30
 
 
 def _bars_at(start: datetime, closes: list[float], width: float = 0.1) -> list[Bar]:

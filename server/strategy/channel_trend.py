@@ -246,6 +246,15 @@ class ChannelTrendParams(BaseModel):
     filter_slope_bars: int = Field(
         default=0, ge=0, le=500, description="Bars back for the trend filter slope check (0=off)"
     )
+    ma_sep_fast: int = Field(
+        default=50, ge=0, le=1000, description="Fast SMA bars for the MA separation filter"
+    )
+    ma_sep_min: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=20.0,
+        description="Skip entries when the fast SMA is closer than this percent to the trend filter SMA (0=off)",
+    )
     atr_pct_max: float = Field(
         default=0.0, ge=0.0, le=20.0, description="Skip entries when ATR/close*100 is above this percent"
     )
@@ -1821,6 +1830,7 @@ class ChannelTrendStrategy(BaseStrategy):
             self.params.channel,
             self.params.atr_period,
             filter_bars + (self.params.filter_slope_bars if self.params.filter_slope_bars > 0 else 0),
+            self.params.ma_sep_fast if (self.params.ma_sep_min > 0 and self.params.ma_sep_fast > 0) else 0,
             momentum_bars + 1 if momentum_bars > 0 else 0,
             vol_bars,
             _extra_bars(self.params),
@@ -1887,6 +1897,21 @@ class ChannelTrendStrategy(BaseStrategy):
         if slope_block:
             broke_up = False
             broke_down = False
+        sep_block = False
+        sep_gap = 0.0
+        if tide is not None and p.ma_sep_min > 0 and p.ma_sep_fast > 0:
+            fast_tide = sma(closes, p.ma_sep_fast)
+            if fast_tide is None or tide <= 0:
+                sep_block = True
+            else:
+                sep_gap = (fast_tide - tide) / tide * 100.0
+                if broke_up and sep_gap < p.ma_sep_min:
+                    sep_block = True
+                elif broke_down and sep_gap > -p.ma_sep_min:
+                    sep_block = True
+            if sep_block:
+                broke_up = False
+                broke_down = False
         rsi_value = rsi(closes, p.rsi_period) if p.rsi_period > 0 else None
         adx_value = adx(bars, p.adx_period) if p.adx_period > 0 else None
         vol_ratio: float | None = None
@@ -1905,6 +1930,8 @@ class ChannelTrendStrategy(BaseStrategy):
             blocked = f"volume {vol_ratio:.2f}x below {p.vol_mult:g}x"
         if blocked is None and slope_block:
             blocked = f"SMA({filter_bars}) slope not aligned over {p.filter_slope_bars} bars"
+        if blocked is None and sep_block:
+            blocked = f"SMA({p.ma_sep_fast}) separation {sep_gap:.2f}% below {p.ma_sep_min:g}%"
         if blocked is not None:
             broke_up = False
             broke_down = False
@@ -4181,6 +4208,7 @@ def _needed(p: ChannelTrendParams, filter_bars: int, momentum_bars: int = 0) -> 
         p.channel,
         p.atr_period,
         filter_bars + (p.filter_slope_bars if p.filter_slope_bars > 0 else 0),
+        p.ma_sep_fast if (p.ma_sep_min > 0 and p.ma_sep_fast > 0) else 0,
         p.rsi_period + 1 if p.rsi_period > 0 else 0,
         2 * p.adx_period + 1 if p.adx_period > 0 else 0,
         p.vol_period + 1 if p.vol_period > 0 else 0,
@@ -4229,6 +4257,8 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"close in the top/bottom {1 - p.body_min:.0%} of the bar")
     if p.filter_slope_bars > 0:
         parts.append(f"SMA({filter_bars}) slope {p.filter_slope_bars} bars")
+    if p.ma_sep_min > 0 and p.ma_sep_fast > 0:
+        parts.append(f"SMA({p.ma_sep_fast}) separation>={p.ma_sep_min:g}% from SMA({filter_bars})")
     if p.momentum_days > 0:
         parts.append(f"momentum {p.momentum_min:g}% over {p.momentum_days} days")
     if p.target_mode == "trailing":

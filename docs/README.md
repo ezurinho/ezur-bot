@@ -19,6 +19,7 @@
 - [AUDIT-H12-DATOS.md](AUDIT-H12-DATOS.md) - Data audit charter — H12
 - [BACKTEST_REAL.md](BACKTEST_REAL.md) - Backtest on real OKX data — 2026-12-18
 - [COMO_ESCRIBIR_UNA_ESTRATEGIA.md](COMO_ESCRIBIR_UNA_ESTRATEGIA.md) - How to write a strategy
+- [COMPARACION-BOTS.md](COMPARACION-BOTS.md) - Bot comparison: ezur-bot vs Freqtrade, Hummingbot, Jesse, OctoBot, Superalgos, backtesting.py and vectorbt.pro
 - [DECISIONES.md](DECISIONES.md) - Open decisions (Phase 0)
 - [DEEP-RESEARCH-2026-11.md](DEEP-RESEARCH-2026-11.md) - Background research: what the evidence says about carry and where the money is
 - [DISENO.md](DISENO.md) - Design: Hallmark as flooring, not redesign
@@ -251,6 +252,7 @@
 - [round-0.24.0-strategy.md](research/round-0.24.0-strategy.md) - Round 0.24.0 strategy note: the native research agent on the 0.6.0 baseline with new families
 - [round-0.24.0-research.md](research/round-0.24.0-research.md) - Round 0.24.0 research: what the public sources say and the gate plan
 - [round-0.24.0.md](research/round-0.24.0.md) - Round 0.24.0: new families (FRAMA, PPO, SMI, PFE, Renko, Chande forecast oscillator, options expiration week, SOXX/ITB/XRT/EWZ, MARA)
+- [round-0.39.0.md](research/round-0.39.0.md) - Round 0.39.0: honest out-of-sample walk-forward validation, real fees and funding
 - [round-0.23.0-futures.md](research/round-0.23.0-futures.md) - Round 0.23.0 futures note: the Nasdaq prop firm reel and the paper test pace
 - [round-0.21.0-preregistration.md](research/round-0.21.0-preregistration.md) - Round 0.21.0 pre-registration: the native research agent on the 0.6.0 baseline with new families
 - [round-0.19.0-research.md](research/round-0.19.0-research.md) - Round 0.19.0 research: what the public sources say and the gate plan

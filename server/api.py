@@ -1247,6 +1247,15 @@ def get_paper_goal(request: Request) -> dict[str, Any]:
     return paper_goal(trades)
 
 
+@router.get("/gate")
+def get_gate(request: Request) -> dict[str, Any]:
+    """The real-money gate: 40 closed paper trades with PF above 1.335, plus the OOS PF."""
+    from .oos import current_gate
+
+    profile_dir = Path(request.app.state.config_path).parent
+    return current_gate(profile_dir=profile_dir)
+
+
 @router.get("/paper-replay")
 def get_paper_replay(request: Request) -> dict[str, Any]:
     """The paper replay: the same rules and costs on the 2026 candles."""

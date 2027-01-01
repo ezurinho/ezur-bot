@@ -239,7 +239,7 @@ def test_profile_stays_on_the_tested_rules() -> None:
     assert profile.strategy.params["target_mode"] == "trailing"
     assert profile.risk.risk_per_trade_pct == 1.0
     assert profile.risk.max_trades_per_day == 6
-    assert profile.risk.max_daily_loss_pct == 2.0
+    assert profile.risk.max_daily_loss_pct == 1.0
     assert profile.risk.max_drawdown_pct == 20.0
     assert profile.risk.soft_brakes is True
     assert profile.risk.soft_brake_floor == 1.0
@@ -256,7 +256,7 @@ def test_profile_stays_on_the_tested_rules() -> None:
     assert profile.portfolio.max_open_risk_pct == 6.0
     assert profile.portfolio.risk_pct == 1.0
     assert profile.portfolio.short_weight == 0.85
-    assert profile.portfolio.vol_target == 0.48
+    assert profile.portfolio.vol_target == 0.30
     assert profile.portfolio.max_correlation == 0.0
     assert profile.portfolio.max_dd_pct == 30.0
     assert profile.portfolio.min_trades == 75

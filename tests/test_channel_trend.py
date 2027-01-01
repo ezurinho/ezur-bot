@@ -298,6 +298,30 @@ def test_channel_trend_slope_filter_passes_a_rising_tide_breakout():
     assert out.signal.reason.endswith("SMA(5) slope 5 bars")
 
 
+def test_channel_trend_ma_sep_defaults_to_off():
+    params = ChannelTrendParams()
+    assert params.ma_sep_fast == 50
+    assert params.ma_sep_min == 0.0
+
+
+def test_channel_trend_ma_sep_blocks_a_breakout_when_the_mas_are_too_close():
+    closes = [100] * 8 + [160, 140, 125, 115, 110, 112, 115, 118, 121, 125, 130]
+    base = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 5})
+    assert base.evaluate(_md(_bars(closes))).signal is not None
+    strict = ChannelTrendStrategy(
+        {"channel": 5, "atr_period": 3, "filter": 5, "ma_sep_fast": 2, "ma_sep_min": 5.0}
+    )
+    out = strict.evaluate(_md(_bars(closes)))
+    assert out.signal is None
+    assert "separation" in out.phases[-1].detail
+    loose = ChannelTrendStrategy(
+        {"channel": 5, "atr_period": 3, "filter": 5, "ma_sep_fast": 2, "ma_sep_min": 4.0}
+    )
+    ok = loose.evaluate(_md(_bars(closes)))
+    assert ok.signal is not None
+    assert "SMA(2) separation>=4% from SMA(5)" in ok.signal.reason
+
+
 def test_channel_trend_atr_pct_max_skips_extreme_volatility():
     closes = [100 + i * 0.5 for i in range(15)] + [112.0]
     cap = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "atr_pct_max": 0.01})

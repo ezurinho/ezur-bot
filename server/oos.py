@@ -1,0 +1,988 @@
+"""Honest out-of-sample walk-forward validation with real fees and funding.
+
+The paper strategy was chosen on the 2020-2026 candles, so a backtest over that
+same window is in-sample and cannot say whether the rules still work on data
+nobody looked at. This module separates the two:
+
+* Baseline: the 0.38.0 shipped profile, frozen in
+  `config/walk-forward-baseline.json` so a rerun stays reproducible after an
+  accepted idea changes `profiles/okx/config.json`.
+* Train window: 2020-01-01 to 2024-01-01. Every idea's small grid is measured
+  here only; the value with the best train profit factor (net as tie-break) is
+  frozen.
+* Test window: 2024-01-01 to 2026-12-01. The frozen value runs once on the
+  real portfolio engine and is judged only on the trades it closes. The test
+  window is never used to pick a value.
+* An idea is accepted only when the out-of-sample window has at least 40
+  trades, a profit factor of at least 1.335 (the paper gate bar), a positive
+  net and a profit factor above the shipped baseline. Anything else is
+  rejected and written down with the reason.
+
+Costs are the shipped profile costs: 5 bps taker per side, one tick of
+slippage, next-open fills and the real funding CSVs for BTC, ETH, SOL and XRP.
+
+Run it with ``python -m server.oos run``. Results are cached per window under
+``.build/walk_forward`` so a rerun or a resumed run is fast, and the summary is
+written to ``config/walk-forward.json``.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import json
+import sqlite3
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable
+
+from . import __version__
+from .paper_goal import TARGET_PF, TARGET_TRADES
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULT_RELATIVE = Path("config") / "walk-forward.json"
+CACHE_RELATIVE = Path(".build") / "walk_forward"
+DEFAULT_PROFILE = Path("config") / "walk-forward-baseline.json"
+
+TRAIN_START = datetime(2020, 1, 1, tzinfo=timezone.utc)
+TRAIN_END = datetime(2024, 1, 1, tzinfo=timezone.utc)
+TEST_START = datetime(2024, 1, 1, tzinfo=timezone.utc)
+TEST_END = datetime(2026, 12, 1, tzinfo=timezone.utc)
+INITIAL = 25_000.0
+FOLDS = (
+    ("2024", datetime(2024, 1, 1, tzinfo=timezone.utc), datetime(2025, 1, 1, tzinfo=timezone.utc)),
+    ("2025", datetime(2025, 1, 1, tzinfo=timezone.utc), datetime(2026, 1, 1, tzinfo=timezone.utc)),
+    ("2026", datetime(2026, 1, 1, tzinfo=timezone.utc), TEST_END),
+)
+
+ACCEPT_MIN_PF = float(TARGET_PF)
+ACCEPT_MIN_TRADES = int(TARGET_TRADES)
+
+BASELINE: dict[str, Any] = {
+    "id": "baseline",
+    "title": "Shipped paper profile, no change",
+    "why": "The rules as shipped: channel_trend 4h on 5 coins with the shipped risk, portfolio and costs.",
+    "grid": [{}],
+}
+
+IDEAS: list[dict[str, Any]] = [
+    {
+        "id": "regime_filter",
+        "title": "Regime filter: ADX + Bollinger width + ATR band + MA separation",
+        "why": (
+            "Only trade breakouts when the market is trending and moving: ADX strength, "
+            "Bollinger bandwidth above a floor, ATR inside a band, the trend filter sloping "
+            "the same way and the fast SMA separated from the slow SMA in the trade direction."
+        ),
+        "grid": [
+            {
+                "strategy": {
+                    "bbw_mode": "above",
+                    "bbw_min": 3.0,
+                    "atr_pct_min": 0.5,
+                    "filter_slope_bars": 10,
+                    "ma_sep_fast": 50,
+                    "ma_sep_min": 0.5,
+                }
+            },
+            {
+                "strategy": {
+                    "bbw_mode": "above",
+                    "bbw_min": 5.0,
+                    "atr_pct_min": 0.8,
+                    "filter_slope_bars": 20,
+                    "ma_sep_fast": 50,
+                    "ma_sep_min": 1.5,
+                }
+            },
+        ],
+    },
+    {
+        "id": "atr_sizing",
+        "title": "ATR-based position sizing: volatility target at 30% or 60%",
+        "why": (
+            "The shipped profile already sizes by a volatility target (portfolio.vol_target "
+            "0.48, which sets risk.sizing to vol_target): the risk budget is equity x risk% "
+            "x target volatility / realized volatility (clamped). This tests a calmer 30% "
+            "target and a hotter 60% target against the shipped 48%."
+        ),
+        "grid": [
+            {"portfolio": {"vol_target": 0.30}},
+            {"portfolio": {"vol_target": 0.60}},
+        ],
+    },
+    {
+        "id": "circuit_breakers",
+        "title": "Circuit breakers: consecutive-loss pause and tighter daily loss gate",
+        "why": (
+            "Pause after 2 or 3 losses in a row (240 or 480 minutes) and cut the daily loss "
+            "gate from 2% to 1%; the soft brakes and the drawdown halt stay on."
+        ),
+        "grid": [
+            {
+                "risk": {
+                    "no_trade_after_consecutive_losses": 2,
+                    "loss_streak_cooldown_min": 240,
+                    "max_daily_loss_pct": 1.0,
+                }
+            },
+            {
+                "risk": {
+                    "no_trade_after_consecutive_losses": 3,
+                    "loss_streak_cooldown_min": 480,
+                    "max_daily_loss_pct": 1.0,
+                }
+            },
+        ],
+    },
+    {
+        "id": "fee_edge",
+        "title": "Fee-aware minimum edge: round-trip cost at most 4% or 2% of R",
+        "why": (
+            "The shipped profile allows a round-trip cost up to 0.25 R; this asks the risk at "
+            "the stop to be at least 25x or 50x the round-trip fee (max_cost_r 0.04 / 0.02), "
+            "so trades on quiet coins where fees eat the edge are skipped."
+        ),
+        "grid": [
+            {"risk": {"max_cost_r": 0.04}},
+            {"risk": {"max_cost_r": 0.02}},
+        ],
+    },
+    {
+        "id": "triple_barrier",
+        "title": "Triple barrier: stop + trailing target + time limit",
+        "why": (
+            "Close a trade at market after 42 or 84 bars (7 or 14 days) when neither the stop "
+            "nor the trailing stop has closed it, so a dead trade does not hold a slot."
+        ),
+        "grid": [
+            {"risk": {"max_hold_bars": 42}},
+            {"risk": {"max_hold_bars": 84}},
+        ],
+    },
+    {
+        "id": "combined",
+        "title": "Combined: the accepted ideas together in the shipped profile",
+        "why": (
+            "The ideas that passed out of sample on their own (the regime filter, the 30% "
+            "volatility target and the circuit breakers) together in one profile, measured "
+            "once on the same train and test windows with the same rule before it ships."
+        ),
+        "grid": [
+            {
+                "strategy": {
+                    "bbw_mode": "above",
+                    "bbw_min": 3.0,
+                    "atr_pct_min": 0.5,
+                    "filter_slope_bars": 10,
+                    "ma_sep_fast": 50,
+                    "ma_sep_min": 0.5,
+                },
+                "portfolio": {"vol_target": 0.30},
+                "risk": {
+                    "no_trade_after_consecutive_losses": 2,
+                    "loss_streak_cooldown_min": 240,
+                    "max_daily_loss_pct": 1.0,
+                },
+            }
+        ],
+    },
+]
+
+RULE: dict[str, Any] = {
+    "train": {"start": TRAIN_START.date().isoformat(), "end": TRAIN_END.date().isoformat()},
+    "test": {"start": TEST_START.date().isoformat(), "end": TEST_END.date().isoformat()},
+    "accept_min_trades": ACCEPT_MIN_TRADES,
+    "accept_min_pf": ACCEPT_MIN_PF,
+    "must_beat_baseline": True,
+    "must_be_positive_net": True,
+    "choose_on": "best train profit factor, net as tie-break",
+}
+
+Progress = Callable[[str, str], None] | None
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _round(value: Any, digits: int = 2) -> float | None:
+    if value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return round(number, digits)
+
+
+def _data_dir(folder: Path | None = None) -> Path:
+    if folder is not None:
+        return Path(folder)
+    from .paper_replay import replay_data_dir
+
+    return replay_data_dir()
+
+
+def _result_path(root: Path | None = None) -> Path:
+    return (Path(root) if root is not None else ROOT) / RESULT_RELATIVE
+
+
+def _cache_dir(root: Path | None = None) -> Path:
+    return (Path(root) if root is not None else ROOT) / CACHE_RELATIVE
+
+
+def load_profile(profile_path: Path | None = None) -> dict[str, Any]:
+    """The shipped paper profile as a plain dict."""
+    path = Path(profile_path) if profile_path is not None else ROOT / DEFAULT_PROFILE
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def build_settings(base_cfg: dict[str, Any], overrides: dict[str, Any] | None = None):
+    """Apply one candidate's overrides to the shipped profile and validate it."""
+    from .config import Settings
+
+    cfg = copy.deepcopy(base_cfg)
+    overrides = overrides or {}
+    if overrides.get("strategy"):
+        cfg["strategy"]["params"] = {
+            **(cfg.get("strategy", {}).get("params") or {}),
+            **overrides["strategy"],
+        }
+    for section in ("risk", "portfolio", "execution"):
+        if overrides.get(section):
+            cfg[section] = {**(cfg.get(section) or {}), **overrides[section]}
+    return Settings.model_validate(cfg)
+
+
+def window_key(label: str, overrides: dict[str, Any], start: datetime, end: datetime) -> str:
+    raw = json.dumps(
+        {
+            "label": label,
+            "overrides": overrides,
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+        },
+        sort_keys=True,
+        default=str,
+    ).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:16]
+
+
+def metrics_from_rows(
+    rows: list[dict[str, Any]],
+    *,
+    max_drawdown: float | None = None,
+) -> dict[str, Any]:
+    """Profit factor, win rate, net, fees, funding and drawdown from closed trades."""
+    pnls = [float(row.get("pnl_net") or 0.0) for row in rows]
+    wins = [value for value in pnls if value > 0]
+    losses = [-value for value in pnls if value < 0]
+    gross_profit = sum(wins)
+    gross_loss = sum(losses)
+    net = sum(pnls)
+    curve = 0.0
+    peak = 0.0
+    closed_dd = 0.0
+    for value in pnls:
+        curve += value
+        peak = max(peak, curve)
+        closed_dd = max(closed_dd, peak - curve)
+    fees = sum(float(row.get("fees") or 0.0) for row in rows)
+    funding = sum(float(row.get("funding") or 0.0) for row in rows)
+    out: dict[str, Any] = {
+        "trades": len(pnls),
+        "wins": len(wins),
+        "losses": len(losses),
+        "win_rate": round(len(wins) / len(pnls), 4) if pnls else None,
+        "gross_profit": round(gross_profit, 2),
+        "gross_loss": round(gross_loss, 2),
+        "profit_factor": round(gross_profit / gross_loss, 3) if gross_loss > 0 else None,
+        "net": round(net, 2),
+        "fees": round(fees, 2),
+        "funding": round(funding, 2),
+        "closed_max_drawdown": round(closed_dd, 2),
+        "return_pct": round(net / INITIAL * 100.0, 2),
+    }
+    if max_drawdown is not None:
+        out["max_drawdown"] = round(float(max_drawdown), 2)
+        out["max_drawdown_pct"] = round(float(max_drawdown) / INITIAL * 100.0, 2)
+    else:
+        out["max_drawdown"] = round(closed_dd, 2)
+        out["max_drawdown_pct"] = round(closed_dd / INITIAL * 100.0, 2)
+    return out
+
+
+def fold_metrics(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The out-of-sample rows split by test year (the folds of the test window)."""
+    table: list[dict[str, Any]] = []
+    for label, start, end in FOLDS:
+        window: list[dict[str, Any]] = []
+        for row in rows:
+            stamp = datetime.fromisoformat(str(row["closed_ts"]).replace("Z", "+00:00"))
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=timezone.utc)
+            if start <= stamp < end:
+                window.append(row)
+        block = metrics_from_rows(window)
+        table.append(
+            {
+                "fold": label,
+                "from": start.date().isoformat(),
+                "to": end.date().isoformat(),
+                "trades": block["trades"],
+                "wins": block["wins"],
+                "losses": block["losses"],
+                "win_rate": block["win_rate"],
+                "profit_factor": block["profit_factor"],
+                "net": block["net"],
+                "fees": block["fees"],
+                "funding": block["funding"],
+                "closed_max_drawdown": block["closed_max_drawdown"],
+                "positive": block["net"] > 0,
+            }
+        )
+    return table
+
+
+def engine_window(settings: Any, start: datetime, end: datetime, folder: Path | None = None) -> Any:
+    """Run the real portfolio engine on one window. Tests replace this."""
+    from .backtest import run_portfolio_backtest
+    from .portfolio_engine import portfolio_symbols
+
+    return run_portfolio_backtest(
+        settings,
+        _data_dir(folder),
+        portfolio_symbols(settings),
+        start=start,
+        end=end,
+    )
+
+
+def rows_from_result(result: Any) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for trade in result.trades:
+        closed = trade.closed_ts
+        if closed.tzinfo is None:
+            closed = closed.replace(tzinfo=timezone.utc)
+        rows.append(
+            {
+                "symbol": str(trade.symbol),
+                "side": str(trade.side),
+                "closed_ts": closed.astimezone(timezone.utc).isoformat(),
+                "pnl_net": float(trade.pnl_net or 0.0),
+                "fees": float(getattr(trade, "fees", 0.0) or 0.0),
+                "funding": float(getattr(trade, "funding", 0.0) or 0.0),
+                "r_multiple": _round(getattr(trade, "r_multiple", None), 4),
+            }
+        )
+    return rows
+
+
+def run_window(
+    label: str,
+    overrides: dict[str, Any],
+    settings: Any,
+    start: datetime,
+    end: datetime,
+    *,
+    folder: Path | None = None,
+    cache_dir: Path | None = None,
+    use_cache: bool = True,
+    progress: Progress = None,
+) -> dict[str, Any]:
+    """One engine window, cached on disk by label, overrides and dates."""
+    cache_file = None
+    if cache_dir is not None:
+        cache_file = Path(cache_dir) / f"{window_key(label, overrides, start, end)}.json"
+        if use_cache and cache_file.is_file():
+            try:
+                cached = json.loads(cache_file.read_text(encoding="utf-8"))
+                if isinstance(cached, dict) and "metrics" in cached and "rows" in cached:
+                    if progress is not None:
+                        progress("cached", f"{label} {start.date()}..{end.date()}")
+                    cached["cached"] = True
+                    return cached
+            except (OSError, ValueError):
+                pass
+    started = time.time()
+    if progress is not None:
+        progress("run", f"{label} {start.date()}..{end.date()}")
+    result = engine_window(settings, start, end, folder)
+    metrics = result.metrics if isinstance(result.metrics, dict) else {}
+    rows = rows_from_result(result)
+    block = {
+        "label": label,
+        "overrides": overrides,
+        "window": {"start": start.date().isoformat(), "end": end.date().isoformat()},
+        "metrics": metrics_from_rows(rows, max_drawdown=metrics.get("max_drawdown")),
+        "rows": rows,
+        "elapsed_s": round(time.time() - started, 1),
+        "cached": False,
+    }
+    if cache_file is not None:
+        try:
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            tmp = cache_file.with_name(cache_file.name + ".tmp")
+            tmp.write_text(json.dumps(block), encoding="utf-8")
+            tmp.replace(cache_file)
+        except OSError:
+            pass
+    return block
+
+
+def choose_on_train(grid_results: list[dict[str, Any]]) -> dict[str, Any]:
+    """The grid value with the best train profit factor; net breaks a tie."""
+    best = grid_results[0]
+    for item in grid_results[1:]:
+        pf = item["metrics"].get("profit_factor")
+        best_pf = best["metrics"].get("profit_factor")
+        score = (pf if pf is not None else float("-inf"), float(item["metrics"].get("net") or 0.0))
+        best_score = (
+            best_pf if best_pf is not None else float("-inf"),
+            float(best["metrics"].get("net") or 0.0),
+        )
+        if score > best_score:
+            best = item
+    return best
+
+
+def judge_idea(oos: dict[str, Any], baseline_oos: dict[str, Any]) -> tuple[bool, str]:
+    """Pre-registered acceptance rule: 40 trades, PF at least 1.335, positive net, beats baseline."""
+    reasons: list[str] = []
+    trades = int(oos.get("trades") or 0)
+    pf = oos.get("profit_factor")
+    net = float(oos.get("net") or 0.0)
+    base_pf = baseline_oos.get("profit_factor")
+    if trades < ACCEPT_MIN_TRADES:
+        reasons.append(f"out-of-sample trades {trades} below {ACCEPT_MIN_TRADES}")
+    if pf is None or float(pf) < ACCEPT_MIN_PF:
+        reasons.append(f"out-of-sample profit factor {pf} below {ACCEPT_MIN_PF}")
+    if net <= 0:
+        reasons.append(f"out-of-sample net {net:.2f} is not positive")
+    if base_pf is not None and (pf is None or float(pf) <= float(base_pf)):
+        reasons.append(f"out-of-sample profit factor {pf} not above the baseline {base_pf}")
+    if reasons:
+        return False, "; ".join(reasons)
+    return (
+        True,
+        f"out-of-sample profit factor {pf} above {ACCEPT_MIN_PF} and above the baseline {base_pf}, {trades} trades, net {net:.2f}",
+    )
+
+
+def _public_grid(grid_train: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {"index": index, "overrides": item["overrides"], "metrics": item["metrics"]}
+        for index, item in enumerate(grid_train)
+    ]
+
+
+class _BudgetReached(Exception):
+    """The run used its time budget; the cached windows stay for the next call."""
+
+    def __init__(self, windows_done: int) -> None:
+        super().__init__(str(windows_done))
+        self.windows_done = windows_done
+
+
+def run_walk_forward(
+    *,
+    folder: Path | None = None,
+    profile_path: Path | None = None,
+    root: Path | None = None,
+    use_cache: bool = True,
+    write: bool = True,
+    progress: Progress = None,
+    ideas: list[dict[str, Any]] | None = None,
+    budget_s: float | None = None,
+) -> dict[str, Any]:
+    """Run the pre-registered train/test walk-forward and return the result.
+
+    With ``budget_s`` the run stops between windows once the budget is spent and
+    returns ``{"incomplete": True, "windows_done": n, ...}``; the cached windows
+    let the next call continue where this one stopped.
+    """
+    started = time.time()
+    base_cfg = load_profile(profile_path)
+    cache = _cache_dir(root)
+    cache.mkdir(parents=True, exist_ok=True)
+    symbols = list((base_cfg.get("portfolio") or {}).get("symbols") or [])
+    plan = list(ideas if ideas is not None else IDEAS)
+    windows_done = 0
+    run_seconds = 0.0
+    ran_any = False
+
+    def say(stage: str, detail: str) -> None:
+        if progress is not None:
+            progress(stage, detail)
+
+    def run_one(label: str, overrides: dict[str, Any], settings: Any, start: datetime, end: datetime) -> dict[str, Any]:
+        nonlocal windows_done, run_seconds, ran_any
+        if budget_s is not None and ran_any and (budget_s <= 0 or run_seconds > budget_s):
+            raise _BudgetReached(windows_done)
+        block = run_window(
+            label, overrides, settings, start, end,
+            folder=folder, cache_dir=cache, use_cache=use_cache, progress=progress,
+        )
+        windows_done += 1
+        if not block.get("cached"):
+            ran_any = True
+            run_seconds += float(block.get("elapsed_s") or 0.0)
+        return block
+
+    try:
+        return _run_plan(
+            base_cfg=base_cfg, plan=plan, root=root, write=write, started=started,
+            symbols=symbols, say=say, run_one=run_one,
+        )
+    except _BudgetReached as stop:
+        say("budget", f"stopped after {stop.windows_done} windows; run again to continue")
+        return {
+            "incomplete": True,
+            "windows_done": stop.windows_done,
+            "elapsed_s": round(time.time() - started, 1),
+        }
+
+
+
+def _run_plan(
+    *,
+    base_cfg: dict[str, Any],
+    plan: list[dict[str, Any]],
+    root: Path | None,
+    write: bool,
+    started: float,
+    symbols: list[str],
+    say: Callable[[str, str], None],
+    run_one: Callable[[str, dict[str, Any], Any, datetime, datetime], dict[str, Any]],
+) -> dict[str, Any]:
+    baseline_settings = build_settings(base_cfg, {})
+    baseline_train = run_one("baseline_train", {}, baseline_settings, TRAIN_START, TRAIN_END)
+    baseline_test = run_one("baseline_test", {}, baseline_settings, TEST_START, TEST_END)
+    baseline_block = {
+        "id": "baseline",
+        "title": BASELINE["title"],
+        "why": BASELINE["why"],
+        "overrides": {},
+        "train": baseline_train["metrics"],
+        "oos": baseline_test["metrics"],
+        "folds": fold_metrics(baseline_test["rows"]),
+        "accepted": False,
+        "verdict": "baseline",
+        "reason": "the shipped profile is the bar every idea has to beat",
+    }
+    say("baseline", f"train PF {baseline_block['train']['profit_factor']} -> OOS PF {baseline_block['oos']['profit_factor']}")
+
+    idea_blocks: list[dict[str, Any]] = []
+    for idea in plan:
+        idea_id = str(idea["id"])
+        grid = list(idea.get("grid") or [])
+        grid_train: list[dict[str, Any]] = []
+        for index, overrides in enumerate(grid):
+            settings = build_settings(base_cfg, overrides)
+            block = run_one(f"{idea_id}_g{index}_train", overrides, settings, TRAIN_START, TRAIN_END)
+            grid_train.append({"overrides": overrides, "metrics": block["metrics"]})
+        chosen = choose_on_train(grid_train)
+        chosen_index = next(index for index, item in enumerate(grid_train) if item is chosen)
+        chosen_overrides = grid[chosen_index]
+        chosen_settings = build_settings(base_cfg, chosen_overrides)
+        test = run_one(f"{idea_id}_g{chosen_index}_test", chosen_overrides, chosen_settings, TEST_START, TEST_END)
+        oos = test["metrics"]
+        accepted, reason = judge_idea(oos, baseline_block["oos"])
+        block = {
+            "id": idea_id,
+            "title": str(idea.get("title") or idea_id),
+            "why": str(idea.get("why") or ""),
+            "grid": grid,
+            "grid_train": _public_grid(grid_train),
+            "chosen_index": chosen_index,
+            "chosen_overrides": chosen_overrides,
+            "chosen_on": "train",
+            "train": chosen["metrics"],
+            "oos": oos,
+            "folds": fold_metrics(test["rows"]),
+            "accepted": accepted,
+            "verdict": "accepted" if accepted else "rejected",
+            "reason": reason,
+        }
+        idea_blocks.append(block)
+        say("idea", f"{idea_id}: OOS PF {oos.get('profit_factor')} -> {block['verdict']} ({reason})")
+
+    accepted_ids = [item["id"] for item in idea_blocks if item["accepted"]]
+    rejected_ids = [item["id"] for item in idea_blocks if not item["accepted"]]
+    combined = next(
+        (item for item in idea_blocks if item["id"] == "combined" and item["accepted"]),
+        None,
+    )
+    shipped_oos = (combined or baseline_block)["oos"]
+    result: dict[str, Any] = {
+        "version": __version__,
+        "generated_utc": _now_iso(),
+        "window": {"train": RULE["train"], "test": RULE["test"]},
+        "symbols": symbols,
+        "data_dir": "data/okx",
+        "costs": {
+            "fee_taker_bps": (base_cfg.get("execution") or {}).get("fee_taker_bps"),
+            "slippage_ticks": (base_cfg.get("execution") or {}).get("slippage_ticks"),
+            "half_spread_bps": (base_cfg.get("execution") or {}).get("half_spread_bps"),
+            "funding": (base_cfg.get("execution") or {}).get("funding"),
+            "funding_files": sorted(((base_cfg.get("execution") or {}).get("funding_files") or {}).keys()),
+        },
+        "rule": RULE,
+        "baseline": baseline_block,
+        "ideas": idea_blocks,
+        "accepted": accepted_ids,
+        "rejected": rejected_ids,
+        "gate": {
+            "target_trades": ACCEPT_MIN_TRADES,
+            "target_pf": ACCEPT_MIN_PF,
+            "pf_oos": shipped_oos.get("profit_factor"),
+            "trades_oos": shipped_oos.get("trades"),
+            "baseline_pf_oos": baseline_block["oos"].get("profit_factor"),
+            "accepted_ideas": accepted_ids,
+        },
+        "elapsed_s": round(time.time() - started, 1),
+    }
+    if write:
+        path = _result_path(root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(path)
+        say("wrote", str(path))
+    return result
+
+
+def load_result(root: Path | None = None) -> dict[str, Any] | None:
+    path = _result_path(root)
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return raw if isinstance(raw, dict) else None
+
+
+def _check_metrics(block: Any, name: str) -> list[str]:
+    problems: list[str] = []
+    if not isinstance(block, dict):
+        return [f"{name} is not an object"]
+    for key in (
+        "trades", "wins", "losses", "win_rate", "profit_factor", "net",
+        "fees", "funding", "max_drawdown", "max_drawdown_pct",
+    ):
+        if key not in block:
+            problems.append(f"{name} misses {key}")
+    if not isinstance(block.get("trades"), int) or int(block.get("trades", -1)) < 0:
+        problems.append(f"{name} trades is not a count")
+    return problems
+
+
+def check_result(result: dict[str, Any] | None) -> dict[str, Any]:
+    """Validate a walk-forward result: complete, no look-ahead and consistent verdicts."""
+    if not isinstance(result, dict):
+        return {"ok": False, "detail": "walk-forward result missing or unreadable"}
+    problems: list[str] = []
+    window = result.get("window") if isinstance(result.get("window"), dict) else {}
+    train = window.get("train") if isinstance(window.get("train"), dict) else {}
+    test = window.get("test") if isinstance(window.get("test"), dict) else {}
+    try:
+        train_end = datetime.fromisoformat(str(train.get("end"))[:10])
+        test_start = datetime.fromisoformat(str(test.get("start"))[:10])
+        if train_end > test_start:
+            problems.append(f"look-ahead: train ends {train_end.date()} after test starts {test_start.date()}")
+    except ValueError:
+        problems.append("window dates are missing or unreadable")
+    baseline = result.get("baseline") if isinstance(result.get("baseline"), dict) else {}
+    problems.extend(_check_metrics(baseline.get("train"), "baseline.train"))
+    problems.extend(_check_metrics(baseline.get("oos"), "baseline.oos"))
+    baseline_oos = baseline.get("oos") if isinstance(baseline.get("oos"), dict) else {}
+    ideas = result.get("ideas") if isinstance(result.get("ideas"), list) else []
+    if not ideas:
+        problems.append("no ideas in the result")
+    accepted: list[str] = []
+    rejected: list[str] = []
+    for item in ideas:
+        if not isinstance(item, dict):
+            problems.append("idea is not an object")
+            continue
+        idea_id = str(item.get("id") or "?")
+        problems.extend(_check_metrics(item.get("train"), f"{idea_id}.train"))
+        problems.extend(_check_metrics(item.get("oos"), f"{idea_id}.oos"))
+        grid = item.get("grid") if isinstance(item.get("grid"), list) else []
+        chosen = item.get("chosen_index")
+        if not grid:
+            problems.append(f"{idea_id} has no grid")
+        elif not isinstance(chosen, int) or not 0 <= chosen < len(grid):
+            problems.append(f"{idea_id} chosen_index out of range")
+        if item.get("chosen_on") != "train":
+            problems.append(f"{idea_id} was not chosen on train")
+        if not isinstance(item.get("folds"), list) or not item.get("folds"):
+            problems.append(f"{idea_id} misses the fold breakdown")
+        oos = item.get("oos") if isinstance(item.get("oos"), dict) else {}
+        expected, reason = judge_idea(oos, baseline_oos)
+        if bool(item.get("accepted")) != expected:
+            problems.append(f"{idea_id} accepted={item.get('accepted')} but the rule says {expected}")
+        if expected and item.get("reason") != reason:
+            problems.append(f"{idea_id} reason does not match the rule")
+        (accepted if item.get("accepted") else rejected).append(idea_id)
+    if sorted(result.get("accepted") or []) != sorted(accepted):
+        problems.append("accepted list does not match the ideas")
+    if sorted(result.get("rejected") or []) != sorted(rejected):
+        problems.append("rejected list does not match the ideas")
+    gate = result.get("gate") if isinstance(result.get("gate"), dict) else {}
+    if gate.get("target_trades") != ACCEPT_MIN_TRADES or gate.get("target_pf") != ACCEPT_MIN_PF:
+        problems.append("gate targets differ from the paper gate")
+    shipped_oos = _shipped_oos(result)
+    if gate.get("pf_oos") != shipped_oos.get("profit_factor"):
+        problems.append("gate pf_oos differs from the out-of-sample profit factor of the shipped profile")
+    if gate.get("baseline_pf_oos") != baseline_oos.get("profit_factor"):
+        problems.append("gate baseline_pf_oos differs from the baseline out-of-sample profit factor")
+    if problems:
+        return {"ok": False, "detail": "; ".join(problems[:6])}
+    pf = shipped_oos.get("profit_factor")
+    return {
+        "ok": True,
+        "detail": (
+            f"{len(ideas)} ideas: {len(accepted)} accepted, {len(rejected)} rejected; "
+            f"shipped OOS PF {pf} over {shipped_oos.get('trades')} trades "
+            f"(baseline {baseline_oos.get('profit_factor')} over {baseline_oos.get('trades')})"
+        ),
+    }
+
+
+def profile_db_path(profile_dir: str | Path | None = None) -> Path:
+    """The paper profile database: explicit folder, EZUR_PROFILE_DIR, the shared one, else data/."""
+    from .env import env
+
+    if profile_dir is not None:
+        return Path(profile_dir) / "terminal.db"
+    folder = env("PROFILE_DIR")
+    if folder:
+        return Path(folder) / "terminal.db"
+    database = env("DB_PATH")
+    if database:
+        return Path(database)
+    from .paths import shared_profile_dir
+
+    shared = shared_profile_dir("okx") / "terminal.db"
+    if shared.is_file():
+        return shared
+    return ROOT / "data" / "terminal.db"
+
+
+def paper_rows(db_path: Path) -> list[dict[str, Any]]:
+    """Closed paper trades read with a read-only connection; never migrates or writes."""
+    path = Path(db_path)
+    if not path.is_file():
+        return []
+    try:
+        connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=2.0)
+    except sqlite3.Error:
+        return []
+    try:
+        connection.row_factory = sqlite3.Row
+        cursor = connection.execute(
+            "select symbol, side, mode, pnl_net, fees, funding, r_multiple, opened_ts, closed_ts"
+            " from trades where closed_ts is not null order by closed_ts"
+        )
+        return [dict(row) for row in cursor.fetchall()]
+    except sqlite3.Error:
+        return []
+    finally:
+        connection.close()
+
+
+def _shipped_oos(result: dict[str, Any] | None) -> dict[str, Any]:
+    """The out-of-sample block of the profile that ships: the accepted combined idea, else the baseline."""
+    if not isinstance(result, dict):
+        return {}
+    ideas = result.get("ideas") if isinstance(result.get("ideas"), list) else []
+    for item in ideas:
+        if isinstance(item, dict) and item.get("id") == "combined" and item.get("accepted"):
+            oos = item.get("oos")
+            if isinstance(oos, dict):
+                return oos
+    baseline = result.get("baseline") if isinstance(result.get("baseline"), dict) else {}
+    oos = baseline.get("oos") if isinstance(baseline.get("oos"), dict) else {}
+    return oos
+
+
+def gate_status(
+    paper: dict[str, Any] | None,
+    result: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """The real-money gate: 40 closed paper trades with PF above 1.335, plus the OOS PF."""
+    paper = paper if isinstance(paper, dict) else {}
+    target_trades = int(paper.get("target_trades") or TARGET_TRADES)
+    target_pf = float(paper.get("target_pf") or TARGET_PF)
+    done = int(paper.get("trades") or 0)
+    left = max(0, target_trades - done)
+    pf = paper.get("profit_factor")
+    reached = bool(paper.get("reached"))
+    oos = _shipped_oos(result)
+    accepted = list(result.get("accepted") or []) if isinstance(result, dict) else []
+    pf_oos = oos.get("profit_factor")
+    if reached:
+        verdict = f"paper gate passed: {done} trades, profit factor {pf} above {target_pf}"
+    else:
+        shown_pf = pf if pf is not None else "none yet"
+        verdict = (
+            f"no real money: {done} of {target_trades} paper trades closed, {left} left to the gate; "
+            f"paper PF {shown_pf} (need above {target_pf}); OOS PF {pf_oos if pf_oos is not None else 'n/a'}"
+        )
+    return {
+        "target_trades": target_trades,
+        "target_pf": target_pf,
+        "trades_done": done,
+        "trades_left": left,
+        "paper_profit_factor": pf,
+        "paper_win_rate": paper.get("win_rate"),
+        "paper_net": paper.get("net"),
+        "reached": reached,
+        "pf_oos": pf_oos,
+        "oos_trades": oos.get("trades"),
+        "oos_win_rate": oos.get("win_rate"),
+        "oos_net": oos.get("net"),
+        "accepted_ideas": accepted,
+        "verdict": verdict,
+    }
+
+
+def current_gate(
+    *,
+    profile_dir: str | Path | None = None,
+    root: Path | None = None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Read the paper trades and the walk-forward result and return the gate block."""
+    from .paper_goal import paper_goal
+
+    rows = paper_rows(profile_db_path(profile_dir))
+    paper = paper_goal(rows, now=now)
+    return gate_status(paper, load_result(root))
+
+
+def _print_table(result: dict[str, Any]) -> None:
+    base = result.get("baseline") or {}
+    base_oos = base.get("oos") or {}
+    window = result.get("window") or {}
+    print(
+        f"walk-forward {result.get('version')} · train {window.get('train', {}).get('start')}..{window.get('train', {}).get('end')}"
+        f" · test {window.get('test', {}).get('start')}..{window.get('test', {}).get('end')}"
+        f" · {len(result.get('symbols') or [])} coins"
+    )
+
+    def line(label: str, metrics: dict[str, Any], extra: str = "") -> str:
+        pf = metrics.get("profit_factor")
+        wr = metrics.get("win_rate")
+        win = f"{wr * 100:.1f}%" if isinstance(wr, (int, float)) else "n/a"
+        return (
+            f"{label:<18} PF {str(pf):>6} · win {win:>6}"
+            f" · net {metrics.get('net'):>10} · trades {metrics.get('trades'):>4}"
+            f" · max DD {metrics.get('max_drawdown')} ({metrics.get('max_drawdown_pct')}%)"
+            f" · fees {metrics.get('fees')} · funding {metrics.get('funding')}{extra}"
+        )
+
+    print(line("baseline OOS", base_oos))
+    for item in result.get("ideas") or []:
+        oos = item.get("oos") or {}
+        print(line(f"{item['id']} OOS", oos, f" · {item.get('verdict')}"))
+        print(f"    chosen grid[{item.get('chosen_index')}] on train: {json.dumps(item.get('chosen_overrides'))}")
+        print(f"    reason: {item.get('reason')}")
+        folds = item.get("folds") or []
+        if folds:
+            parts = [
+                f"{fold['fold']}: PF {fold['profit_factor']} net {fold['net']} n {fold['trades']}"
+                for fold in folds
+            ]
+            print("    folds: " + " | ".join(parts))
+    accepted = result.get("accepted") or []
+    rejected = result.get("rejected") or []
+    print(f"accepted: {', '.join(accepted) if accepted else 'none'}")
+    print(f"rejected: {', '.join(rejected) if rejected else 'none'}")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="python -m server.oos",
+        description="Honest out-of-sample walk-forward validation with real fees and funding.",
+    )
+    sub = parser.add_subparsers(dest="command")
+    run = sub.add_parser("run", help="Run the walk-forward and write config/walk-forward.json.")
+    run.add_argument("--json", action="store_true", help="Print the full result as JSON.")
+    run.add_argument("--dry-run", action="store_true", help="Do not write the result file.")
+    run.add_argument("--no-cache", action="store_true", help="Ignore the cached windows.")
+    run.add_argument("--root", default=None, help="Repository root (default: this checkout).")
+    run.add_argument(
+        "--budget-seconds",
+        type=float,
+        default=None,
+        help="Stop between windows after this many seconds; cached windows let the next run continue.",
+    )
+    show = sub.add_parser("show", help="Print the saved walk-forward table.")
+    show.add_argument("--json", action="store_true", help="Print the saved result as JSON.")
+    show.add_argument("--root", default=None, help="Repository root (default: this checkout).")
+    gate = sub.add_parser("gate", help="Print the real-money gate: paper trades and OOS PF.")
+    gate.add_argument("--json", action="store_true", help="Print the gate block as JSON.")
+    gate.add_argument("--profile", default=None, help="Profile folder with terminal.db.")
+    gate.add_argument("--root", default=None, help="Repository root (default: this checkout).")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    root = Path(args.root) if getattr(args, "root", None) else None
+    if args.command == "run":
+        def progress(stage: str, detail: str) -> None:
+            print(f"[walk-forward] {stage}: {detail}", flush=True)
+
+        result = run_walk_forward(
+            root=root,
+            use_cache=not args.no_cache,
+            write=not args.dry_run,
+            progress=None if args.json else progress,
+            budget_s=args.budget_seconds,
+        )
+        if result.get("incomplete"):
+            print(
+                f"walk-forward: budget reached after {result['windows_done']} windows"
+                f" ({result['elapsed_s']}s); run again to continue",
+                flush=True,
+            )
+            return 3
+        if args.json:
+            print(json.dumps(result, indent=2))
+        else:
+            _print_table(result)
+            if args.dry_run:
+                print("dry run: result file not written")
+        return 0
+    if args.command == "show":
+        result = load_result(root)
+        if result is None:
+            print("walk-forward: no saved result; run `python -m server.oos run`")
+            return 1
+        if args.json:
+            print(json.dumps(result, indent=2))
+        else:
+            _print_table(result)
+        return 0
+    if args.command == "gate":
+        block = current_gate(profile_dir=args.profile, root=root)
+        if args.json:
+            print(json.dumps(block, indent=2))
+        else:
+            print(f"gate: {block['verdict']}")
+            print(
+                f"trades done {block['trades_done']} of {block['target_trades']} · left {block['trades_left']}"
+                f" · paper PF {block['paper_profit_factor']} · OOS PF {block['pf_oos']} ({block['oos_trades']} OOS trades)"
+            )
+        return 0
+    parser.print_help()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

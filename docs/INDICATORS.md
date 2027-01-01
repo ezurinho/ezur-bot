@@ -115,6 +115,8 @@ when its idea passed every bar of the gate. See `docs/research/` for each round 
 | filter | `filter` | Trend filter bars (0=off) |
 | filter | `filter_days` | Trend filter in days (0=off; overrides filter bars) |
 | filter | `filter_slope_bars` | Bars back for the trend filter slope check (0=off) |
+| filter | `ma_sep_fast` | Fast SMA bars for the MA separation filter |
+| filter | `ma_sep_min` | Skip entries when the fast SMA is closer than this percent to the trend filter SMA (0=off) |
 | fisher | `fisher_bars` | Fisher transform bars |
 | fisher | `fisher_min` | Fisher transform threshold for the fisher_mode filter |
 | fisher | `fisher_mode` | Fisher transform filter: above the threshold, below the threshold, confirm the trade side, or off |

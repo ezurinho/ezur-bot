@@ -44,7 +44,13 @@ def test_new_optional_filters_stay_off_by_default() -> None:
     assert params.filter_slope_bars == 0
     assert params.atr_pct_max == 0.0
     shipped = load_settings(ROOT / "config/okx-4h-trend.json")
-    assert "filter_slope_bars" not in shipped.strategy.params
+    # 0.39.0: the walk-forward accepted the regime filter (BB width, ATR band,
+    # slope and SMA separation) and it is now in the shipped preset.
+    assert shipped.strategy.params["bbw_mode"] == "above"
+    assert shipped.strategy.params["bbw_min"] == 3.0
+    assert shipped.strategy.params["atr_pct_min"] == 0.5
+    assert shipped.strategy.params["filter_slope_bars"] == 10
+    assert shipped.strategy.params["ma_sep_min"] == 0.5
     assert "atr_pct_max" not in shipped.strategy.params
 
 

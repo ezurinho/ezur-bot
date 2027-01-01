@@ -129,7 +129,7 @@ def test_profile_and_validation_carry_the_30_percent_rule() -> None:
     assert profile.portfolio.enabled is True
     assert profile.portfolio.symbols == ["BTC", "ETH", "FIL", "SOL", "XRP"]
     assert profile.portfolio.core_symbols == ["BTC", "ETH", "SOL", "XRP"]
-    assert profile.portfolio.vol_target == 0.48
+    assert profile.portfolio.vol_target == 0.30
     assert profile.portfolio.max_correlation == 0.0
     assert profile.portfolio.short_weight == 0.85
     assert profile.portfolio.selection == "walk_forward"

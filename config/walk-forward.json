@@ -1,0 +1,1144 @@
+{
+  "version": "0.39.0",
+  "generated_utc": "2027-01-01T01:53:38Z",
+  "window": {
+    "train": {
+      "start": "2020-01-01",
+      "end": "2024-01-01"
+    },
+    "test": {
+      "start": "2024-01-01",
+      "end": "2026-12-01"
+    }
+  },
+  "symbols": [
+    "BTC",
+    "ETH",
+    "FIL",
+    "SOL",
+    "XRP"
+  ],
+  "data_dir": "data/okx",
+  "costs": {
+    "fee_taker_bps": 5.0,
+    "slippage_ticks": 1,
+    "half_spread_bps": 0.07,
+    "funding": "csv",
+    "funding_files": [
+      "BTC",
+      "ETH",
+      "SOL",
+      "XRP"
+    ]
+  },
+  "rule": {
+    "train": {
+      "start": "2020-01-01",
+      "end": "2024-01-01"
+    },
+    "test": {
+      "start": "2024-01-01",
+      "end": "2026-12-01"
+    },
+    "accept_min_trades": 40,
+    "accept_min_pf": 1.335,
+    "must_beat_baseline": true,
+    "must_be_positive_net": true,
+    "choose_on": "best train profit factor, net as tie-break"
+  },
+  "baseline": {
+    "id": "baseline",
+    "title": "Shipped paper profile, no change",
+    "why": "The rules as shipped: channel_trend 4h on 5 coins with the shipped risk, portfolio and costs.",
+    "overrides": {},
+    "train": {
+      "trades": 250,
+      "wins": 85,
+      "losses": 165,
+      "win_rate": 0.34,
+      "gross_profit": 60557.85,
+      "gross_loss": 28403.5,
+      "profit_factor": 2.132,
+      "net": 32154.35,
+      "fees": 1768.87,
+      "funding": -1676.13,
+      "closed_max_drawdown": 5338.67,
+      "return_pct": 128.62,
+      "max_drawdown": 5338.67,
+      "max_drawdown_pct": 21.35
+    },
+    "oos": {
+      "trades": 370,
+      "wins": 121,
+      "losses": 249,
+      "win_rate": 0.327,
+      "gross_profit": 120725.16,
+      "gross_loss": 49209.51,
+      "profit_factor": 2.453,
+      "net": 71515.65,
+      "fees": 3613.57,
+      "funding": -1542.08,
+      "closed_max_drawdown": 7296.93,
+      "return_pct": 286.06,
+      "max_drawdown": 7296.93,
+      "max_drawdown_pct": 29.19
+    },
+    "folds": [
+      {
+        "fold": "2024",
+        "from": "2024-01-01",
+        "to": "2025-01-01",
+        "trades": 110,
+        "wins": 38,
+        "losses": 72,
+        "win_rate": 0.3455,
+        "profit_factor": 4.258,
+        "net": 26141.31,
+        "fees": 583.08,
+        "funding": -910.08,
+        "closed_max_drawdown": 1570.47,
+        "positive": true
+      },
+      {
+        "fold": "2025",
+        "from": "2025-01-01",
+        "to": "2026-01-01",
+        "trades": 148,
+        "wins": 46,
+        "losses": 102,
+        "win_rate": 0.3108,
+        "profit_factor": 1.367,
+        "net": 6738.9,
+        "fees": 1274.65,
+        "funding": -342.69,
+        "closed_max_drawdown": 5574.64,
+        "positive": true
+      },
+      {
+        "fold": "2026",
+        "from": "2026-01-01",
+        "to": "2026-12-01",
+        "trades": 112,
+        "wins": 37,
+        "losses": 75,
+        "win_rate": 0.3304,
+        "profit_factor": 2.693,
+        "net": 38635.44,
+        "fees": 1755.84,
+        "funding": -289.31,
+        "closed_max_drawdown": 7296.93,
+        "positive": true
+      }
+    ],
+    "accepted": false,
+    "verdict": "baseline",
+    "reason": "the shipped profile is the bar every idea has to beat"
+  },
+  "ideas": [
+    {
+      "id": "regime_filter",
+      "title": "Regime filter: ADX + Bollinger width + ATR band + MA separation",
+      "why": "Only trade breakouts when the market is trending and moving: ADX strength, Bollinger bandwidth above a floor, ATR inside a band, the trend filter sloping the same way and the fast SMA separated from the slow SMA in the trade direction.",
+      "grid": [
+        {
+          "strategy": {
+            "bbw_mode": "above",
+            "bbw_min": 3.0,
+            "atr_pct_min": 0.5,
+            "filter_slope_bars": 10,
+            "ma_sep_fast": 50,
+            "ma_sep_min": 0.5
+          }
+        },
+        {
+          "strategy": {
+            "bbw_mode": "above",
+            "bbw_min": 5.0,
+            "atr_pct_min": 0.8,
+            "filter_slope_bars": 20,
+            "ma_sep_fast": 50,
+            "ma_sep_min": 1.5
+          }
+        }
+      ],
+      "grid_train": [
+        {
+          "index": 0,
+          "overrides": {
+            "strategy": {
+              "bbw_mode": "above",
+              "bbw_min": 3.0,
+              "atr_pct_min": 0.5,
+              "filter_slope_bars": 10,
+              "ma_sep_fast": 50,
+              "ma_sep_min": 0.5
+            }
+          },
+          "metrics": {
+            "trades": 146,
+            "wins": 50,
+            "losses": 96,
+            "win_rate": 0.3425,
+            "gross_profit": 31923.2,
+            "gross_loss": 11225.34,
+            "profit_factor": 2.844,
+            "net": 20697.86,
+            "fees": 791.85,
+            "funding": -790.13,
+            "closed_max_drawdown": 2545.95,
+            "return_pct": 82.79,
+            "max_drawdown": 2545.95,
+            "max_drawdown_pct": 10.18
+          }
+        },
+        {
+          "index": 1,
+          "overrides": {
+            "strategy": {
+              "bbw_mode": "above",
+              "bbw_min": 5.0,
+              "atr_pct_min": 0.8,
+              "filter_slope_bars": 20,
+              "ma_sep_fast": 50,
+              "ma_sep_min": 1.5
+            }
+          },
+          "metrics": {
+            "trades": 119,
+            "wins": 38,
+            "losses": 81,
+            "win_rate": 0.3193,
+            "gross_profit": 15156.41,
+            "gross_loss": 7424.74,
+            "profit_factor": 2.041,
+            "net": 7731.67,
+            "fees": 386.59,
+            "funding": -473.29,
+            "closed_max_drawdown": 2232.61,
+            "return_pct": 30.93,
+            "max_drawdown": 2232.61,
+            "max_drawdown_pct": 8.93
+          }
+        }
+      ],
+      "chosen_index": 0,
+      "chosen_overrides": {
+        "strategy": {
+          "bbw_mode": "above",
+          "bbw_min": 3.0,
+          "atr_pct_min": 0.5,
+          "filter_slope_bars": 10,
+          "ma_sep_fast": 50,
+          "ma_sep_min": 0.5
+        }
+      },
+      "chosen_on": "train",
+      "train": {
+        "trades": 146,
+        "wins": 50,
+        "losses": 96,
+        "win_rate": 0.3425,
+        "gross_profit": 31923.2,
+        "gross_loss": 11225.34,
+        "profit_factor": 2.844,
+        "net": 20697.86,
+        "fees": 791.85,
+        "funding": -790.13,
+        "closed_max_drawdown": 2545.95,
+        "return_pct": 82.79,
+        "max_drawdown": 2545.95,
+        "max_drawdown_pct": 10.18
+      },
+      "oos": {
+        "trades": 223,
+        "wins": 68,
+        "losses": 155,
+        "win_rate": 0.3049,
+        "gross_profit": 60675.33,
+        "gross_loss": 23288.93,
+        "profit_factor": 2.605,
+        "net": 37386.4,
+        "fees": 1475.99,
+        "funding": -899.72,
+        "closed_max_drawdown": 3745.0,
+        "return_pct": 149.55,
+        "max_drawdown": 3745.0,
+        "max_drawdown_pct": 14.98
+      },
+      "folds": [
+        {
+          "fold": "2024",
+          "from": "2024-01-01",
+          "to": "2025-01-01",
+          "trades": 67,
+          "wins": 19,
+          "losses": 48,
+          "win_rate": 0.2836,
+          "profit_factor": 3.922,
+          "net": 15918.29,
+          "fees": 324.2,
+          "funding": -649.46,
+          "closed_max_drawdown": 1953.01,
+          "positive": true
+        },
+        {
+          "fold": "2025",
+          "from": "2025-01-01",
+          "to": "2026-01-01",
+          "trades": 88,
+          "wins": 26,
+          "losses": 62,
+          "win_rate": 0.2955,
+          "profit_factor": 1.566,
+          "net": 4610.0,
+          "fees": 499.07,
+          "funding": -147.02,
+          "closed_max_drawdown": 2460.86,
+          "positive": true
+        },
+        {
+          "fold": "2026",
+          "from": "2026-01-01",
+          "to": "2026-12-01",
+          "trades": 68,
+          "wins": 23,
+          "losses": 45,
+          "win_rate": 0.3382,
+          "profit_factor": 2.74,
+          "net": 16858.11,
+          "fees": 652.73,
+          "funding": -103.24,
+          "closed_max_drawdown": 3745.0,
+          "positive": true
+        }
+      ],
+      "accepted": true,
+      "verdict": "accepted",
+      "reason": "out-of-sample profit factor 2.605 above 1.335 and above the baseline 2.453, 223 trades, net 37386.40"
+    },
+    {
+      "id": "atr_sizing",
+      "title": "ATR-based position sizing: volatility target at 30% or 60%",
+      "why": "The shipped profile already sizes by a volatility target (portfolio.vol_target 0.48, which sets risk.sizing to vol_target): the risk budget is equity x risk% x target volatility / realized volatility (clamped). This tests a calmer 30% target and a hotter 60% target against the shipped 48%.",
+      "grid": [
+        {
+          "portfolio": {
+            "vol_target": 0.3
+          }
+        },
+        {
+          "portfolio": {
+            "vol_target": 0.6
+          }
+        }
+      ],
+      "grid_train": [
+        {
+          "index": 0,
+          "overrides": {
+            "portfolio": {
+              "vol_target": 0.3
+            }
+          },
+          "metrics": {
+            "trades": 251,
+            "wins": 85,
+            "losses": 166,
+            "win_rate": 0.3386,
+            "gross_profit": 36997.76,
+            "gross_loss": 16171.12,
+            "profit_factor": 2.288,
+            "net": 20826.65,
+            "fees": 1002.48,
+            "funding": -944.0,
+            "closed_max_drawdown": 2782.51,
+            "return_pct": 83.31,
+            "max_drawdown": 2782.51,
+            "max_drawdown_pct": 11.13
+          }
+        },
+        {
+          "index": 1,
+          "overrides": {
+            "portfolio": {
+              "vol_target": 0.6
+            }
+          },
+          "metrics": {
+            "trades": 248,
+            "wins": 84,
+            "losses": 164,
+            "win_rate": 0.3387,
+            "gross_profit": 69041.78,
+            "gross_loss": 35088.86,
+            "profit_factor": 1.968,
+            "net": 33952.92,
+            "fees": 2132.73,
+            "funding": -2035.03,
+            "closed_max_drawdown": 6618.33,
+            "return_pct": 135.81,
+            "max_drawdown": 6618.33,
+            "max_drawdown_pct": 26.47
+          }
+        }
+      ],
+      "chosen_index": 0,
+      "chosen_overrides": {
+        "portfolio": {
+          "vol_target": 0.3
+        }
+      },
+      "chosen_on": "train",
+      "train": {
+        "trades": 251,
+        "wins": 85,
+        "losses": 166,
+        "win_rate": 0.3386,
+        "gross_profit": 36997.76,
+        "gross_loss": 16171.12,
+        "profit_factor": 2.288,
+        "net": 20826.65,
+        "fees": 1002.48,
+        "funding": -944.0,
+        "closed_max_drawdown": 2782.51,
+        "return_pct": 83.31,
+        "max_drawdown": 2782.51,
+        "max_drawdown_pct": 11.13
+      },
+      "oos": {
+        "trades": 373,
+        "wins": 120,
+        "losses": 253,
+        "win_rate": 0.3217,
+        "gross_profit": 62400.69,
+        "gross_loss": 23335.48,
+        "profit_factor": 2.674,
+        "net": 39065.21,
+        "fees": 1717.58,
+        "funding": -865.53,
+        "closed_max_drawdown": 3320.77,
+        "return_pct": 156.26,
+        "max_drawdown": 3320.77,
+        "max_drawdown_pct": 13.28
+      },
+      "folds": [
+        {
+          "fold": "2024",
+          "from": "2024-01-01",
+          "to": "2025-01-01",
+          "trades": 110,
+          "wins": 38,
+          "losses": 72,
+          "win_rate": 0.3455,
+          "profit_factor": 4.347,
+          "net": 14742.72,
+          "fees": 320.31,
+          "funding": -513.7,
+          "closed_max_drawdown": 734.46,
+          "positive": true
+        },
+        {
+          "fold": "2025",
+          "from": "2025-01-01",
+          "to": "2026-01-01",
+          "trades": 150,
+          "wins": 45,
+          "losses": 105,
+          "win_rate": 0.3,
+          "profit_factor": 1.332,
+          "net": 2951.2,
+          "fees": 601.39,
+          "funding": -160.38,
+          "closed_max_drawdown": 3142.77,
+          "positive": true
+        },
+        {
+          "fold": "2026",
+          "from": "2026-01-01",
+          "to": "2026-12-01",
+          "trades": 113,
+          "wins": 37,
+          "losses": 76,
+          "win_rate": 0.3274,
+          "profit_factor": 3.131,
+          "net": 21371.29,
+          "fees": 795.88,
+          "funding": -191.44,
+          "closed_max_drawdown": 3320.77,
+          "positive": true
+        }
+      ],
+      "accepted": true,
+      "verdict": "accepted",
+      "reason": "out-of-sample profit factor 2.674 above 1.335 and above the baseline 2.453, 373 trades, net 39065.21"
+    },
+    {
+      "id": "circuit_breakers",
+      "title": "Circuit breakers: consecutive-loss pause and tighter daily loss gate",
+      "why": "Pause after 2 or 3 losses in a row (240 or 480 minutes) and cut the daily loss gate from 2% to 1%; the soft brakes and the drawdown halt stay on.",
+      "grid": [
+        {
+          "risk": {
+            "no_trade_after_consecutive_losses": 2,
+            "loss_streak_cooldown_min": 240,
+            "max_daily_loss_pct": 1.0
+          }
+        },
+        {
+          "risk": {
+            "no_trade_after_consecutive_losses": 3,
+            "loss_streak_cooldown_min": 480,
+            "max_daily_loss_pct": 1.0
+          }
+        }
+      ],
+      "grid_train": [
+        {
+          "index": 0,
+          "overrides": {
+            "risk": {
+              "no_trade_after_consecutive_losses": 2,
+              "loss_streak_cooldown_min": 240,
+              "max_daily_loss_pct": 1.0
+            }
+          },
+          "metrics": {
+            "trades": 245,
+            "wins": 83,
+            "losses": 162,
+            "win_rate": 0.3388,
+            "gross_profit": 59642.94,
+            "gross_loss": 27584.57,
+            "profit_factor": 2.162,
+            "net": 32058.37,
+            "fees": 1713.43,
+            "funding": -1679.71,
+            "closed_max_drawdown": 5260.85,
+            "return_pct": 128.23,
+            "max_drawdown": 5260.85,
+            "max_drawdown_pct": 21.04
+          }
+        },
+        {
+          "index": 1,
+          "overrides": {
+            "risk": {
+              "no_trade_after_consecutive_losses": 3,
+              "loss_streak_cooldown_min": 480,
+              "max_daily_loss_pct": 1.0
+            }
+          },
+          "metrics": {
+            "trades": 245,
+            "wins": 83,
+            "losses": 162,
+            "win_rate": 0.3388,
+            "gross_profit": 59642.94,
+            "gross_loss": 27584.57,
+            "profit_factor": 2.162,
+            "net": 32058.37,
+            "fees": 1713.43,
+            "funding": -1679.71,
+            "closed_max_drawdown": 5260.85,
+            "return_pct": 128.23,
+            "max_drawdown": 5260.85,
+            "max_drawdown_pct": 21.04
+          }
+        }
+      ],
+      "chosen_index": 0,
+      "chosen_overrides": {
+        "risk": {
+          "no_trade_after_consecutive_losses": 2,
+          "loss_streak_cooldown_min": 240,
+          "max_daily_loss_pct": 1.0
+        }
+      },
+      "chosen_on": "train",
+      "train": {
+        "trades": 245,
+        "wins": 83,
+        "losses": 162,
+        "win_rate": 0.3388,
+        "gross_profit": 59642.94,
+        "gross_loss": 27584.57,
+        "profit_factor": 2.162,
+        "net": 32058.37,
+        "fees": 1713.43,
+        "funding": -1679.71,
+        "closed_max_drawdown": 5260.85,
+        "return_pct": 128.23,
+        "max_drawdown": 5260.85,
+        "max_drawdown_pct": 21.04
+      },
+      "oos": {
+        "trades": 368,
+        "wins": 117,
+        "losses": 251,
+        "win_rate": 0.3179,
+        "gross_profit": 115287.21,
+        "gross_loss": 46252.07,
+        "profit_factor": 2.493,
+        "net": 69035.15,
+        "fees": 3390.28,
+        "funding": -1492.11,
+        "closed_max_drawdown": 6909.12,
+        "return_pct": 276.14,
+        "max_drawdown": 6909.12,
+        "max_drawdown_pct": 27.64
+      },
+      "folds": [
+        {
+          "fold": "2024",
+          "from": "2024-01-01",
+          "to": "2025-01-01",
+          "trades": 110,
+          "wins": 36,
+          "losses": 74,
+          "win_rate": 0.3273,
+          "profit_factor": 3.819,
+          "net": 23314.83,
+          "fees": 550.63,
+          "funding": -859.7,
+          "closed_max_drawdown": 1689.35,
+          "positive": true
+        },
+        {
+          "fold": "2025",
+          "from": "2025-01-01",
+          "to": "2026-01-01",
+          "trades": 147,
+          "wins": 44,
+          "losses": 103,
+          "win_rate": 0.2993,
+          "profit_factor": 1.349,
+          "net": 5784.93,
+          "fees": 1165.69,
+          "funding": -315.85,
+          "closed_max_drawdown": 4742.32,
+          "positive": true
+        },
+        {
+          "fold": "2026",
+          "from": "2026-01-01",
+          "to": "2026-12-01",
+          "trades": 111,
+          "wins": 37,
+          "losses": 74,
+          "win_rate": 0.3333,
+          "profit_factor": 2.866,
+          "net": 39935.38,
+          "fees": 1673.95,
+          "funding": -316.56,
+          "closed_max_drawdown": 6909.12,
+          "positive": true
+        }
+      ],
+      "accepted": true,
+      "verdict": "accepted",
+      "reason": "out-of-sample profit factor 2.493 above 1.335 and above the baseline 2.453, 368 trades, net 69035.15"
+    },
+    {
+      "id": "fee_edge",
+      "title": "Fee-aware minimum edge: round-trip cost at most 4% or 2% of R",
+      "why": "The shipped profile allows a round-trip cost up to 0.25 R; this asks the risk at the stop to be at least 25x or 50x the round-trip fee (max_cost_r 0.04 / 0.02), so trades on quiet coins where fees eat the edge are skipped.",
+      "grid": [
+        {
+          "risk": {
+            "max_cost_r": 0.04
+          }
+        },
+        {
+          "risk": {
+            "max_cost_r": 0.02
+          }
+        }
+      ],
+      "grid_train": [
+        {
+          "index": 0,
+          "overrides": {
+            "risk": {
+              "max_cost_r": 0.04
+            }
+          },
+          "metrics": {
+            "trades": 244,
+            "wins": 85,
+            "losses": 159,
+            "win_rate": 0.3484,
+            "gross_profit": 40594.05,
+            "gross_loss": 21284.38,
+            "profit_factor": 1.907,
+            "net": 19309.67,
+            "fees": 1204.7,
+            "funding": -1307.13,
+            "closed_max_drawdown": 3732.82,
+            "return_pct": 77.24,
+            "max_drawdown": 3732.82,
+            "max_drawdown_pct": 14.93
+          }
+        },
+        {
+          "index": 1,
+          "overrides": {
+            "risk": {
+              "max_cost_r": 0.02
+            }
+          },
+          "metrics": {
+            "trades": 191,
+            "wins": 68,
+            "losses": 123,
+            "win_rate": 0.356,
+            "gross_profit": 19382.26,
+            "gross_loss": 10150.59,
+            "profit_factor": 1.909,
+            "net": 9231.67,
+            "fees": 503.8,
+            "funding": -819.13,
+            "closed_max_drawdown": 2434.97,
+            "return_pct": 36.93,
+            "max_drawdown": 2434.97,
+            "max_drawdown_pct": 9.74
+          }
+        }
+      ],
+      "chosen_index": 1,
+      "chosen_overrides": {
+        "risk": {
+          "max_cost_r": 0.02
+        }
+      },
+      "chosen_on": "train",
+      "train": {
+        "trades": 191,
+        "wins": 68,
+        "losses": 123,
+        "win_rate": 0.356,
+        "gross_profit": 19382.26,
+        "gross_loss": 10150.59,
+        "profit_factor": 1.909,
+        "net": 9231.67,
+        "fees": 503.8,
+        "funding": -819.13,
+        "closed_max_drawdown": 2434.97,
+        "return_pct": 36.93,
+        "max_drawdown": 2434.97,
+        "max_drawdown_pct": 9.74
+      },
+      "oos": {
+        "trades": 268,
+        "wins": 88,
+        "losses": 180,
+        "win_rate": 0.3284,
+        "gross_profit": 31022.48,
+        "gross_loss": 14332.84,
+        "profit_factor": 2.164,
+        "net": 16689.64,
+        "fees": 738.94,
+        "funding": -603.18,
+        "closed_max_drawdown": 2222.07,
+        "return_pct": 66.76,
+        "max_drawdown": 2222.07,
+        "max_drawdown_pct": 8.89
+      },
+      "folds": [
+        {
+          "fold": "2024",
+          "from": "2024-01-01",
+          "to": "2025-01-01",
+          "trades": 83,
+          "wins": 29,
+          "losses": 54,
+          "win_rate": 0.3494,
+          "profit_factor": 2.905,
+          "net": 6913.73,
+          "fees": 191.05,
+          "funding": -363.18,
+          "closed_max_drawdown": 968.57,
+          "positive": true
+        },
+        {
+          "fold": "2025",
+          "from": "2025-01-01",
+          "to": "2026-01-01",
+          "trades": 118,
+          "wins": 35,
+          "losses": 83,
+          "win_rate": 0.2966,
+          "profit_factor": 1.066,
+          "net": 464.66,
+          "fees": 285.65,
+          "funding": -94.29,
+          "closed_max_drawdown": 2133.77,
+          "positive": true
+        },
+        {
+          "fold": "2026",
+          "from": "2026-01-01",
+          "to": "2026-12-01",
+          "trades": 67,
+          "wins": 24,
+          "losses": 43,
+          "win_rate": 0.3582,
+          "profit_factor": 3.55,
+          "net": 9311.25,
+          "fees": 262.23,
+          "funding": -145.7,
+          "closed_max_drawdown": 1725.79,
+          "positive": true
+        }
+      ],
+      "accepted": false,
+      "verdict": "rejected",
+      "reason": "out-of-sample profit factor 2.164 not above the baseline 2.453"
+    },
+    {
+      "id": "triple_barrier",
+      "title": "Triple barrier: stop + trailing target + time limit",
+      "why": "Close a trade at market after 42 or 84 bars (7 or 14 days) when neither the stop nor the trailing stop has closed it, so a dead trade does not hold a slot.",
+      "grid": [
+        {
+          "risk": {
+            "max_hold_bars": 42
+          }
+        },
+        {
+          "risk": {
+            "max_hold_bars": 84
+          }
+        }
+      ],
+      "grid_train": [
+        {
+          "index": 0,
+          "overrides": {
+            "risk": {
+              "max_hold_bars": 42
+            }
+          },
+          "metrics": {
+            "trades": 265,
+            "wins": 93,
+            "losses": 172,
+            "win_rate": 0.3509,
+            "gross_profit": 50514.32,
+            "gross_loss": 26680.32,
+            "profit_factor": 1.893,
+            "net": 23834.0,
+            "fees": 1633.41,
+            "funding": -1224.25,
+            "closed_max_drawdown": 4149.73,
+            "return_pct": 95.34,
+            "max_drawdown": 4149.73,
+            "max_drawdown_pct": 16.6
+          }
+        },
+        {
+          "index": 1,
+          "overrides": {
+            "risk": {
+              "max_hold_bars": 84
+            }
+          },
+          "metrics": {
+            "trades": 251,
+            "wins": 85,
+            "losses": 166,
+            "win_rate": 0.3386,
+            "gross_profit": 60817.18,
+            "gross_loss": 28482.63,
+            "profit_factor": 2.135,
+            "net": 32334.55,
+            "fees": 1773.87,
+            "funding": -1540.72,
+            "closed_max_drawdown": 5143.4,
+            "return_pct": 129.34,
+            "max_drawdown": 5143.4,
+            "max_drawdown_pct": 20.57
+          }
+        }
+      ],
+      "chosen_index": 1,
+      "chosen_overrides": {
+        "risk": {
+          "max_hold_bars": 84
+        }
+      },
+      "chosen_on": "train",
+      "train": {
+        "trades": 251,
+        "wins": 85,
+        "losses": 166,
+        "win_rate": 0.3386,
+        "gross_profit": 60817.18,
+        "gross_loss": 28482.63,
+        "profit_factor": 2.135,
+        "net": 32334.55,
+        "fees": 1773.87,
+        "funding": -1540.72,
+        "closed_max_drawdown": 5143.4,
+        "return_pct": 129.34,
+        "max_drawdown": 5143.4,
+        "max_drawdown_pct": 20.57
+      },
+      "oos": {
+        "trades": 373,
+        "wins": 122,
+        "losses": 251,
+        "win_rate": 0.3271,
+        "gross_profit": 97221.63,
+        "gross_loss": 42024.65,
+        "profit_factor": 2.313,
+        "net": 55196.98,
+        "fees": 3087.2,
+        "funding": -1333.92,
+        "closed_max_drawdown": 6209.17,
+        "return_pct": 220.79,
+        "max_drawdown": 6209.17,
+        "max_drawdown_pct": 24.84
+      },
+      "folds": [
+        {
+          "fold": "2024",
+          "from": "2024-01-01",
+          "to": "2025-01-01",
+          "trades": 113,
+          "wins": 40,
+          "losses": 73,
+          "win_rate": 0.354,
+          "profit_factor": 3.303,
+          "net": 17508.18,
+          "fees": 569.06,
+          "funding": -806.08,
+          "closed_max_drawdown": 1347.54,
+          "positive": true
+        },
+        {
+          "fold": "2025",
+          "from": "2025-01-01",
+          "to": "2026-01-01",
+          "trades": 148,
+          "wins": 45,
+          "losses": 103,
+          "win_rate": 0.3041,
+          "profit_factor": 1.381,
+          "net": 5818.89,
+          "fees": 1053.44,
+          "funding": -282.9,
+          "closed_max_drawdown": 4676.37,
+          "positive": true
+        },
+        {
+          "fold": "2026",
+          "from": "2026-01-01",
+          "to": "2026-12-01",
+          "trades": 112,
+          "wins": 37,
+          "losses": 75,
+          "win_rate": 0.3304,
+          "profit_factor": 2.666,
+          "net": 31869.91,
+          "fees": 1464.7,
+          "funding": -244.95,
+          "closed_max_drawdown": 6209.17,
+          "positive": true
+        }
+      ],
+      "accepted": false,
+      "verdict": "rejected",
+      "reason": "out-of-sample profit factor 2.313 not above the baseline 2.453"
+    },
+    {
+      "id": "combined",
+      "title": "Combined: the accepted ideas together in the shipped profile",
+      "why": "The ideas that passed out of sample on their own (the regime filter, the 30% volatility target and the circuit breakers) together in one profile, measured once on the same train and test windows with the same rule before it ships.",
+      "grid": [
+        {
+          "strategy": {
+            "bbw_mode": "above",
+            "bbw_min": 3.0,
+            "atr_pct_min": 0.5,
+            "filter_slope_bars": 10,
+            "ma_sep_fast": 50,
+            "ma_sep_min": 0.5
+          },
+          "portfolio": {
+            "vol_target": 0.3
+          },
+          "risk": {
+            "no_trade_after_consecutive_losses": 2,
+            "loss_streak_cooldown_min": 240,
+            "max_daily_loss_pct": 1.0
+          }
+        }
+      ],
+      "grid_train": [
+        {
+          "index": 0,
+          "overrides": {
+            "strategy": {
+              "bbw_mode": "above",
+              "bbw_min": 3.0,
+              "atr_pct_min": 0.5,
+              "filter_slope_bars": 10,
+              "ma_sep_fast": 50,
+              "ma_sep_min": 0.5
+            },
+            "portfolio": {
+              "vol_target": 0.3
+            },
+            "risk": {
+              "no_trade_after_consecutive_losses": 2,
+              "loss_streak_cooldown_min": 240,
+              "max_daily_loss_pct": 1.0
+            }
+          },
+          "metrics": {
+            "trades": 146,
+            "wins": 51,
+            "losses": 95,
+            "win_rate": 0.3493,
+            "gross_profit": 19091.44,
+            "gross_loss": 6453.01,
+            "profit_factor": 2.959,
+            "net": 12638.43,
+            "fees": 453.41,
+            "funding": -455.92,
+            "closed_max_drawdown": 1521.88,
+            "return_pct": 50.55,
+            "max_drawdown": 1521.88,
+            "max_drawdown_pct": 6.09
+          }
+        }
+      ],
+      "chosen_index": 0,
+      "chosen_overrides": {
+        "strategy": {
+          "bbw_mode": "above",
+          "bbw_min": 3.0,
+          "atr_pct_min": 0.5,
+          "filter_slope_bars": 10,
+          "ma_sep_fast": 50,
+          "ma_sep_min": 0.5
+        },
+        "portfolio": {
+          "vol_target": 0.3
+        },
+        "risk": {
+          "no_trade_after_consecutive_losses": 2,
+          "loss_streak_cooldown_min": 240,
+          "max_daily_loss_pct": 1.0
+        }
+      },
+      "chosen_on": "train",
+      "train": {
+        "trades": 146,
+        "wins": 51,
+        "losses": 95,
+        "win_rate": 0.3493,
+        "gross_profit": 19091.44,
+        "gross_loss": 6453.01,
+        "profit_factor": 2.959,
+        "net": 12638.43,
+        "fees": 453.41,
+        "funding": -455.92,
+        "closed_max_drawdown": 1521.88,
+        "return_pct": 50.55,
+        "max_drawdown": 1521.88,
+        "max_drawdown_pct": 6.09
+      },
+      "oos": {
+        "trades": 223,
+        "wins": 67,
+        "losses": 156,
+        "win_rate": 0.3004,
+        "gross_profit": 31033.52,
+        "gross_loss": 11782.31,
+        "profit_factor": 2.634,
+        "net": 19251.21,
+        "fees": 738.82,
+        "funding": -498.13,
+        "closed_max_drawdown": 1793.1,
+        "return_pct": 77.0,
+        "max_drawdown": 1793.1,
+        "max_drawdown_pct": 7.17
+      },
+      "folds": [
+        {
+          "fold": "2024",
+          "from": "2024-01-01",
+          "to": "2025-01-01",
+          "trades": 67,
+          "wins": 19,
+          "losses": 48,
+          "win_rate": 0.2836,
+          "profit_factor": 3.898,
+          "net": 9195.95,
+          "fees": 187.94,
+          "funding": -377.62,
+          "closed_max_drawdown": 1144.36,
+          "positive": true
+        },
+        {
+          "fold": "2025",
+          "from": "2025-01-01",
+          "to": "2026-01-01",
+          "trades": 88,
+          "wins": 25,
+          "losses": 63,
+          "win_rate": 0.2841,
+          "profit_factor": 1.548,
+          "net": 2209.41,
+          "fees": 244.75,
+          "funding": -69.72,
+          "closed_max_drawdown": 1222.27,
+          "positive": true
+        },
+        {
+          "fold": "2026",
+          "from": "2026-01-01",
+          "to": "2026-12-01",
+          "trades": 68,
+          "wins": 23,
+          "losses": 45,
+          "win_rate": 0.3382,
+          "profit_factor": 2.713,
+          "net": 7845.84,
+          "fees": 306.13,
+          "funding": -50.79,
+          "closed_max_drawdown": 1793.1,
+          "positive": true
+        }
+      ],
+      "accepted": true,
+      "verdict": "accepted",
+      "reason": "out-of-sample profit factor 2.634 above 1.335 and above the baseline 2.453, 223 trades, net 19251.21"
+    }
+  ],
+  "accepted": [
+    "regime_filter",
+    "atr_sizing",
+    "circuit_breakers",
+    "combined"
+  ],
+  "rejected": [
+    "fee_edge",
+    "triple_barrier"
+  ],
+  "gate": {
+    "target_trades": 40,
+    "target_pf": 1.335,
+    "pf_oos": 2.634,
+    "trades_oos": 223,
+    "baseline_pf_oos": 2.453,
+    "accepted_ideas": [
+      "regime_filter",
+      "atr_sizing",
+      "circuit_breakers",
+      "combined"
+    ]
+  },
+  "elapsed_s": 0.3
+}

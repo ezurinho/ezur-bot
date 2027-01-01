@@ -2,22 +2,22 @@
   "version": 1,
   "stats": {
     "refresh_manifests": {
-      "wins": 14,
+      "wins": 15,
       "losses": 0,
-      "tries": 14,
-      "last": "2027-01-01T00:31:50Z",
+      "tries": 15,
+      "last": "2027-01-01T02:12:20Z",
       "streak": 0,
       "contexts": {
         "data": {
-          "wins": 13,
+          "wins": 14,
           "losses": 0,
-          "tries": 13,
+          "tries": 14,
           "streak": 0,
-          "last": "2027-01-01T00:31:50Z",
-          "win_streak": 11
+          "last": "2027-01-01T02:12:20Z",
+          "win_streak": 12
         }
       },
-      "win_streak": 11
+      "win_streak": 12
     },
     "fix_gitignore": {
       "wins": 3,
@@ -142,6 +142,24 @@
           "streak": 0,
           "win_streak": 1,
           "last": "2027-01-01T00:31:55Z"
+        }
+      }
+    },
+    "verify_workflow_refs": {
+      "wins": 1,
+      "losses": 0,
+      "tries": 1,
+      "streak": 0,
+      "win_streak": 1,
+      "last": "2027-01-01T02:12:30Z",
+      "contexts": {
+        ".github/workflows": {
+          "wins": 1,
+          "losses": 0,
+          "tries": 1,
+          "streak": 0,
+          "win_streak": 1,
+          "last": "2027-01-01T02:12:30Z"
         }
       }
     }
@@ -406,6 +424,27 @@
       "score": 0.0375,
       "ok": true,
       "detail": "ruff clean on 6 targets: server, tests, research_engine, installer, run.py, scripts",
+      "verify": true,
+      "explore": true
+    },
+    {
+      "ts": "2027-01-01T02:12:20Z",
+      "kind": "refresh_manifests",
+      "context": "data",
+      "title": "Verify data manifests",
+      "score": 0.33345436262927636,
+      "ok": true,
+      "detail": "133 data manifests and 11 dataset entries match",
+      "verify": true
+    },
+    {
+      "ts": "2027-01-01T02:12:30Z",
+      "kind": "verify_workflow_refs",
+      "context": ".github/workflows",
+      "title": "Verify workflow references",
+      "score": 0.025,
+      "ok": true,
+      "detail": "13 workflow files and 5 module calls exist",
       "verify": true,
       "explore": true
     }

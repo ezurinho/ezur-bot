@@ -1,8 +1,8 @@
 {
-  "total": 225,
-  "passed": 225,
+  "total": 2933,
+  "passed": 2922,
   "failed": 0,
-  "skipped": 0,
-  "command": "python -m pytest tests/test_repo_agent.py tests/test_single_instance.py tests/test_release_version.py tests/test_api_docs.py tests/test_api_contract.py tests/test_english_copy.py tests/test_frontend_english.py tests/test_readme_flags.py tests/test_cli_english.py tests/test_hidden_windows.py tests/test_round2400.py tests/test_installer.py tests/test_packaged_paths.py tests/test_round214.py tests/test_cli_url.py tests/test_round297.py tests/test_runtime_handoff.py tests/test_instance_lock.py tests/test_watchdog.py",
-  "recorded_utc": "2027-01-01T00:31:15Z"
+  "skipped": 11,
+  "command": "python -m pytest tests -n 8 --dist loadfile",
+  "recorded_utc": "2027-01-01T02:12:11Z"
 }
